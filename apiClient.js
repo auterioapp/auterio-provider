@@ -10,7 +10,10 @@ export const setAuthFailureHandler = handler => { authFailureHandler = handler; 
 // must never sign the provider out.
 const isAuthRejection = (error) => [400, 401, 403].includes(error?.status) || error?.message === 'No refresh token';
 
-async function refreshAccessToken() {
+// The one refresh in the app (jobApiClient uses it too): the server's refresh
+// tokens are one-time, so the token is always read from storage and two
+// refreshes at once share one request.
+export async function refreshAccessToken() {
   if (refreshPromise) return refreshPromise;
   refreshPromise = (async () => {
     const refreshToken = await SecureStore.getItemAsync('providerRefreshToken');

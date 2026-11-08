@@ -1,40 +1,27 @@
 import * as SecureStore from 'expo-secure-store';
-import { API_URL } from './constants';
+import { refreshAccessToken } from './apiClient';
 
 let _authToken = null;
 let _refreshToken = null;
 let _onAuthFailure = null;
-let _refreshPromise = null;
 
+// Refresh tokens are one-time on the server, so this never keeps its own copy:
+// apiClient's refresh (shared with the rest of the app) reads and saves them.
 async function tryRefreshToken() {
-  if (_refreshPromise) return _refreshPromise;
-  _refreshPromise = (async () => {
-    try {
-      const res = await fetch(`${API_URL}/auth/refresh`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refreshToken: _refreshToken }),
-      });
-      if (!res.ok) {
-        const error = new Error('Refresh failed');
-        error.status = res.status;
-        throw error;
-      }
-      const data = await res.json();
-      _authToken = data.token;
-      _refreshToken = data.refreshToken;
-      await SecureStore.setItemAsync('providerToken', data.token);
-      await SecureStore.setItemAsync('providerRefreshToken', data.refreshToken);
-      return true;
-    } catch (error) {
-      // Only a rejected refresh token signs the provider out; a network error doesn't.
-      if ([400, 401, 403].includes(error?.status)) _onAuthFailure?.();
-      return false;
-    } finally {
-      _refreshPromise = null;
-    }
-  })();
-  return _refreshPromise;
+  // apiClient may have refreshed already: then the saved access token is newer.
+  const saved = await SecureStore.getItemAsync('providerToken');
+  if (saved && saved !== _authToken) {
+    _authToken = saved;
+    return true;
+  }
+  try {
+    _authToken = await refreshAccessToken();
+    return true;
+  } catch (error) {
+    // Only a rejected refresh token signs the provider out; a network error doesn't.
+    if ([400, 401, 403].includes(error?.status) || error?.message === 'No refresh token') _onAuthFailure?.();
+    return false;
+  }
 }
 
 function parseResponse(text, contentType, status) {
