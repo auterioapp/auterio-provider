@@ -7,12 +7,14 @@ module.exports = {
     icon: "./assets/icon.png",
     userInterfaceStyle: "light",
     ios: {
+      bundleIdentifier: "app.auterio.pro",
       supportsTablet: true,
       config: {
         googleMapsApiKey: process.env.EXPO_PUBLIC_GOOGLE_API_KEY,
       },
     },
     android: {
+      package: "app.auterio.pro",
       config: {
         googleMaps: {
           apiKey: process.env.EXPO_PUBLIC_GOOGLE_API_KEY,
