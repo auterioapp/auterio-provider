@@ -28,6 +28,7 @@ import { API_URL, TAB_BAR_PADDING, TAB_INDICATOR_EXTRA_WIDTH, TAB_INDICATOR_DROP
 
 import { getServiceMeta, getRequestLocation, getBackendStatusFromWorkflowStage, jobStatusRank } from './utils/serviceUtils';
 import { loadPricing, savePricing, DEFAULT_PRICING } from './utils/pricingStore';
+import { loadTaxRate } from './utils/taxRate';
 import { setAuthFailureHandler as setApiAuthFailureHandler } from './apiClient';
 import { ProviderContextProvider, useProvider } from './ProviderContext';
 import styles from './appStyles';
@@ -584,6 +585,8 @@ function AppInner() {
   };
 
   const syncProviderProfile = useCallback(async () => {
+    // The tax rate for estimate previews (utils/taxRate.js); not awaited.
+    loadTaxRate();
     const pricing = await loadPricing();
     let pt = pricing.providerType || 'mobile';
     if (!isDemo) {

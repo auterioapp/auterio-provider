@@ -10,6 +10,7 @@ function pulseTabChange() {
 }
 import { getServiceMeta, getVehicleLabel, getProviderIntakeItems, getDiagnosisSchema } from '../utils/serviceUtils';
 import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, formatCurrency, sumAmounts } from '../utils/estimateUtils';
+import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import { RequestInfoRow } from './RequestDetailScreen';
 import { SHOP_JOB_STEPS, API_URL } from '../constants';
 
@@ -1077,7 +1078,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             <View style={s.estimateTotalCard}>
               <EstimateLine label="Required Subtotal" amount={estimate.subtotal} strong />
-              <EstimateLine label="Tax (6.75%)" amount={estimate.tax} />
+              <EstimateLine label={`Tax (${taxRateLabel(estimateTaxRate(estimate))})`} amount={estimate.tax} />
               <EstimateLine label="Required Total" amount={estimate.total} total />
               {estimate.optionalSubtotal > 0 && (
                 <>

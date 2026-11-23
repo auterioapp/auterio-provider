@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
+import { estimateTaxRate } from '../utils/taxRate';
 
 const PERIODS = ['Today', 'This Week', 'This Month', 'This Year'];
 
@@ -126,7 +127,7 @@ function buildRealSegments(completedOrders, period) {
       }
       const extra = sumItems((ctx.additionalApprovals || o.additionalApprovals || []).filter(a => a.status === 'approved'));
       totals.extra += extra;
-      totals.tax += extra * 0.0675;
+      totals.tax += extra * estimateTaxRate(ctx.estimate);
     });
   const rows = [
     { label: 'Labor', amount: totals.labor, color: '#16A34A' },

@@ -1,5 +1,6 @@
 import { getOrderServiceType, getVehicleClass, getServiceMeta } from './serviceUtils';
 import { getPricing } from './pricingStore';
+import { estimateTaxRate, getTaxRate } from './taxRate';
 
 export function sumAmounts(items) {
   return items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -22,7 +23,8 @@ export function getInvoiceData(job, workflow, additionalApprovals, fallbackEstim
   // Extra work is taxed like the estimate, and the tax is part of what the customer
   // pays — same rule as the backend (routes/orderMoney.finalOrderTotal). Once the
   // order is charged, the server's final total is what was actually collected.
-  const approvedAdditionalTax = Math.round(approvedAdditionalTotal * 0.0675 * 100) / 100;
+  const taxRate = estimateTaxRate(persistedEstimate || invoiceEstimate);
+  const approvedAdditionalTax = Math.round(approvedAdditionalTotal * taxRate * 100) / 100;
   const finalTotal = job.payment?.finalTotal
     ?? Math.round((originalTotal + approvedAdditionalTotal + approvedAdditionalTax) * 100) / 100;
   const invoiceNumber = `INV-${job.number || '00000'}`;
@@ -33,7 +35,7 @@ export function getInvoiceData(job, workflow, additionalApprovals, fallbackEstim
   const approveOptional = job.approveOptional ?? workflow?.approveOptional ?? false;
   const invoiceTax = Math.round(((invoiceEstimate.tax || 0) + (approveOptional ? (invoiceEstimate.optionalTax || 0) : 0) + approvedAdditionalTax) * 100) / 100;
   const invoiceSubtotal = (invoiceEstimate.subtotal || 0) + (approveOptional ? (invoiceEstimate.optionalSubtotal || 0) : 0) + approvedAdditionalTotal;
-  return { invoiceEstimate, invoiceNumber, paymentMethod, invoiceTax, invoiceSubtotal, finalTotal, approvedRequiredChanges, approveOptional };
+  return { invoiceEstimate, invoiceNumber, paymentMethod, invoiceTax, invoiceSubtotal, finalTotal, approvedRequiredChanges, approveOptional, taxRate };
 }
 
 // What the provider actually keeps: the invoice total minus platform
@@ -304,8 +306,10 @@ export function getDemoEstimate(answers, batteryVoltage, extraItems = [], remove
   const feesSubtotal = sumAmounts(fees.filter(fee => !fee.included));
   const subtotal = laborSubtotal + partsSubtotal + feesSubtotal;
   const optionalSubtotal = optionalLaborSubtotal + optionalPartsSubtotal;
-  const tax = Math.round(subtotal * 0.0675 * 100) / 100;
-  const optionalTax = Math.round(optionalSubtotal * 0.0675 * 100) / 100;
+  // A preview: the server prices the estimate again with the same rate.
+  const taxRate = getTaxRate();
+  const tax = Math.round(subtotal * taxRate * 100) / 100;
+  const optionalTax = Math.round(optionalSubtotal * taxRate * 100) / 100;
   const total = Math.round((subtotal + tax) * 100) / 100;
   const totalIfApproved = Math.round((total + optionalSubtotal + optionalTax) * 100) / 100;
   return {
@@ -320,6 +324,7 @@ export function getDemoEstimate(answers, batteryVoltage, extraItems = [], remove
     optionalPartsSubtotal,
     subtotal,
     optionalSubtotal,
+    taxRate,
     tax,
     optionalTax,
     total,

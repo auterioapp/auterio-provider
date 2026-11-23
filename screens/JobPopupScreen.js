@@ -20,6 +20,7 @@ import { getJobProgressIndex } from '../utils/jobUtils';
 import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getCustomerComplaintItems, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank } from '../utils/serviceUtils';
 import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData } from '../utils/estimateUtils';
 import { loadPricing } from '../utils/pricingStore';
+import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import OrderPhotos from '../components/OrderPhotos';
 
 // Saved photos come back as /api/... paths and need the auth header to load.
@@ -670,7 +671,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
           <View style={styles.estimateTotalCard}>
             <EstimateLine label="Required Subtotal" amount={estimate.subtotal} strong />
-            <EstimateLine label="Tax (6.75%)" amount={estimate.tax} />
+            <EstimateLine label={`Tax (${taxRateLabel(estimateTaxRate(estimate))})`} amount={estimate.tax} />
             <EstimateLine label="Required Total" amount={estimate.total} total />
             {estimate.optionalSubtotal > 0 && (
               <>
@@ -2832,7 +2833,7 @@ function InvoicePreviewModal({ visible, onClose, job, vin, invoiceEstimate, invo
 
             <View style={styles.customerEstimateTotals}>
               <CustomerPreviewLine label="Subtotal" amount={invoiceSubtotal} strong />
-              <CustomerPreviewLine label="Tax (6.75%)" amount={invoiceTax} />
+              <CustomerPreviewLine label={`Tax (${taxRateLabel(estimateTaxRate(invoiceEstimate))})`} amount={invoiceTax} />
               {/* The job cost less than the service call fee: the fee is the minimum (backend orderMoney.normalizeEstimate). */}
               {invoiceEstimate?.minimumApplied && <CustomerPreviewLine label="Minimum charge (service call fee)" amount={invoiceEstimate.minimumCharge} />}
               <CustomerPreviewLine label="Total" amount={finalTotal} total />
