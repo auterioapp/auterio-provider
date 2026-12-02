@@ -24,7 +24,7 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
         <Text style={styles.requestsTitle}>Requests</Text>
         <TouchableOpacity style={styles.filterButton} activeOpacity={0.8}>
           <Text style={styles.filterText}>Filter</Text>
-          <Ionicons name="filter-outline" size={20} color="#17191D" />
+          <Ionicons name="filter-outline" size={20} color="#001941" />
         </TouchableOpacity>
       </View>
 
@@ -88,8 +88,8 @@ function fmtScheduledTime(isoStr) {
 }
 
 const MODE_CONFIG = {
-  mobile: { color: '#F04416', bg: '#FFF7F0', icon: 'navigate-outline', label: 'Mobile', sub: 'Comes to you' },
-  shop:   { color: '#2563EB', bg: '#EFF6FF', icon: 'business-outline',  label: 'Shop',   sub: 'Drop off'     },
+  mobile: { color: '#0053AD', bg: '#FFF7F0', icon: 'navigate-outline', label: 'Mobile', sub: 'Comes to you' },
+  shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'Shop',   sub: 'Drop off'     },
 };
 
 function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus }) {
@@ -115,18 +115,18 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
 
       {isScheduled && (
         <View style={styles.scheduledBanner}>
-          <Ionicons name="calendar-outline" size={12} color="#2563EB" />
+          <Ionicons name="calendar-outline" size={12} color="#008DDC" />
           <Text style={styles.scheduledBannerText}>Appointment Request</Text>
           <Text style={styles.scheduledBannerTime}>{fmtScheduledTime(order.scheduledAt)}</Text>
         </View>
       )}
       <View style={[styles.requestCardTop, !isScheduled && styles.requestCardTopStripe]}>
         <View style={[styles.activeListIcon, !isScheduled && { borderColor: mode.bg, backgroundColor: mode.bg }]}>
-          <Ionicons name={icon} size={20} color={isScheduled ? '#2563EB' : mode.color} />
+          <Ionicons name={icon} size={20} color={isScheduled ? '#008DDC' : mode.color} />
         </View>
         <View style={styles.activeListInfo}>
           <View style={styles.statusRow}>
-            <Text style={[styles.neutralListStatus, isScheduled && { color: '#2563EB' }]}>
+            <Text style={[styles.neutralListStatus, isScheduled && { color: '#008DDC' }]}>
               {isScheduled ? 'APPOINTMENT' : 'NEW REQUEST'}
             </Text>
             {!isScheduled && (
@@ -138,7 +138,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
           </View>
           <Text style={styles.activeListTitle} numberOfLines={1}>{title}</Text>
           {!!vehicle && <Text style={styles.activeListVehicle} numberOfLines={1}>{vehicle}</Text>}
-          <Text style={[styles.activeListAddress, serviceMode === 'shop' && { color: '#2563EB' }]} numberOfLines={1}>
+          <Text style={[styles.activeListAddress, serviceMode === 'shop' && { color: '#008DDC' }]} numberOfLines={1}>
             {location}{serviceMode !== 'shop' && distance ? ` · ${distance}` : ''}
           </Text>
         </View>
@@ -150,7 +150,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
             </View>
           ) : (
             <View style={styles.activeListEtaRow}>
-              <Ionicons name="time-outline" size={10} color="#F04416" style={styles.activeListEtaIcon} />
+              <Ionicons name="time-outline" size={10} color="#0053AD" style={styles.activeListEtaIcon} />
               <Text style={styles.neutralListEta} numberOfLines={1}>{order.eta || 'ETA 15 min'}</Text>
             </View>
           )}
@@ -164,7 +164,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
               <Text style={styles.cardBtnDeclineText}>Decline</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onCounter && onCounter(order); }}>
-              <Ionicons name="swap-horizontal-outline" size={14} color="#2563EB" />
+              <Ionicons name="swap-horizontal-outline" size={14} color="#008DDC" />
               <Text style={styles.cardBtnScheduleText}>Suggest Time</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnConfirm} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onScheduleAccept && onScheduleAccept(order); }}>
@@ -189,7 +189,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
             </TouchableOpacity>
             {allowScheduling && (
               <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onOpen && onOpen(order); }}>
-                <Ionicons name="calendar-outline" size={14} color="#2563EB" />
+                <Ionicons name="calendar-outline" size={14} color="#008DDC" />
                 <Text style={styles.cardBtnScheduleText}>Schedule</Text>
               </TouchableOpacity>
             )}
@@ -221,9 +221,9 @@ const styles = StyleSheet.create({
   homeContainer: { backgroundColor: '#FFFFFF' },
   requestsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
   requestsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  requestsTitle: { color: '#17191D', fontSize: 27, lineHeight: 32, fontWeight: '700' },
+  requestsTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
   filterButton: { height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#E6E8EB', backgroundColor: '#F5F6F7', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12 },
-  filterText: { color: '#17191D', fontSize: 13, fontWeight: '700' },
+  filterText: { color: '#001941', fontSize: 13, fontWeight: '700' },
   requestTabs: { height: 42, flexDirection: 'row', borderRadius: 21, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#ECEEF0', padding: 3, marginBottom: 12 },
   requestTab: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   requestTabText: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   requestList: { gap: 11 },
   requestEmptyState: { minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: 8 },
   requestEmptyText: { color: '#7A8BA8', fontSize: 13, fontWeight: '700' },
-  activeListCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', overflow: 'hidden', position: 'relative' },
+  activeListCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', overflow: 'hidden', position: 'relative' },
   neutralListCard: {},
   requestCardWrap: { paddingTop: 10, paddingBottom: 0 },
   requestCardTop: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingBottom: 10 },
@@ -240,21 +240,21 @@ const styles = StyleSheet.create({
   cardBtnDecline: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: '#ECEEF0' },
   cardBtnDeclineText: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
   cardBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRightWidth: 1, borderRightColor: '#ECEEF0' },
-  cardBtnScheduleText: { color: '#2563EB', fontSize: 13, fontWeight: '700' },
+  cardBtnScheduleText: { color: '#008DDC', fontSize: 13, fontWeight: '700' },
   cardBtnAccept: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A' },
   cardBtnAcceptText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  cardBtnLocked: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F3F4F5', flexDirection: 'row', gap: 5 },
+  cardBtnLocked: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F5F9', flexDirection: 'row', gap: 5 },
   cardBtnLockedText: { color: '#9CA3AF', fontSize: 13, fontWeight: '700' },
   verificationBanner: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: 'rgba(217,119,6,0.06)', borderTopWidth: 1, borderTopColor: 'rgba(217,119,6,0.12)' },
   verificationBannerText: { flex: 1, color: '#D97706', fontSize: 11, fontWeight: '600' },
-  cardBtnConfirm: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, backgroundColor: '#2563EB' },
+  cardBtnConfirm: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, backgroundColor: '#008DDC' },
   cardBtnConfirmText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   scheduledCardWrap: { borderColor: '#BFDBFE', borderWidth: 1.5 },
   scheduledBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EFF6FF', paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#DBEAFE' },
-  scheduledBannerText: { color: '#2563EB', fontSize: 11, fontWeight: '700', flex: 1 },
-  scheduledBannerTime: { color: '#2563EB', fontSize: 11, fontWeight: '600' },
+  scheduledBannerText: { color: '#008DDC', fontSize: 11, fontWeight: '700', flex: 1 },
+  scheduledBannerTime: { color: '#008DDC', fontSize: 11, fontWeight: '600' },
   apptTimeBadge: { backgroundColor: '#EFF6FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginTop: 4 },
-  apptTimeBadgeText: { color: '#2563EB', fontSize: 10, fontWeight: '700' },
+  apptTimeBadgeText: { color: '#008DDC', fontSize: 10, fontWeight: '700' },
   modeStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
   requestCardTopStripe: { paddingLeft: 13 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 1, flexShrink: 1 },
@@ -262,13 +262,13 @@ const styles = StyleSheet.create({
   modeBadgeText: { fontSize: 9, fontWeight: '700' },
   activeListIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   activeListInfo: { flex: 1, minWidth: 0 },
-  activeListTitle: { color: '#17191D', fontSize: 16, lineHeight: 19, fontWeight: '800' },
+  activeListTitle: { color: '#001941', fontSize: 16, lineHeight: 19, fontWeight: '800' },
   activeListVehicle: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '600', marginTop: 1 },
   activeListAddress: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '500', marginTop: 1 },
   activeListAside: { width: 98, maxWidth: 98, alignItems: 'flex-end', flexShrink: 0, overflow: 'hidden' },
   activeListEtaRow: { maxWidth: 98, alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, marginBottom: 4, overflow: 'hidden' },
   activeListEtaIcon: { flexShrink: 0 },
-  neutralListStatus: { color: '#F04416', fontSize: 10, lineHeight: 13, fontWeight: '800' },
-  neutralListPrice: { color: '#F04416', fontSize: 20, lineHeight: 24, fontWeight: '800', marginBottom: 6, maxWidth: 98, textAlign: 'right' },
-  neutralListEta: { color: '#F04416', fontSize: 9, lineHeight: 12, fontWeight: '700', textAlign: 'right', flexShrink: 1, minWidth: 0, maxWidth: 82 },
+  neutralListStatus: { color: '#0053AD', fontSize: 10, lineHeight: 13, fontWeight: '800' },
+  neutralListPrice: { color: '#0053AD', fontSize: 20, lineHeight: 24, fontWeight: '800', marginBottom: 6, maxWidth: 98, textAlign: 'right' },
+  neutralListEta: { color: '#0053AD', fontSize: 9, lineHeight: 12, fontWeight: '700', textAlign: 'right', flexShrink: 1, minWidth: 0, maxWidth: 82 },
 });

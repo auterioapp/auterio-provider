@@ -48,7 +48,7 @@ export default function OrderPhotos({ orderId, bare = false, onCount, kind, titl
       {!bare && (
         <View style={styles.titleRow}>
           <View style={styles.icon}>
-            <Ionicons name="images-outline" size={16} color="#F04416" />
+            <Ionicons name="images-outline" size={16} color="#0053AD" />
           </View>
           <Text style={styles.title}>{title}</Text>
         </View>
@@ -86,10 +86,10 @@ const styles = StyleSheet.create({
   wrap: { marginTop: 12 },
   bareWrap: { marginTop: 4 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
-  icon: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#F0441618', alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  icon: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#0053AD18', alignItems: 'center', justifyContent: 'center' },
+  title: { flex: 1, color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '600' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  thumb: { width: 76, height: 76, borderRadius: 12, backgroundColor: '#F3F4F5' }, // same as the customer's (IssueDetailsScreen photoThumb)
+  thumb: { width: 76, height: 76, borderRadius: 12, backgroundColor: '#F2F5F9' }, // same as the customer's (IssueDetailsScreen photoThumb)
   viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center' },
   full: { height: '80%' },
   close: { position: 'absolute', top: 56, right: 20, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center' },

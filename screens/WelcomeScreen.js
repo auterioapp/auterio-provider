@@ -28,7 +28,7 @@ export default function WelcomeScreen({ onSignIn, onSignUp }) {
         <View style={styles.bottom}>
           <View style={styles.trustRow}>
             <View style={styles.trustItem}>
-              <Ionicons name="people-outline" size={26} color="#F04416" />
+              <Ionicons name="people-outline" size={26} color="#0053AD" />
               <Text style={styles.trustTitle}>More Clients</Text>
               <Text style={styles.trustSub}>Reach customers{'\n'}in your area</Text>
             </View>
@@ -40,7 +40,7 @@ export default function WelcomeScreen({ onSignIn, onSignUp }) {
             </View>
             <View style={styles.trustDivider} />
             <View style={styles.trustItem}>
-              <Ionicons name="cash-outline" size={26} color="#2563EB" />
+              <Ionicons name="cash-outline" size={26} color="#008DDC" />
               <Text style={styles.trustTitle}>Fast Payouts</Text>
               <Text style={styles.trustSub}>Get paid{'\n'}instantly</Text>
             </View>
@@ -52,7 +52,7 @@ export default function WelcomeScreen({ onSignIn, onSignUp }) {
           </TouchableOpacity>
 
           <TouchableOpacity style={styles.signInBtn} onPress={onSignIn}>
-            <Ionicons name="log-in-outline" size={20} color="#17191D" />
+            <Ionicons name="log-in-outline" size={20} color="#001941" />
             <Text style={styles.signInText}>I already have an account</Text>
           </TouchableOpacity>
 
@@ -75,24 +75,24 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 54 },
   logoWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 36, height: 36, borderRadius: 8 },
-  logoText: { color: '#17191D', fontSize: 20, fontWeight: '800' },
+  logoText: { color: '#001941', fontSize: 20, fontWeight: '800' },
   heroContent: { padding: 20, paddingTop: 48, paddingBottom: 40 },
-  heroLabel: { color: '#F04416', fontSize: 11, fontWeight: '800', letterSpacing: 1.5, marginBottom: 12 },
-  heroTitle: { color: '#17191D', fontSize: 36, fontWeight: '800', lineHeight: 42, marginBottom: 2 },
-  heroTitleOrange: { color: '#F04416', fontSize: 36, fontWeight: '800', marginBottom: 16 },
+  heroLabel: { color: '#0053AD', fontSize: 11, fontWeight: '800', letterSpacing: 1.5, marginBottom: 12 },
+  heroTitle: { color: '#001941', fontSize: 36, fontWeight: '800', lineHeight: 42, marginBottom: 2 },
+  heroTitleOrange: { color: '#0053AD', fontSize: 36, fontWeight: '800', marginBottom: 16 },
   heroSub: { color: '#5E646D', fontSize: 15, lineHeight: 22 },
   spacer: { flex: 1, minHeight: 40 },
   bottom: { padding: 20, paddingBottom: 48 },
-  trustRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F3F4F5', borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: '#ECEEF0' },
+  trustRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F2F5F9', borderRadius: 16, padding: 16, marginBottom: 20, borderWidth: 1, borderColor: '#ECEEF0' },
   trustItem: { flex: 1, alignItems: 'center', gap: 6 },
   trustDivider: { width: 1, height: 56, backgroundColor: '#ECEEF0' },
-  trustTitle: { color: '#17191D', fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  trustTitle: { color: '#001941', fontSize: 11, fontWeight: '700', textAlign: 'center' },
   trustSub: { color: '#5E646D', fontSize: 10, textAlign: 'center', lineHeight: 14 },
-  createBtn: { backgroundColor: '#F04416', borderRadius: 14, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 12 },
+  createBtn: { backgroundColor: '#0053AD', borderRadius: 14, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 12 },
   createBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   signInBtn: { borderWidth: 1.5, borderColor: '#ECEEF0', backgroundColor: '#F9FAFB', borderRadius: 14, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 20 },
-  signInText: { color: '#17191D', fontSize: 15, fontWeight: '600' },
+  signInText: { color: '#001941', fontSize: 15, fontWeight: '600' },
   securityRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(76,175,80,0.08)', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: 'rgba(76,175,80,0.15)' },
-  securityTitle: { color: '#17191D', fontSize: 13, fontWeight: '700' },
+  securityTitle: { color: '#001941', fontSize: 13, fontWeight: '700' },
   securitySub: { color: '#5E646D', fontSize: 11, marginTop: 2 },
 });

@@ -323,7 +323,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Services</Text>
           <View style={{ width: 36 }} />
@@ -340,7 +340,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                 {MOBILE_SERVICES.map((svc, index) => (
                   <View key={svc.id} style={[styles.row, index > 0 && styles.rowBorder]}>
                     <View style={styles.iconBox}>
-                      <Ionicons name={svc.icon} size={22} color="#17191D" />
+                      <Ionicons name={svc.icon} size={22} color="#001941" />
                     </View>
                     <View style={styles.info}>
                       <Text style={styles.svcTitle}>{svc.title}</Text>
@@ -471,7 +471,7 @@ function CategoryList({ enabledIds, expandedIds, onToggleExpand, onToggleService
               activeOpacity={0.84}
             >
               <View style={styles.catIconBox}>
-                <Ionicons name={cat.icon} size={18} color="#17191D" />
+                <Ionicons name={cat.icon} size={18} color="#001941" />
               </View>
               <Text style={styles.catLabel}>{cat.label}</Text>
               {enabledCount > 0 && (
@@ -519,10 +519,10 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   pageNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginBottom: 12 },
   content: { paddingHorizontal: 16, paddingBottom: 48 },
-  sectionLabel: { color: '#17191D', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4, marginTop: 20 },
+  sectionLabel: { color: '#001941', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4, marginTop: 20 },
 
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, gap: 12 },
@@ -530,27 +530,27 @@ const styles = StyleSheet.create({
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   iconBox: { width: 44, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: '#E5E7EB', backgroundColor: '#FAFAFA', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   info: { flex: 1 },
-  svcTitle: { color: '#17191D', fontSize: 14, fontWeight: '700', marginBottom: 2 },
+  svcTitle: { color: '#001941', fontSize: 14, fontWeight: '700', marginBottom: 2 },
   svcSub: { color: '#5E646D', fontSize: 12, lineHeight: 16 },
   switch: { transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] },
 
   catCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 8, overflow: 'hidden' },
   catHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
-  catIconBox: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  catLabel: { flex: 1, color: '#17191D', fontSize: 14, fontWeight: '700' },
+  catIconBox: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  catLabel: { flex: 1, color: '#001941', fontSize: 14, fontWeight: '700' },
   catBadge: { backgroundColor: '#16A34A', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
   catBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   catToggleBtn: { paddingHorizontal: 6 },
   catToggleText: { color: '#9CA3AF', fontSize: 12 },
-  catToggleTextOn: { color: '#F04416' },
+  catToggleTextOn: { color: '#0053AD' },
 
   warrantyLabel: { color: '#5E646D', fontSize: 14, fontWeight: '500', flex: 1, marginLeft: 10 },
-  warrantyLabelSelected: { color: '#17191D', fontWeight: '700' },
+  warrantyLabelSelected: { color: '#001941', fontWeight: '700' },
 
   customWarrantyRow: { flexDirection: 'row', gap: 12, paddingBottom: 14, paddingTop: 2 },
   customWarrantyField: { flex: 1 },
   customWarrantyLabel: { color: '#5E646D', fontSize: 11, fontWeight: '600', marginBottom: 4 },
-  customWarrantyInput: { backgroundColor: '#F5F6F8', borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#17191D' },
+  customWarrantyInput: { backgroundColor: '#F5F6F8', borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#001941' },
 
   pricingBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#7C3AED', borderRadius: 16, paddingVertical: 18, marginTop: 20, marginBottom: 14 },
   pricingBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },

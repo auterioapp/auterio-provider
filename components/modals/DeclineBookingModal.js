@@ -8,10 +8,10 @@ function DeclineBookingModal({ order, onClose, onConfirm }) {
     <Modal visible={!!order} transparent animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40 }}>
-          <Text style={{ color: '#17191D', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Decline Booking</Text>
+          <Text style={{ color: '#001941', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Decline Booking</Text>
           <Text style={{ color: '#5E646D', fontSize: 14, marginBottom: 20 }}>Let the client know why you can't accept this booking request.</Text>
           <TextInput
-            style={{ backgroundColor: '#F5F6F8', borderRadius: 12, padding: 14, fontSize: 14, color: '#17191D', minHeight: 90, textAlignVertical: 'top', borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 20 }}
+            style={{ backgroundColor: '#F5F6F8', borderRadius: 12, padding: 14, fontSize: 14, color: '#001941', minHeight: 90, textAlignVertical: 'top', borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 20 }}
             placeholder="Reason for declining (optional)"
             placeholderTextColor="#9CA3AF"
             value={note}

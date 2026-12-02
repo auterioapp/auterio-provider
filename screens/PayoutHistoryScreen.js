@@ -45,7 +45,7 @@ export default function PayoutHistoryScreen({ visible, onClose, isDemo, payouts 
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Payout History</Text>
           <View style={styles.headerRight} />
@@ -116,25 +116,25 @@ export default function PayoutHistoryScreen({ visible, onClose, isDemo, payouts 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
   emptyState: { alignItems: 'center', justifyContent: 'center', paddingTop: 80, paddingHorizontal: 40, gap: 12 },
-  emptyTitle: { color: '#17191D', fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { color: '#001941', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 10, backgroundColor: '#FFFFFF' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   tabBar: { flexDirection: 'row', paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: '#F0F1F3', marginBottom: 16 },
   tabItem: { marginRight: 24, paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 },
-  tabItemActive: { borderBottomColor: '#F04416' },
+  tabItemActive: { borderBottomColor: '#0053AD' },
   tabText: { color: '#9CA3AF', fontSize: 14, fontWeight: '600' },
-  tabTextActive: { color: '#F04416', fontWeight: '700' },
+  tabTextActive: { color: '#0053AD', fontWeight: '700' },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   emptyText: { color: '#9CA3AF', fontSize: 14, textAlign: 'center', marginTop: 40 },
-  monthHeader: { color: '#17191D', fontSize: 15, fontWeight: '800', marginBottom: 10, marginTop: 4 },
+  monthHeader: { color: '#001941', fontSize: 15, fontWeight: '800', marginBottom: 10, marginTop: 4 },
   groupCard: { backgroundColor: '#FFFFFF', borderRadius: 0, marginBottom: 20 },
   payoutRow: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: 14 },
   payoutRowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   payoutLeft: { flex: 1, justifyContent: 'space-between' },
   payoutDate: { color: '#5E646D', fontSize: 13, fontWeight: '400', marginBottom: 5 },
-  payoutAmount: { color: '#17191D', fontSize: 16, fontWeight: '800' },
+  payoutAmount: { color: '#001941', fontSize: 16, fontWeight: '800' },
   payoutRight: { alignItems: 'flex-end', justifyContent: 'space-between', paddingLeft: 12 },
   payoutStatus: { fontSize: 13, fontWeight: '700' },
   payoutChevron: { marginTop: 2 },

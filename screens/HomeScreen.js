@@ -61,14 +61,14 @@ function getRelativeTimeLabel(targetDate) {
 const DEMO_ACTIVITY = [
   { icon: 'wallet-outline', color: '#22C55E', title: 'Payment received', meta: 'Today, 8:45 AM', value: '$89.00' },
   { icon: 'star', color: '#FFC107', title: 'New 5-star review', meta: 'Great service! Very professional.', value: '5.0' },
-  { icon: 'checkmark-done', color: '#2F80FF', title: 'Job completed', meta: 'Battery Replacement - Job #12341', value: '$125.00' },
+  { icon: 'checkmark-done', color: '#008DDC', title: 'Job completed', meta: 'Battery Replacement - Job #12341', value: '$125.00' },
 ];
 
 function ProfileSetupBanner({ onGoToProfile }) {
   return (
     <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onGoToProfile}>
       <View style={styles.setupBannerIcon}>
-        <Ionicons name="rocket-outline" size={20} color="#2563EB" />
+        <Ionicons name="rocket-outline" size={20} color="#008DDC" />
       </View>
       <View style={styles.setupBannerBody}>
         <Text style={styles.setupBannerTitle}>Finish setting up your profile</Text>
@@ -76,7 +76,7 @@ function ProfileSetupBanner({ onGoToProfile }) {
       </View>
       <View style={styles.setupBannerBtn}>
         <Text style={styles.setupBannerBtnText}>Set up</Text>
-        <Ionicons name="chevron-forward" size={14} color="#2563EB" />
+        <Ionicons name="chevron-forward" size={14} color="#008DDC" />
       </View>
     </TouchableOpacity>
   );
@@ -87,7 +87,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
   return (
     <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onGoToProfile}>
       <View style={styles.setupBannerIcon}>
-        <Ionicons name="card-outline" size={20} color="#2563EB" />
+        <Ionicons name="card-outline" size={20} color="#008DDC" />
       </View>
       <View style={styles.setupBannerBody}>
         <Text style={styles.setupBannerTitle}>Set up payouts to get requests</Text>
@@ -95,7 +95,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
       </View>
       <View style={styles.setupBannerBtn}>
         <Text style={styles.setupBannerBtnText}>Set up</Text>
-        <Ionicons name="chevron-forward" size={14} color="#2563EB" />
+        <Ionicons name="chevron-forward" size={14} color="#008DDC" />
       </View>
     </TouchableOpacity>
   );
@@ -154,13 +154,13 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
                 onValueChange={isLocked ? undefined : setOnline}
                 disabled={isLocked}
                 trackColor={{ false: '#E6E8EB', true: '#DEE0E3' }}
-                thumbColor={online && !isLocked ? '#17191D' : '#5E646D'}
+                thumbColor={online && !isLocked ? '#001941' : '#5E646D'}
                 style={styles.onlineSwitch}
               />
             </View>
           </TouchableOpacity>
           <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84}>
-            <Ionicons name="notifications-outline" size={22} color="#17191D" />
+            <Ionicons name="notifications-outline" size={22} color="#001941" />
             {!!pendingCount && <View style={styles.badge}><Text style={styles.badgeText}>{pendingCount}</Text></View>}
           </TouchableOpacity>
         </View>
@@ -170,9 +170,9 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       <Text style={styles.subGreeting}>Here's what's happening with your business today.</Text>
 
       <View style={styles.metricsGrid}>
-        <Metric title="Today's Revenue" value={isDemo ? '$1,240.00' : formatCurrency(todayStats.total)} meta={isDemo ? '12% vs yesterday' : (todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet')} icon="cash-outline" color="#17191D" onPress={onGoToEarnings} />
-        <Metric title="Active Jobs" value={String(activeJobs)} meta="View ongoing jobs" icon="time-outline" color="#2F80FF" onPress={() => onGoToJobs && onGoToJobs('active')} />
-        <Metric title="Pending Requests" value={String(pendingCount)} meta="View new requests" icon="receipt-outline" color="#17191D" />
+        <Metric title="Today's Revenue" value={isDemo ? '$1,240.00' : formatCurrency(todayStats.total)} meta={isDemo ? '12% vs yesterday' : (todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet')} icon="cash-outline" color="#001941" onPress={onGoToEarnings} />
+        <Metric title="Active Jobs" value={String(activeJobs)} meta="View ongoing jobs" icon="time-outline" color="#008DDC" onPress={() => onGoToJobs && onGoToJobs('active')} />
+        <Metric title="Pending Requests" value={String(pendingCount)} meta="View new requests" icon="receipt-outline" color="#001941" />
         <Metric title="Jobs Completed" value={isDemo ? '8' : String(todayStats.count)} meta={isDemo ? '2 vs yesterday' : (todayStats.count ? 'Today' : 'No jobs yet')} icon="checkmark-circle" color="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
       </View>
 
@@ -203,23 +203,23 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           <Text style={styles.demoPromoHeading}>Preview incoming requests</Text>
           <TouchableOpacity style={styles.demoPromoCard} activeOpacity={0.86} onPress={() => setShowDemoRequest(true)}>
             <View style={[styles.demoPromoIcon, { backgroundColor: '#FFF0E6' }]}>
-              <Ionicons name="navigate-outline" size={20} color="#F04416" />
+              <Ionicons name="navigate-outline" size={20} color="#0053AD" />
             </View>
             <View style={styles.demoPromoInfo}>
               <Text style={styles.demoPromoTitle}>Mobile request</Text>
               <Text style={styles.demoPromoSub}>Provider goes to the customer</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#F04416" />
+            <Ionicons name="chevron-forward" size={18} color="#0053AD" />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoPromoCard, styles.demoPromoCardBlue]} activeOpacity={0.86} onPress={() => setShowDemoBooking(true)}>
             <View style={[styles.demoPromoIcon, { backgroundColor: '#DBEAFE' }]}>
-              <Ionicons name="business-outline" size={20} color="#2563EB" />
+              <Ionicons name="business-outline" size={20} color="#008DDC" />
             </View>
             <View style={styles.demoPromoInfo}>
               <Text style={[styles.demoPromoTitle, { color: '#1D4ED8' }]}>Booking request</Text>
               <Text style={styles.demoPromoSub}>Customer brings car to shop</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#2563EB" />
+            <Ionicons name="chevron-forward" size={18} color="#008DDC" />
           </TouchableOpacity>
         </View>
       )}
@@ -377,8 +377,8 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
 
 
 const INCOMING_MODE = {
-  mobile: { color: '#F04416', borderColor: 'rgba(240,68,22,0.42)', icon: 'navigate-outline',  label: 'Mobile',  sub: 'Comes to you',   locIcon: 'location-outline'  },
-  shop:   { color: '#2563EB', borderColor: 'rgba(37,99,235,0.35)',  icon: 'business-outline', label: 'Shop',    sub: 'Drop off',       locIcon: 'storefront-outline' },
+  mobile: { color: '#0053AD', borderColor: 'rgba(0,83,173,0.42)', icon: 'navigate-outline',  label: 'Mobile',  sub: 'Comes to you',   locIcon: 'location-outline'  },
+  shop:   { color: '#008DDC', borderColor: 'rgba(0,141,220,0.35)',  icon: 'business-outline', label: 'Shop',    sub: 'Drop off',       locIcon: 'storefront-outline' },
 };
 
 function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowScheduling }) {
@@ -466,7 +466,7 @@ function Metric({ title, value, meta, icon, color, compact, onPress }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#020C1A' },
   homeContainer: { backgroundColor: '#FFFFFF' },
-  homeTitle: { color: '#17191D' },
+  homeTitle: { color: '#001941' },
   content: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112 },
   header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   title: { color: '#fff', fontSize: 26, lineHeight: 31, fontWeight: '700' },
@@ -483,44 +483,44 @@ const styles = StyleSheet.create({
   greeting: { color: '#fff', fontSize: 19, lineHeight: 24, fontWeight: '700', marginBottom: 4 },
   subGreeting: { color: '#5E646D', fontSize: 12, lineHeight: 17, fontWeight: '500', marginBottom: 12 },
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  metricCard: { width: '48.75%', minHeight: 78, borderRadius: 8, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', padding: 9 },
+  metricCard: { width: '48.75%', minHeight: 78, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', padding: 9 },
   metricCardCompact: { minHeight: 84 },
   metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  metricTitle: { color: '#17191D', fontSize: 11, lineHeight: 15, fontWeight: '600', flex: 1 },
+  metricTitle: { color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '600', flex: 1 },
   metricIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   metricValue: { fontSize: 20, lineHeight: 24, fontWeight: '800', marginBottom: 1 },
   metricMeta: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '600' },
-  incomingCard: { borderRadius: 8, backgroundColor: '#F3F4F5', borderWidth: 1.6, padding: 12, paddingLeft: 15, marginBottom: 10, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4, overflow: 'hidden' },
+  incomingCard: { borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1.6, padding: 12, paddingLeft: 15, marginBottom: 10, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4, overflow: 'hidden' },
   incomingStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
   incomingModeText: { fontSize: 11, fontWeight: '700' },
-  incomingBtnRow: { flexDirection: 'row', marginHorizontal: -12, marginTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(240,68,22,0.15)' },
-  incomingBtnDecline: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: 'rgba(240,68,22,0.15)' },
+  incomingBtnRow: { flexDirection: 'row', marginHorizontal: -12, marginTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(0,83,173,0.15)' },
+  incomingBtnDecline: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: 'rgba(0,83,173,0.15)' },
   incomingBtnDeclineText: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
-  incomingBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRightWidth: 1, borderRightColor: 'rgba(240,68,22,0.15)' },
+  incomingBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRightWidth: 1, borderRightColor: 'rgba(0,83,173,0.15)' },
   incomingBtnScheduleText: { color: '#7C3AED', fontSize: 13, fontWeight: '700' },
   incomingBtnAccept: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A' },
   incomingBtnAcceptText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   incomingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   incomingLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1, minWidth: 0 },
-  newBadge: { height: 17, borderRadius: 8, backgroundColor: '#17191D', paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  newBadge: { height: 17, borderRadius: 8, backgroundColor: '#001941', paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
   newBadgeText: { color: '#FFFFFF', fontSize: 9, fontWeight: '700' },
-  incomingLabel: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  incomingLabel: { color: '#001941', fontSize: 14, fontWeight: '700' },
   liveWrap: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   justNow: { color: '#5E646D', fontSize: 12, fontWeight: '700' },
   incomingBody: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   incomingIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   incomingInfo: { flex: 1, minWidth: 0 },
-  incomingTitle: { color: '#17191D', fontSize: 16, lineHeight: 20, fontWeight: '700', marginBottom: 1 },
+  incomingTitle: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '700', marginBottom: 1 },
   incomingVehicle: { color: '#5E646D', fontSize: 13, fontWeight: '600', marginBottom: 3 },
   incomingMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   incomingMeta: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', flex: 1 },
   incomingPriceBox: { width: 70, alignItems: 'flex-end' },
-  incomingPrice: { color: '#F04416', fontSize: 22, lineHeight: 26, fontWeight: '800' },
+  incomingPrice: { color: '#0053AD', fontSize: 22, lineHeight: 26, fontWeight: '800' },
   incomingEta: { color: '#5E646D', fontSize: 10, lineHeight: 14, fontWeight: '700', textAlign: 'right' },
   incomingActions: { flexDirection: 'row', gap: 8 },
-  reviewRequestBtn: { flex: 1, height: 40, borderRadius: 20, backgroundColor: '#F04416', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  reviewRequestBtn: { flex: 1, height: 40, borderRadius: 20, backgroundColor: '#0053AD', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   reviewRequestText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
-  viewAllBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#F04416', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 10 },
+  viewAllBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#0053AD', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 10 },
   viewAllText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   viewAllBadge: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   viewAllBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
@@ -528,18 +528,18 @@ const styles = StyleSheet.create({
   sheetContainer: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, maxHeight: '80%' },
   sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#DEE0E3', alignSelf: 'center', marginBottom: 12 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
-  sheetTitle: { flex: 1, color: '#17191D', fontSize: 17, fontWeight: '700' },
+  sheetTitle: { flex: 1, color: '#001941', fontSize: 17, fontWeight: '700' },
   sheetClose: { padding: 4 },
   sheetScroll: { paddingHorizontal: 16 },
   sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
   sheetRowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   sheetRowIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   sheetRowInfo: { flex: 1, minWidth: 0 },
-  sheetRowTitle: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  sheetRowTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
   sheetRowSub: { color: '#5E646D', fontSize: 12, marginTop: 1 },
   sheetRowAddr: { color: '#5E646D', fontSize: 11, marginTop: 2 },
   sheetRowRight: { alignItems: 'flex-end', gap: 2 },
-  sheetRowPrice: { color: '#17191D', fontSize: 14, fontWeight: '800' },
+  sheetRowPrice: { color: '#001941', fontSize: 14, fontWeight: '800' },
   sheetRowEta: { color: '#5E646D', fontSize: 11 },
   demoPromoWrap: { gap: 8, marginBottom: 10 },
   demoPromoHeading: { color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginLeft: 2, marginBottom: 2 },
@@ -547,29 +547,29 @@ const styles = StyleSheet.create({
   demoPromoCardBlue: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
   demoPromoIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   demoPromoInfo: { flex: 1 },
-  demoPromoTitle: { color: '#17191D', fontSize: 14, fontWeight: '700', marginBottom: 2 },
+  demoPromoTitle: { color: '#001941', fontSize: 14, fontWeight: '700', marginBottom: 2 },
   demoPromoSub: { color: '#9CA3AF', fontSize: 12, fontWeight: '500' },
   dismissDemoBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, marginBottom: 4, marginTop: -4 },
   dismissDemoText: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  sectionCard: { borderRadius: 8, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', padding: 12, marginBottom: 11 },
+  sectionCard: { borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', padding: 12, marginBottom: 11 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  sectionTitle: { color: '#17191D', fontSize: 16, lineHeight: 20, fontWeight: '700' },
-  linkText: { color: '#F04416', fontSize: 13, fontWeight: '800' },
+  sectionTitle: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '700' },
+  linkText: { color: '#0053AD', fontSize: 13, fontWeight: '800' },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
-  timeText: { width: 78, color: '#17191D', fontSize: 14, fontWeight: '600' },
-  timelineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#F04416' },
+  timeText: { width: 78, color: '#001941', fontSize: 14, fontWeight: '600' },
+  timelineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#0053AD' },
   scheduleRow: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 12 },
   scheduleInfo: { flex: 1, minWidth: 0 },
-  scheduleTitle: { color: '#17191D', fontSize: 14, fontWeight: '600', marginBottom: 3 },
+  scheduleTitle: { color: '#001941', fontSize: 14, fontWeight: '600', marginBottom: 3 },
   scheduleVehicle: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
-  etaText: { color: '#F04416', fontSize: 13, fontWeight: '800' },
+  etaText: { color: '#0053AD', fontSize: 13, fontWeight: '800' },
   activityRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
   activityRowDivider: { borderTopWidth: 1, borderTopColor: '#F0F1F3', marginTop: 4, paddingTop: 12 },
   activityIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   activityInfo: { flex: 1, minWidth: 0 },
-  activityTitle: { color: '#17191D', fontSize: 13, fontWeight: '600' },
+  activityTitle: { color: '#001941', fontSize: 13, fontWeight: '600' },
   activityMeta: { color: '#5E646D', fontSize: 11, marginTop: 3 },
-  activityValue: { color: '#17191D', fontSize: 13, fontWeight: '700' },
+  activityValue: { color: '#001941', fontSize: 13, fontWeight: '700' },
   emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 20, gap: 8 },
   emptyStateText: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   setupBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#EFF6FF', borderRadius: 10, borderWidth: 1, borderColor: '#BFDBFE', paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12 },
@@ -578,5 +578,5 @@ const styles = StyleSheet.create({
   setupBannerTitle: { color: '#1D4ED8', fontSize: 13, fontWeight: '800', marginBottom: 2 },
   setupBannerSub: { color: '#3B82F6', fontSize: 11, fontWeight: '600' },
   setupBannerBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, flexShrink: 0 },
-  setupBannerBtnText: { color: '#2563EB', fontSize: 13, fontWeight: '800' },
+  setupBannerBtnText: { color: '#008DDC', fontSize: 13, fontWeight: '800' },
 });

@@ -77,11 +77,11 @@ function TimeColumn({ label, h, m, p, onChange }) {
       <View style={styles.timeBox}>
         <View style={styles.spinnerGroup}>
           <TouchableOpacity onPress={() => onChange({ h: stepHour(h, 1), m, p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-up" size={20} color="#17191D" />
+            <Ionicons name="chevron-up" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.timeNum}>{h}</Text>
           <TouchableOpacity onPress={() => onChange({ h: stepHour(h, -1), m, p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-down" size={20} color="#17191D" />
+            <Ionicons name="chevron-down" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -89,11 +89,11 @@ function TimeColumn({ label, h, m, p, onChange }) {
 
         <View style={styles.spinnerGroup}>
           <TouchableOpacity onPress={() => onChange({ h, m: stepMinute(m, 1), p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-up" size={20} color="#17191D" />
+            <Ionicons name="chevron-up" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.timeNum}>{m.toString().padStart(2, '0')}</Text>
           <TouchableOpacity onPress={() => onChange({ h, m: stepMinute(m, -1), p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-down" size={20} color="#17191D" />
+            <Ionicons name="chevron-down" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -215,7 +215,7 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Schedule Settings</Text>
           <TouchableOpacity
@@ -334,7 +334,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   saveBtn: { paddingHorizontal: 4, minWidth: 40, alignItems: 'center' },
   saveBtnText: { color: '#7C3AED', fontSize: 15, fontWeight: '700' },
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
@@ -342,13 +342,13 @@ const styles = StyleSheet.create({
   sectionNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginBottom: 14 },
   errorBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FBEAEA', borderWidth: 1, borderColor: 'rgba(220,38,38,0.2)', borderRadius: 10, padding: 12, marginBottom: 14 },
   errorBannerText: { flex: 1, color: '#B42318', fontSize: 12.5, lineHeight: 17, fontWeight: '600' },
-  sectionTitle: { color: '#17191D', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8, marginTop: 4 },
+  sectionTitle: { color: '#001941', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 8, marginTop: 4 },
   sectionSubNote: { color: '#5E646D', fontSize: 13, marginBottom: 10, marginTop: -4 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16, marginBottom: 20 },
   dayRow: { paddingVertical: 14 },
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   dayTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  dayLabel: { color: '#17191D', fontSize: 15, fontWeight: '600', flex: 1 },
+  dayLabel: { color: '#001941', fontSize: 15, fontWeight: '600', flex: 1 },
   dayLabelOff: { color: '#9CA3AF' },
   timeRange: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   timeText: { color: '#7C3AED', fontSize: 13, fontWeight: '700' },
@@ -361,8 +361,8 @@ const styles = StyleSheet.create({
   timeBox: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   spinnerGroup: { alignItems: 'center', gap: 4 },
   arrowBtn: { padding: 4 },
-  timeNum: { color: '#17191D', fontSize: 22, fontWeight: '800', minWidth: 30, textAlign: 'center' },
-  timeSep: { color: '#17191D', fontSize: 22, fontWeight: '800', marginBottom: 2 },
+  timeNum: { color: '#001941', fontSize: 22, fontWeight: '800', minWidth: 30, textAlign: 'center' },
+  timeSep: { color: '#001941', fontSize: 22, fontWeight: '800', marginBottom: 2 },
   ampmGroup: { gap: 6, marginLeft: 4 },
   ampmBtn: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#E5E7EB' },
   ampmBtnActive: { backgroundColor: '#7C3AED' },

@@ -24,7 +24,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40, maxHeight: '85%' }}>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Text style={{ color: '#17191D', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Suggest Another Time</Text>
+            <Text style={{ color: '#001941', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Suggest Another Time</Text>
             <Text style={{ color: '#5E646D', fontSize: 14, marginBottom: 20 }}>Pick a date and time that works for you.</Text>
 
             <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 }}>Select Date</Text>
@@ -35,7 +35,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
                   <TouchableOpacity key={i} onPress={() => setSelectedDate(d)} activeOpacity={0.8}
                     style={{ width: 56, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: sel ? '#7C3AED' : '#ECEEF0', backgroundColor: sel ? '#F5F0FF' : '#F9FAFB', gap: 3 }}>
                     <Text style={{ fontSize: 11, fontWeight: '600', color: sel ? '#7C3AED' : '#5E646D' }}>{DAY_NAMES[d.getDay()]}</Text>
-                    <Text style={{ fontSize: 18, fontWeight: '800', color: sel ? '#7C3AED' : '#17191D' }}>{d.getDate()}</Text>
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: sel ? '#7C3AED' : '#001941' }}>{d.getDate()}</Text>
                     <Text style={{ fontSize: 10, fontWeight: '600', color: sel ? '#7C3AED' : '#9CA3AF' }}>{MONTH_NAMES[d.getMonth()]}</Text>
                   </TouchableOpacity>
                 );
@@ -57,7 +57,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
 
             <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 }}>Message to Client (optional)</Text>
             <TextInput
-              style={{ backgroundColor: '#F5F6F8', borderRadius: 12, padding: 14, fontSize: 14, color: '#17191D', minHeight: 72, textAlignVertical: 'top', borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 20 }}
+              style={{ backgroundColor: '#F5F6F8', borderRadius: 12, padding: 14, fontSize: 14, color: '#001941', minHeight: 72, textAlignVertical: 'top', borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 20 }}
               placeholder="e.g. We're fully booked on your selected date, but can fit you in on this day!"
               placeholderTextColor="#9CA3AF"
               value={note}

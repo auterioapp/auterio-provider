@@ -169,7 +169,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={handleClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Location</Text>
           <View style={styles.headerRight} />
@@ -289,19 +289,19 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   subtitle: { color: '#5E646D', fontSize: 14, lineHeight: 20, fontWeight: '400', paddingHorizontal: 16, marginBottom: 10 },
   addressCard: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', marginHorizontal: 16, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 4 },
-  addressInput: { flex: 1, color: '#17191D', fontSize: 15 },
+  addressInput: { flex: 1, color: '#001941', fontSize: 15 },
   suggestionsBox: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', marginHorizontal: 16, marginBottom: 8, overflow: 'hidden' },
   suggestionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, paddingHorizontal: 14 },
   suggestionBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  suggestionMain: { color: '#17191D', fontSize: 14, fontWeight: '500' },
+  suggestionMain: { color: '#001941', fontSize: 14, fontWeight: '500' },
   suggestionSub: { color: '#9CA3AF', fontSize: 12, marginTop: 1 },
   sliderCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', marginHorizontal: 16, padding: 16, marginTop: 6, marginBottom: 14 },
   sliderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
-  sliderLabel: { color: '#17191D', fontSize: 15, fontWeight: '700' },
+  sliderLabel: { color: '#001941', fontSize: 15, fontWeight: '700' },
   sliderValue: { color: '#16A34A', fontSize: 15, fontWeight: '700' },
   sliderRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rangeLabel: { color: '#5E646D', fontSize: 12, fontWeight: '500', width: 34 },
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   statusCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   statusIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   statusInfo: { flex: 1 },
-  statusTitle: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  statusTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
   statusDesc: { color: '#5E646D', fontSize: 13, lineHeight: 18, marginTop: 2 },
   saveBtn: { height: 54, borderRadius: 14, backgroundColor: '#7C3AED', alignItems: 'center', justifyContent: 'center' },
   saveBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },

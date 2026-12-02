@@ -112,7 +112,7 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
       >
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <TouchableOpacity onPress={() => forgotStep === 'verify' ? setForgotStep('phone') : setForgotStep(null)} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
 
           <View style={styles.titleWrap}>
@@ -195,7 +195,7 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
       >
         {onBack && (
           <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
         )}
 
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
 
   titleWrap: { marginBottom: 28 },
-  progressLabel: { color: '#F04416', fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 10 },
+  progressLabel: { color: '#0053AD', fontSize: 11, fontWeight: '800', letterSpacing: 1.2, marginBottom: 10 },
   title: { fontSize: 28, fontWeight: '800', color: '#111827', marginBottom: 10, lineHeight: 34 },
   subtitle: { fontSize: 15, color: '#5E646D', lineHeight: 22 },
 
@@ -304,16 +304,16 @@ const styles = StyleSheet.create({
   passwordHint: { color: '#5E646D', fontSize: 12, marginTop: -12, marginBottom: 18, marginLeft: 2 },
   eyeBtn: { padding: 4 },
 
-  btn: { backgroundColor: '#F04416', borderRadius: 14, paddingVertical: 17, alignItems: 'center', marginBottom: 20 },
+  btn: { backgroundColor: '#0053AD', borderRadius: 14, paddingVertical: 17, alignItems: 'center', marginBottom: 20 },
   btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 
   switchWrap: { alignItems: 'center', marginBottom: 24 },
   switchText: { fontSize: 14, color: '#5E646D' },
-  switchLink: { color: '#F04416', fontWeight: '700', fontSize: 14 },
+  switchLink: { color: '#0053AD', fontWeight: '700', fontSize: 14 },
 
   errorText: { color: '#DC2626', fontSize: 13, marginBottom: 12 },
-  devHint: { color: '#2563EB', fontSize: 12, marginBottom: 12 },
+  devHint: { color: '#008DDC', fontSize: 12, marginBottom: 12 },
 
   terms: { fontSize: 12, color: '#9CA3AF', textAlign: 'center', lineHeight: 18 },
-  termsLink: { color: '#2563EB', fontWeight: '600' },
+  termsLink: { color: '#008DDC', fontWeight: '600' },
 });

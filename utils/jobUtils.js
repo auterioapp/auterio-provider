@@ -13,19 +13,19 @@ export function getJobProgressIndex(status) {
 export function getJobStatusMeta(status) {
   // The provider's price was sent; the customer hasn't accepted it yet.
   if (status === 'awaiting_customer') return { label: 'WAITING FOR CUSTOMER', actionLabel: 'View', actionIcon: 'time-outline', color: '#D97706' };
-  if (status === 'accepted') return { label: 'CONFIRMED', actionLabel: 'Navigate', actionIcon: 'navigate-outline', color: '#2563EB' };
-  if (status === 'en_route' || status === 'on_the_way') return { label: 'ON THE WAY', actionLabel: 'Navigate', actionIcon: 'navigate-outline', color: '#F04416' };
+  if (status === 'accepted') return { label: 'CONFIRMED', actionLabel: 'Navigate', actionIcon: 'navigate-outline', color: '#008DDC' };
+  if (status === 'en_route' || status === 'on_the_way') return { label: 'ON THE WAY', actionLabel: 'Navigate', actionIcon: 'navigate-outline', color: '#0053AD' };
   if (status === 'arrived') return { label: 'ARRIVED', actionLabel: 'Start Inspection', actionIcon: 'construct-outline', color: '#22C55E' };
   if (status === 'inspection' || status === 'estimate' || status === 'estimate_sent' || status === 'waiting_approval') {
-    return { label: 'INSPECTION', actionLabel: 'Continue Diagnosis', actionIcon: 'construct-outline', color: '#F04416' };
+    return { label: 'INSPECTION', actionLabel: 'Continue Diagnosis', actionIcon: 'construct-outline', color: '#0053AD' };
   }
-  if (status === 'in_progress' || status === 'estimate_approved') return { label: 'IN PROGRESS', actionLabel: 'Mark Ready', actionIcon: 'construct-outline', color: '#2563EB' };
+  if (status === 'in_progress' || status === 'estimate_approved') return { label: 'IN PROGRESS', actionLabel: 'Mark Ready', actionIcon: 'construct-outline', color: '#008DDC' };
   if (status === 'completed') return { label: 'COMPLETED', actionLabel: 'Receipt', actionIcon: 'receipt-outline', color: '#22C55E' };
   // Shop-only fallback statuses (the card normally reads job.shopStatus via SHOP_STATUS_BADGE instead).
-  if (status === 'checked_in') return { label: 'CHECKED IN', actionLabel: 'Start Inspection', actionIcon: 'search-outline', color: '#2563EB' };
+  if (status === 'checked_in') return { label: 'CHECKED IN', actionLabel: 'Start Inspection', actionIcon: 'search-outline', color: '#008DDC' };
   if (status === 'awaiting_approval') return { label: 'AWAITING APPROVAL', actionLabel: 'Message Customer', actionIcon: 'chatbubble-outline', color: '#D97706' };
   if (status === 'ready_for_pickup') return { label: 'READY FOR PICKUP', actionLabel: 'Mark Complete', actionIcon: 'checkmark-circle-outline', color: '#16A34A' };
-  return { label: 'ON THE WAY', actionLabel: 'Navigate', actionIcon: 'navigate-outline', color: '#F04416' };
+  return { label: 'ON THE WAY', actionLabel: 'Navigate', actionIcon: 'navigate-outline', color: '#0053AD' };
 }
 
 export function getWorkflowJobStatus(baseStatus, workflow) {

@@ -53,11 +53,11 @@ function CalendarPickerModal({ visible, onClose, onSelect }) {
             {/* Month nav */}
             <View style={calStyles.monthNav}>
               <TouchableOpacity onPress={prevMonth} style={calStyles.navBtn} activeOpacity={0.7}>
-                <Ionicons name="chevron-back" size={20} color="#17191D" />
+                <Ionicons name="chevron-back" size={20} color="#001941" />
               </TouchableOpacity>
               <Text style={calStyles.monthLabel}>{monthName}</Text>
               <TouchableOpacity onPress={nextMonth} style={calStyles.navBtn} activeOpacity={0.7}>
-                <Ionicons name="chevron-forward" size={20} color="#17191D" />
+                <Ionicons name="chevron-forward" size={20} color="#001941" />
               </TouchableOpacity>
             </View>
 
@@ -139,29 +139,29 @@ const calStyles = StyleSheet.create({
   sheet: { backgroundColor: '#FFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '92%' },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#E1E4E8', alignSelf: 'center', marginTop: 10 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#F0F1F3' },
-  title: { color: '#17191D', fontSize: 17, fontWeight: '800' },
-  closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center' },
+  title: { color: '#001941', fontSize: 17, fontWeight: '800' },
+  closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
   monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  navBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center' },
-  monthLabel: { color: '#17191D', fontSize: 15, fontWeight: '700' },
+  navBtn: { width: 36, height: 36, borderRadius: 10, backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center' },
+  monthLabel: { color: '#001941', fontSize: 15, fontWeight: '700' },
   weekRow: { flexDirection: 'row', marginBottom: 4 },
   weekDay: { flex: 1, textAlign: 'center', color: '#9CA3AF', fontSize: 11, fontWeight: '700', paddingBottom: 8 },
   dayCell: { flex: 1, height: 38, alignItems: 'center', justifyContent: 'center', borderRadius: 10 },
-  dayCellSelected: { backgroundColor: '#2563EB' },
-  dayCellToday: { borderWidth: 1, borderColor: '#2563EB' },
-  dayCellText: { color: '#17191D', fontSize: 14, fontWeight: '600' },
+  dayCellSelected: { backgroundColor: '#008DDC' },
+  dayCellToday: { borderWidth: 1, borderColor: '#008DDC' },
+  dayCellText: { color: '#001941', fontSize: 14, fontWeight: '600' },
   dayCellTextSelected: { color: '#FFF' },
-  dayCellTextToday: { color: '#2563EB' },
+  dayCellTextToday: { color: '#008DDC' },
   dayCellPast: { color: '#D1D5DB' },
   timeSectionLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginTop: 20, marginBottom: 12 },
   timesGrid: { gap: 8 },
   timeRow: { flexDirection: 'row', gap: 8 },
-  timeChip: { height: 40, borderRadius: 8, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },
-  timeChipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  timeChipText: { color: '#17191D', fontSize: 13, fontWeight: '600' },
+  timeChip: { height: 40, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },
+  timeChipActive: { backgroundColor: '#008DDC', borderColor: '#008DDC' },
+  timeChipText: { color: '#001941', fontSize: 13, fontWeight: '600' },
   timeChipTextActive: { color: '#FFF' },
-  confirmBtn: { backgroundColor: '#2563EB', borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
+  confirmBtn: { backgroundColor: '#008DDC', borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center' },
   confirmBtnDisabled: { backgroundColor: '#C4C9D1' },
   confirmBtnText: { color: '#FFF', fontSize: 15, fontWeight: '800' },
 });

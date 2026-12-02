@@ -27,7 +27,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
   const customerFiles = job.customerFiles || [];
   const intakeRows = getProviderIntakeItems(job);
 
-  const noteRow = { key: 'note', icon: 'chatbox-outline', color: '#2F80FF', label: 'Customer Note', value: customerNote || 'No additional info', chevron: !!(customerNote || customerFiles.length), onPress: (customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined };
+  const noteRow = { key: 'note', icon: 'chatbox-outline', color: '#008DDC', label: 'Customer Note', value: customerNote || 'No additional info', chevron: !!(customerNote || customerFiles.length), onPress: (customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined };
   const locationRows = [
     { key: 'pickup', icon: 'location-outline', color: '#7C3AED', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#EF4444', label: 'Drop-off Location', value: dropoffAddress }] : []),
@@ -121,7 +121,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
                   if (phone) Linking.openURL(`sms:${phone}`);
                 }}
               >
-                <Ionicons name="chatbox" size={20} color="#2F80FF" />
+                <Ionicons name="chatbox" size={20} color="#008DDC" />
               </TouchableOpacity>
             </View>
           </View>
@@ -152,8 +152,8 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
           {intakeRows.length > 0 && (
             <>
               <View style={styles.jobSectionRow}>
-                <View style={[styles.jobInfoIcon, { backgroundColor: '#F04416' + '18' }]}>
-                  <Ionicons name="clipboard-outline" size={16} color="#F04416" />
+                <View style={[styles.jobInfoIcon, { backgroundColor: '#0053AD' + '18' }]}>
+                  <Ionicons name="clipboard-outline" size={16} color="#0053AD" />
                 </View>
                 <Text style={styles.jobSectionLabel} numberOfLines={1}>Customer Diagnostic</Text>
               </View>
@@ -185,7 +185,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
         ) : (
         <>
         <TouchableOpacity style={styles.openNavBtn} onPress={() => setMapOpen(true)} activeOpacity={0.84}>
-          <Ionicons name="navigate" size={22} color="#2F80FF" />
+          <Ionicons name="navigate" size={22} color="#008DDC" />
           <View>
             <Text style={styles.openNavBtnTitle}>Open Navigation</Text>
             <Text style={styles.openNavBtnSub}>Choose your preferred app</Text>
@@ -238,7 +238,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
                   return (
                     <View key={`${fileName}-${index}`} style={styles.noteFileRow}>
                       <View style={styles.noteFileIcon}>
-                        <Ionicons name={fileIcon} size={16} color="#F04416" />
+                        <Ionicons name={fileIcon} size={16} color="#0053AD" />
                       </View>
                       <Text style={styles.noteFileName} numberOfLines={1}>{fileName}</Text>
                     </View>
@@ -261,7 +261,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
               </TouchableOpacity>
             </View>
             {[
-              { id: 'google', label: 'Google Maps', icon: 'map-outline', color: '#2F80FF' },
+              { id: 'google', label: 'Google Maps', icon: 'map-outline', color: '#008DDC' },
               { id: 'apple', label: 'Apple Maps', icon: 'logo-apple', color: '#D7DCE8' },
               { id: 'waze', label: 'Waze', icon: 'navigate-circle-outline', color: '#42D463' },
             ].map(app => (
@@ -288,13 +288,13 @@ export function JobStepper({ steps, currentIndex }) {
         return (
           <View key={step.key} style={styles.stepperItem}>
             <View style={styles.stepperRow}>
-              <View style={[styles.stepperLineSeg, { backgroundColor: isFirst ? 'transparent' : index <= currentIndex ? '#F04416' : '#E1E4E8' }]} />
+              <View style={[styles.stepperLineSeg, { backgroundColor: isFirst ? 'transparent' : index <= currentIndex ? '#0053AD' : '#E1E4E8' }]} />
               <View style={[styles.stepperCircle, isCompleted && styles.stepperCircleCompleted, isCurrent && styles.stepperCircleCurrent]}>
                 {isCompleted
                   ? <Ionicons name="checkmark" size={13} color="#FFFFFF" />
                   : <Ionicons name="car-outline" size={13} color={isCurrent ? '#FFFFFF' : '#8B9098'} />}
               </View>
-              <View style={[styles.stepperLineSeg, { backgroundColor: isLast ? 'transparent' : index < currentIndex ? '#F04416' : '#E1E4E8' }]} />
+              <View style={[styles.stepperLineSeg, { backgroundColor: isLast ? 'transparent' : index < currentIndex ? '#0053AD' : '#E1E4E8' }]} />
             </View>
             <Text style={[styles.stepperLabel, (isCompleted || isCurrent) && styles.stepperLabelActive]} numberOfLines={1}>{step.label}</Text>
           </View>
@@ -339,11 +339,11 @@ const styles = StyleSheet.create({
   customerPhone: { color: '#A8B3C8', fontSize: 13, fontWeight: '600' },
   customerActions: { flexDirection: 'row', gap: 10 },
   callBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: '#42D463', alignItems: 'center', justifyContent: 'center' },
-  msgBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: '#2F80FF', alignItems: 'center', justifyContent: 'center' },
+  msgBtn: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: '#008DDC', alignItems: 'center', justifyContent: 'center' },
   serviceRow: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   serviceIconWrap: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   serviceInfo: { flex: 1, minWidth: 0 },
-  serviceType: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 2, flexShrink: 1 },
+  serviceType: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 2, flexShrink: 1 },
   serviceVehicle: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginBottom: 3 },
   serviceAddress: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
   stepperContainer: { flexDirection: 'row' },
@@ -351,21 +351,21 @@ const styles = StyleSheet.create({
   stepperRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginBottom: 7 },
   stepperLineSeg: { flex: 1, height: 2 },
   stepperCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E1E4E8', alignItems: 'center', justifyContent: 'center' },
-  stepperCircleCompleted: { backgroundColor: '#F04416', borderColor: '#F04416' },
-  stepperCircleCurrent: { backgroundColor: '#F04416', borderColor: '#F04416' },
+  stepperCircleCompleted: { backgroundColor: '#0053AD', borderColor: '#0053AD' },
+  stepperCircleCurrent: { backgroundColor: '#0053AD', borderColor: '#0053AD' },
   stepperLabel: { color: '#8B9098', fontSize: 11, lineHeight: 14, fontWeight: '500', textAlign: 'center' },
-  stepperLabelActive: { color: '#F04416' },
-  jobDetailHeading: { color: '#17191D', fontSize: 15, fontWeight: '700', marginBottom: 11 },
+  stepperLabelActive: { color: '#0053AD' },
+  jobDetailHeading: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 11 },
   jobDetailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 10, gap: 12 },
   jobDetailRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(167,180,200,0.1)' },
   jobDetailLabel: { color: '#7A8BA8', fontSize: 13, fontWeight: '600', flex: 1 },
   jobDetailValue: { color: '#fff', fontSize: 13, fontWeight: '600', flex: 2, textAlign: 'right' },
-  jobBriefCard: { backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 8, padding: 12, marginBottom: 8 },
-  jobBriefHeading: { color: '#17191D', fontSize: 15, fontWeight: '700', marginBottom: 11 },
+  jobBriefCard: { backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 8, padding: 12, marginBottom: 8 },
+  jobBriefHeading: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 11 },
   jobInfoRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8, paddingRight: 22, borderBottomWidth: 1, borderBottomColor: '#E1E4E8', position: 'relative' },
   jobInfoIcon: { width: 25, height: 25, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   jobInfoLabel: { width: 104, color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600' },
-  jobInfoValue: { flex: 1, minWidth: 0, color: '#17191D', fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
+  jobInfoValue: { flex: 1, minWidth: 0, color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
   jobInfoChevron: { position: 'absolute', right: 0 },
   jobSectionRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
   jobSectionLabel: { flex: 1, color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600' },
@@ -373,20 +373,20 @@ const styles = StyleSheet.create({
   jobDiagnosticRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 7, paddingRight: 22, borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
   jobDiagnosticDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#C4C9D1', marginTop: 4 },
   jobDiagnosticLabel: { flex: 2, color: '#5E646D', fontSize: 10, lineHeight: 14, fontWeight: '600' },
-  jobDiagnosticValue: { flex: 1, color: '#17191D', fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
+  jobDiagnosticValue: { flex: 1, color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
   noteModalOverlay: { flex: 1, justifyContent: 'flex-end', padding: 15 },
   noteModalBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.4)' },
   noteModalCard: { borderRadius: 14, backgroundColor: '#FFFFFF', padding: 18 },
   noteModalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  noteModalTitle: { color: '#17191D', fontSize: 15, fontWeight: '700' },
-  noteModalText: { color: '#17191D', fontSize: 14, lineHeight: 20, fontWeight: '400' },
+  noteModalTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
+  noteModalText: { color: '#001941', fontSize: 14, lineHeight: 20, fontWeight: '400' },
   noteFilesBlock: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#ECEEF0' },
   noteFilesTitle: { color: '#8B9098', fontSize: 10, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 8 },
   noteFileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   noteFileIcon: { width: 28, height: 28, borderRadius: 7, backgroundColor: '#FFF0EB', alignItems: 'center', justifyContent: 'center' },
-  noteFileName: { flex: 1, color: '#17191D', fontSize: 13, fontWeight: '500' },
-  openNavBtn: { height: 62, borderRadius: 14, borderWidth: 1.5, borderColor: '#2F80FF', backgroundColor: 'rgba(47,128,255,0.07)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 10 },
-  openNavBtnTitle: { color: '#2F80FF', fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  noteFileName: { flex: 1, color: '#001941', fontSize: 13, fontWeight: '500' },
+  openNavBtn: { height: 62, borderRadius: 14, borderWidth: 1.5, borderColor: '#008DDC', backgroundColor: 'rgba(0,141,220,0.07)', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginBottom: 10 },
+  openNavBtnTitle: { color: '#008DDC', fontSize: 16, fontWeight: '700', textAlign: 'center' },
   openNavBtnSub: { color: '#7A8BA8', fontSize: 12, fontWeight: '600', textAlign: 'center' },
   customerNotifiedBanner: { minHeight: 38, borderRadius: 11, borderWidth: 1, borderColor: 'rgba(168,179,200,0.14)', backgroundColor: 'rgba(168,179,200,0.06)', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 11, marginBottom: 10 },
   customerNotifiedText: { color: '#A8B3C8', fontSize: 11, lineHeight: 14, fontWeight: '600', flex: 1 },

@@ -96,7 +96,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
 
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Payout & Banking</Text>
           <View style={styles.headerRight} />
@@ -111,7 +111,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
             {bank ? (
               <View style={styles.accountCard}>
                 <View style={styles.accountIconWrap}>
-                  <Ionicons name="card-outline" size={20} color="#2563EB" />
+                  <Ionicons name="card-outline" size={20} color="#008DDC" />
                 </View>
                 <View style={styles.accountInfo}>
                   <Text style={styles.accountName}>{bank.bankName} Checking</Text>
@@ -124,7 +124,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
                   {!isDemo && (
                     <TouchableOpacity activeOpacity={0.7} onPress={handleManageDashboard} style={styles.editBtn}>
                       {loading
-                        ? <ActivityIndicator size="small" color="#F04416" />
+                        ? <ActivityIndicator size="small" color="#0053AD" />
                         : <Text style={styles.editBtnText}>Edit</Text>
                       }
                     </TouchableOpacity>
@@ -149,8 +149,8 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
                 disabled={connecting}
               >
                 {connecting
-                  ? <ActivityIndicator size="small" color="#F04416" />
-                  : <Ionicons name="add-circle-outline" size={17} color="#F04416" />
+                  ? <ActivityIndicator size="small" color="#0053AD" />
+                  : <Ionicons name="add-circle-outline" size={17} color="#0053AD" />
                 }
                 <Text style={styles.addAccountText}>
                   {connecting ? 'Opening setup...' : bank ? 'Add another account' : 'Add bank account'}
@@ -215,7 +215,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
           {/* Security */}
           <View style={styles.securityCard}>
             <View style={styles.securityIconWrap}>
-              <Ionicons name="shield-checkmark" size={20} color="#2563EB" />
+              <Ionicons name="shield-checkmark" size={20} color="#008DDC" />
             </View>
             <View style={styles.securityInfo}>
               <Text style={styles.securityTitle}>Your earnings are protected</Text>
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8',
   },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 48, gap: 24 },
 
@@ -253,13 +253,13 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   accountInfo: { flex: 1 },
-  accountName: { color: '#17191D', fontSize: 15, fontWeight: '700', marginBottom: 3 },
+  accountName: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 3 },
   accountNumber: { color: '#5E646D', fontSize: 13, fontWeight: '500', letterSpacing: 1 },
   accountRight: { alignItems: 'flex-end', gap: 8 },
   defaultBadge: { backgroundColor: '#ECFDF5', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
   defaultBadgeText: { color: '#16A34A', fontSize: 11, fontWeight: '700' },
   editBtn: { paddingVertical: 2, minWidth: 28, alignItems: 'center' },
-  editBtnText: { color: '#F04416', fontSize: 13, fontWeight: '700' },
+  editBtnText: { color: '#0053AD', fontSize: 13, fontWeight: '700' },
 
   emptyAccountCard: {
     backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0',
@@ -278,14 +278,14 @@ const styles = StyleSheet.create({
     paddingVertical: 13,
   },
   addAccountBtnDisabled: { opacity: 0.6 },
-  addAccountText: { color: '#F04416', fontSize: 14, fontWeight: '600' },
+  addAccountText: { color: '#0053AD', fontSize: 14, fontWeight: '600' },
 
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden' },
   optionRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 16, gap: 14 },
   optionIcon: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   optionInfo: { flex: 1 },
   optionTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 },
-  optionTitle: { color: '#17191D', fontSize: 15, fontWeight: '700' },
+  optionTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
   feeChip: { backgroundColor: '#FEF3C7', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
   feeChipText: { color: '#D97706', fontSize: 11, fontWeight: '700' },
   freeChip: { backgroundColor: '#ECFDF5', borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   optionSub: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   rowDivider: { height: 1, backgroundColor: '#F0F1F3', marginHorizontal: 16 },
   optionRowDisabled: { opacity: 0.55 },
-  optionIconDisabled: { backgroundColor: '#F3F4F5' },
+  optionIconDisabled: { backgroundColor: '#F2F5F9' },
   optionTitleDisabled: { color: '#5E646D' },
   comingSoonTag: { color: '#9CA3AF', fontSize: 11, fontWeight: '700' },
 

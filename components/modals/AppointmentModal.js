@@ -65,7 +65,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
           {/* Header */}
           <View style={apptStyles.header}>
             <View style={apptStyles.headerIcon}>
-              <Ionicons name="calendar-outline" size={18} color="#2563EB" />
+              <Ionicons name="calendar-outline" size={18} color="#008DDC" />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={apptStyles.title}>Suggest New Time</Text>
@@ -119,7 +119,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity style={apptStyles.dayChipMore} onPress={() => setCalOpen(true)} activeOpacity={0.8}>
-                  <Ionicons name="calendar-outline" size={14} color="#2563EB" />
+                  <Ionicons name="calendar-outline" size={14} color="#008DDC" />
                   <Text style={apptStyles.dayChipMoreText}>More</Text>
                 </TouchableOpacity>
               )}
@@ -208,9 +208,9 @@ const apptStyles = StyleSheet.create({
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#E1E4E8', alignSelf: 'center', marginTop: 10 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#F0F1F3' },
   headerIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' },
-  title: { color: '#17191D', fontSize: 17, fontWeight: '800' },
+  title: { color: '#001941', fontSize: 17, fontWeight: '800' },
   sub: { color: '#5E646D', fontSize: 12, marginTop: 2 },
-  closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center' },
+  closeBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
   requestedBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF7ED', borderRadius: 12, borderWidth: 1, borderColor: '#FED7AA', padding: 12, marginBottom: 12 },
   requestedIconCircle: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F97316', alignItems: 'center', justifyContent: 'center' },
@@ -220,30 +220,30 @@ const apptStyles = StyleSheet.create({
   sectionLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginBottom: 12 },
   quickRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   quickCard: { flex: 1, borderRadius: 10, backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#ECEEF0', padding: 10, gap: 4 },
-  quickLabel: { color: '#17191D', fontSize: 12, fontWeight: '700', lineHeight: 16 },
+  quickLabel: { color: '#001941', fontSize: 12, fontWeight: '700', lineHeight: 16 },
   quickSub: { color: '#5E646D', fontSize: 10, fontWeight: '500' },
   daysRow: { gap: 8, paddingRight: 4 },
-  dayChip: { minWidth: 68, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },
-  dayChipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  dayChipLabel: { color: '#17191D', fontSize: 12, fontWeight: '700', marginBottom: 2 },
+  dayChip: { minWidth: 68, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },
+  dayChipActive: { backgroundColor: '#008DDC', borderColor: '#008DDC' },
+  dayChipLabel: { color: '#001941', fontSize: 12, fontWeight: '700', marginBottom: 2 },
   dayChipDate: { color: '#5E646D', fontSize: 10, fontWeight: '500' },
   dayChipTextActive: { color: '#FFFFFF' },
   dayChipMore: { minWidth: 56, paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  dayChipMoreText: { color: '#2563EB', fontSize: 11, fontWeight: '700' },
+  dayChipMoreText: { color: '#008DDC', fontSize: 11, fontWeight: '700' },
   customDateRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10, paddingVertical: 11, paddingHorizontal: 12, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F9FAFB' },
   customDateIcon: { width: 30, height: 30, borderRadius: 8, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' },
-  customDateLabel: { flex: 1, color: '#2563EB', fontSize: 13, fontWeight: '600' },
+  customDateLabel: { flex: 1, color: '#008DDC', fontSize: 13, fontWeight: '600' },
   timesGrid: { gap: 8 },
   timeRow: { flexDirection: 'row', gap: 8 },
-  timeChip: { height: 42, borderRadius: 10, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },
-  timeChipActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  timeChipText: { color: '#17191D', fontSize: 13, fontWeight: '600' },
+  timeChip: { height: 42, borderRadius: 10, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },
+  timeChipActive: { backgroundColor: '#008DDC', borderColor: '#008DDC' },
+  timeChipText: { color: '#001941', fontSize: 13, fontWeight: '600' },
   timeChipTextActive: { color: '#FFFFFF' },
   messageBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F9FAFB', padding: 12 },
-  messageInput: { flex: 1, color: '#17191D', fontSize: 13, minHeight: 36, maxHeight: 72 },
+  messageInput: { flex: 1, color: '#001941', fontSize: 13, minHeight: 36, maxHeight: 72 },
   messageCount: { color: '#9CA3AF', fontSize: 10, alignSelf: 'flex-end' },
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 20, borderTopWidth: 1, borderTopColor: '#F0F1F3', gap: 10 },
-  confirmBtn: { backgroundColor: '#2563EB', borderRadius: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  confirmBtn: { backgroundColor: '#008DDC', borderRadius: 14, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   confirmBtnDisabled: { backgroundColor: '#C4C9D1' },
   confirmBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   confirmBtnSub: { color: 'rgba(255,255,255,0.8)', fontSize: 11, fontWeight: '500', marginTop: 1 },

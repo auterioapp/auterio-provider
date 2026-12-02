@@ -25,7 +25,7 @@ export default function AppSettingsScreen({ visible, onClose }) {
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>App Settings</Text>
           <View style={styles.headerRight} />
@@ -110,14 +110,14 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 48 },
-  sectionLabel: { color: '#17191D', fontSize: 15, fontWeight: '800', marginBottom: 8, marginTop: 20 },
+  sectionLabel: { color: '#001941', fontSize: 15, fontWeight: '800', marginBottom: 8, marginTop: 20 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  rowLabel: { color: '#17191D', fontSize: 15, fontWeight: '600' },
+  rowLabel: { color: '#001941', fontSize: 15, fontWeight: '600' },
   rowSublabel: { color: '#5E646D', fontSize: 12, marginTop: 2 },
   selectRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   selectValue: { color: '#5E646D', fontSize: 14, fontWeight: '500' },

@@ -76,7 +76,7 @@ export default function EarningsPayoutScreen({ visible, onClose, isDemo, complet
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Payouts</Text>
           <View style={styles.headerRight} />
@@ -138,7 +138,7 @@ export default function EarningsPayoutScreen({ visible, onClose, isDemo, complet
                 onPress={() => setHistoryOpen(true)}
               >
                 <Text style={styles.viewAllText}>View all history</Text>
-                <Ionicons name="chevron-forward" size={15} color="#F04416" />
+                <Ionicons name="chevron-forward" size={15} color="#0053AD" />
               </TouchableOpacity>
             </View>
           </View>
@@ -149,7 +149,7 @@ export default function EarningsPayoutScreen({ visible, onClose, isDemo, complet
             <TouchableOpacity style={styles.card} activeOpacity={0.84} onPress={() => setSettingsOpen(true)}>
               <View style={styles.methodRow}>
                 <View style={styles.methodIcon}>
-                  <Ionicons name="calendar-outline" size={18} color="#2563EB" />
+                  <Ionicons name="calendar-outline" size={18} color="#008DDC" />
                 </View>
                 <View style={styles.methodInfo}>
                   <Text style={styles.methodTitle}>{isDemo ? 'Weekly' : bank ? 'Automatic payouts' : 'No bank account yet'}</Text>
@@ -206,44 +206,44 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 40, gap: 20 },
 
   balanceCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', padding: 16 },
   balanceTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 },
   balanceLabel: { color: '#5E646D', fontSize: 13, fontWeight: '500', marginBottom: 4 },
-  balanceAmount: { color: '#17191D', fontSize: 34, fontWeight: '800', lineHeight: 40 },
+  balanceAmount: { color: '#001941', fontSize: 34, fontWeight: '800', lineHeight: 40 },
   balanceSub: { color: '#5E646D', fontSize: 13, fontWeight: '500', marginTop: 4 },
   loadError: { color: '#DC2626', fontSize: 12, marginTop: 4 },
   walletIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
-  transferBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#17191D', borderRadius: 10, paddingVertical: 13 },
+  transferBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, backgroundColor: '#001941', borderRadius: 10, paddingVertical: 13 },
   transferBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  transferBtnDisabled: { backgroundColor: '#F3F4F5' },
+  transferBtnDisabled: { backgroundColor: '#F2F5F9' },
   transferBtnTextDisabled: { color: '#9CA3AF' },
 
   section: { gap: 8 },
-  sectionTitle: { color: '#17191D', fontSize: 15, fontWeight: '700' },
+  sectionTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden' },
 
   historyRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
   historyRowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   historyIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center' },
   historyInfo: { flex: 1 },
-  historyLabel: { color: '#17191D', fontSize: 14, fontWeight: '600' },
+  historyLabel: { color: '#001941', fontSize: 14, fontWeight: '600' },
   historyDate: { color: '#5E646D', fontSize: 12, marginTop: 2 },
   historyRight: { alignItems: 'flex-end' },
-  historyAmount: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  historyAmount: { color: '#001941', fontSize: 14, fontWeight: '700' },
   historyStatus: { fontSize: 12, fontWeight: '600', marginTop: 2 },
   emptyHistory: { paddingHorizontal: 16, paddingVertical: 20, alignItems: 'center' },
   emptyHistoryText: { color: '#9CA3AF', fontSize: 13 },
   viewAllBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 12, borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  viewAllText: { color: '#F04416', fontSize: 14, fontWeight: '600' },
+  viewAllText: { color: '#0053AD', fontSize: 14, fontWeight: '600' },
 
   methodRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },
   methodIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#EFF6FF', alignItems: 'center', justifyContent: 'center' },
   methodInfo: { flex: 1 },
-  methodTitle: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  methodTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
   methodSub: { color: '#5E646D', fontSize: 13, marginTop: 2 },
 
   helpRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, gap: 12 },

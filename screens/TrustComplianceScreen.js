@@ -45,7 +45,7 @@ export default function TrustComplianceScreen({ visible, onClose, verificationSt
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Trust & Compliance</Text>
           <View style={styles.headerRight} />
@@ -70,7 +70,7 @@ export default function TrustComplianceScreen({ visible, onClose, verificationSt
                 onPress={() => Alert.alert(doc.title, `Status: ${doc.status}${doc.meta ? '\n' + doc.meta : ''}`)}
               >
                 <View style={styles.iconBox}>
-                  <Ionicons name={doc.icon} size={22} color="#17191D" />
+                  <Ionicons name={doc.icon} size={22} color="#001941" />
                 </View>
                 <View style={styles.info}>
                   <Text style={styles.docTitle}>{doc.title}</Text>
@@ -102,15 +102,15 @@ const styles = StyleSheet.create({
   statusBannerTextPending: { color: '#92400E' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  iconBox: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   info: { flex: 1 },
-  docTitle: { color: '#17191D', fontSize: 15, fontWeight: '700', marginBottom: 3 },
+  docTitle: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 3 },
   docStatus: { fontSize: 13, fontWeight: '700' },
   docMeta: { color: '#5E646D', fontSize: 12, fontWeight: '500', flexShrink: 0, textAlign: 'right', maxWidth: 120 },
   chevron: { marginLeft: 6, flexShrink: 0 },

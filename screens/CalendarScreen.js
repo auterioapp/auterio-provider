@@ -131,11 +131,11 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Calendar</Text>
           <TouchableOpacity onPress={() => loadAppointments(true)} style={styles.refreshBtn} activeOpacity={0.7}>
-            <Ionicons name="refresh-outline" size={20} color="#17191D" />
+            <Ionicons name="refresh-outline" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -150,14 +150,14 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
         {/* Week navigator */}
         <View style={styles.weekNav}>
           <TouchableOpacity style={styles.weekArrow} onPress={() => changeWeek(-1)} activeOpacity={0.7}>
-            <Ionicons name="chevron-back" size={20} color="#17191D" />
+            <Ionicons name="chevron-back" size={20} color="#001941" />
           </TouchableOpacity>
           <View style={styles.weekLabelWrap}>
             <Text style={styles.weekLabel}>{fmtWeekRange(weekStart)}</Text>
             <Text style={styles.weekCount}>{weekTotal} appointment{weekTotal !== 1 ? 's' : ''}</Text>
           </View>
           <TouchableOpacity style={styles.weekArrow} onPress={() => changeWeek(1)} activeOpacity={0.7}>
-            <Ionicons name="chevron-forward" size={20} color="#17191D" />
+            <Ionicons name="chevron-forward" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -273,20 +273,20 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   refreshBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
 
   weekNav: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', paddingHorizontal: 4, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
   weekArrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   weekLabelWrap: { flex: 1, alignItems: 'center' },
-  weekLabel: { color: '#17191D', fontSize: 15, fontWeight: '700' },
+  weekLabel: { color: '#001941', fontSize: 15, fontWeight: '700' },
   weekCount: { color: '#5E646D', fontSize: 12, marginTop: 2 },
 
   schedulingRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
-  schedulingLabel: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  schedulingLabel: { color: '#001941', fontSize: 14, fontWeight: '700' },
   schedulingSublabel: { color: '#5E646D', fontSize: 12, marginTop: 2 },
 
   unavailableBox: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, paddingTop: 60, gap: 10 },
-  unavailableTitle: { color: '#17191D', fontSize: 15, fontWeight: '700', textAlign: 'center', marginTop: 4 },
+  unavailableTitle: { color: '#001941', fontSize: 15, fontWeight: '700', textAlign: 'center', marginTop: 4 },
   unavailableText: { color: '#5E646D', fontSize: 13, lineHeight: 19, textAlign: 'center' },
 
   dayStrip: { flexDirection: 'row', backgroundColor: '#FFFFFF', paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
@@ -296,7 +296,7 @@ const styles = StyleSheet.create({
   dayStripNum: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   dayStripNumToday: { backgroundColor: '#7C3AED' },
   dayStripNumBusy: { borderWidth: 1.5, borderColor: '#7C3AED' },
-  dayStripNumText: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  dayStripNumText: { color: '#001941', fontSize: 14, fontWeight: '700' },
   dayStripNumTextToday: { color: '#FFFFFF' },
   dayDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#7C3AED' },
 
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
 
   daySection: { marginBottom: 16 },
   daySectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 },
-  daySectionTitle: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  daySectionTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
   daySectionTitleToday: { color: '#7C3AED' },
   daySectionTitlePast: { color: '#9CA3AF' },
   daySectionDate: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
   apptTime: { fontSize: 14, fontWeight: '800' },
   apptSlot: { color: '#9CA3AF', fontSize: 11, marginTop: 2 },
   apptInfo: { flex: 1 },
-  apptService: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  apptService: { color: '#001941', fontSize: 14, fontWeight: '700' },
   apptCustomer: { color: '#5E646D', fontSize: 12, marginTop: 2 },
   apptVehicle: { color: '#9CA3AF', fontSize: 11, marginTop: 1 },
   statusBadge: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },

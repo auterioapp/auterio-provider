@@ -79,7 +79,7 @@ function DonutChart({ segments }) {
         textAnchor="middle"
         fontSize="22"
         fontWeight="800"
-        fill="#17191D"
+        fill="#001941"
       >
         {formatAmount(total)}
       </SvgText>
@@ -151,7 +151,7 @@ export default function RevenueBreakdownScreen({ visible, onClose, isDemo, compl
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Revenue Breakdown</Text>
           <View style={styles.headerRight} />
@@ -174,7 +174,7 @@ export default function RevenueBreakdownScreen({ visible, onClose, isDemo, compl
               onPress={() => setShowPeriods(v => !v)}
             >
               <Text style={styles.periodBtnText}>{period}</Text>
-              <Ionicons name={showPeriods ? 'chevron-up' : 'chevron-down'} size={16} color="#17191D" />
+              <Ionicons name={showPeriods ? 'chevron-up' : 'chevron-down'} size={16} color="#001941" />
             </TouchableOpacity>
 
             {showPeriods && (
@@ -234,16 +234,16 @@ export default function RevenueBreakdownScreen({ visible, onClose, isDemo, compl
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 12 },
-  emptyTitle: { color: '#17191D', fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { color: '#001941', fontSize: 18, fontWeight: '700', textAlign: 'center' },
   emptySub: { color: '#5E646D', fontSize: 14, textAlign: 'center', lineHeight: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   periodRow: { marginBottom: 8, zIndex: 10 },
   periodBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: '#FFFFFF', borderRadius: 20, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, paddingVertical: 8 },
-  periodBtnText: { color: '#17191D', fontSize: 14, fontWeight: '600' },
+  periodBtnText: { color: '#001941', fontSize: 14, fontWeight: '600' },
   periodDropdown: { position: 'absolute', top: 42, left: 0, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6, minWidth: 150 },
   periodOption: { paddingHorizontal: 16, paddingVertical: 12 },
   periodOptionActive: { backgroundColor: '#F3EEFF' },
@@ -255,8 +255,8 @@ const styles = StyleSheet.create({
   legendRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, gap: 10 },
   legendRowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   legendDot: { width: 12, height: 12, borderRadius: 6, flexShrink: 0 },
-  legendLabel: { flex: 1, color: '#17191D', fontSize: 14, fontWeight: '600' },
-  legendAmount: { color: '#17191D', fontSize: 14, fontWeight: '700', marginRight: 12 },
+  legendLabel: { flex: 1, color: '#001941', fontSize: 14, fontWeight: '600' },
+  legendAmount: { color: '#001941', fontSize: 14, fontWeight: '700', marginRight: 12 },
   legendPct: { color: '#5E646D', fontSize: 13, fontWeight: '500', width: 42, textAlign: 'right' },
   infoCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#F5F6F8', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, paddingVertical: 12 },
   infoText: { flex: 1, color: '#5E646D', fontSize: 13, lineHeight: 18 },

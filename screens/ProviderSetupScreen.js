@@ -78,13 +78,13 @@ function Step1_BusinessType({ value, onChange }) {
               onPress={() => onChange(opt.id)}
             >
               <View style={[s.typeIconWrap, sel && s.typeIconWrapSel]}>
-                <Ionicons name={opt.icon} size={26} color={sel ? '#F04416' : '#5E646D'} />
+                <Ionicons name={opt.icon} size={26} color={sel ? '#0053AD' : '#5E646D'} />
               </View>
               <Text style={[s.typeTitle, sel && s.typeTitleSel]}>{opt.title}</Text>
               <Text style={s.typeCardDesc}>{opt.desc}</Text>
               {sel && (
                 <View style={s.typeCheck}>
-                  <Ionicons name="checkmark-circle" size={18} color="#F04416" />
+                  <Ionicons name="checkmark-circle" size={18} color="#0053AD" />
                 </View>
               )}
             </TouchableOpacity>
@@ -106,7 +106,7 @@ function ServiceToggleRow({ id, icon, label, on, onPress }) {
       onPress={onPress}
     >
       <View style={[s.svcIcon, on && s.svcIconOn]}>
-        <Ionicons name={icon} size={20} color={on ? '#F04416' : '#5E646D'} />
+        <Ionicons name={icon} size={20} color={on ? '#0053AD' : '#5E646D'} />
       </View>
       <Text style={[s.svcTitle, on && s.svcTitleOn]}>{label}</Text>
       <View style={[s.checkbox, on && s.checkboxOn]}>
@@ -164,7 +164,7 @@ function Step3_Hours({ days, onToggle }) {
           <Switch
             value={day.enabled}
             onValueChange={() => onToggle(i)}
-            trackColor={{ false: '#E5E7EB', true: '#F04416' }}
+            trackColor={{ false: '#E5E7EB', true: '#0053AD' }}
             thumbColor="#fff"
           />
           <View style={s.dayInfo}>
@@ -238,7 +238,7 @@ function Step4_Zone({ providerType, radius, onRadiusChange, address, onAddressCh
 function ReviewRow({ icon, title, value, onEdit }) {
   return (
     <View style={s.reviewRow}>
-      <View style={s.reviewIcon}><Ionicons name={icon} size={19} color="#F04416" /></View>
+      <View style={s.reviewIcon}><Ionicons name={icon} size={19} color="#0053AD" /></View>
       <View style={s.reviewInfo}>
         <Text style={s.reviewTitle}>{title}</Text>
         <Text style={s.reviewValue}>{value}</Text>
@@ -263,7 +263,7 @@ function Step5_Review({ providerType, services, days, radius, address, onEdit })
         <ReviewRow icon="location-outline" title="Service area" value={area} onEdit={() => onEdit(4)} />
       </View>
       <View style={s.reviewNotice}>
-        <Ionicons name="shield-checkmark-outline" size={18} color="#2563EB" />
+        <Ionicons name="shield-checkmark-outline" size={18} color="#008DDC" />
         <Text style={s.reviewNoticeText}>You can update these details later from your profile.</Text>
       </View>
     </View>
@@ -389,7 +389,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
         <View style={s.headerSide}>
           {step > 1 && (
             <TouchableOpacity style={s.backBtn} onPress={() => setStep(p => p - 1)} disabled={saving}>
-              <Ionicons name="arrow-back" size={22} color="#17191D" />
+              <Ionicons name="arrow-back" size={22} color="#001941" />
             </TouchableOpacity>
           )}
         </View>
@@ -504,8 +504,8 @@ const s = StyleSheet.create({
   headerStepText: { fontSize: 12, fontWeight: '600', color: '#5E646D', marginBottom: 6 },
   dots: { flexDirection: 'row', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#E5E7EB' },
-  dotActive: { width: 24, backgroundColor: '#F04416' },
-  dotDone: { backgroundColor: '#F04416', opacity: 0.35 },
+  dotActive: { width: 24, backgroundColor: '#0053AD' },
+  dotDone: { backgroundColor: '#0053AD', opacity: 0.35 },
   skipText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
 
   scroll: { padding: 24, paddingBottom: 32 },
@@ -525,14 +525,14 @@ const s = StyleSheet.create({
     padding: 14, alignItems: 'center', gap: 8,
     borderWidth: 2, borderColor: 'transparent',
   },
-  typeCardSel: { backgroundColor: 'rgba(240,68,22,0.05)', borderColor: '#F04416' },
+  typeCardSel: { backgroundColor: 'rgba(0,83,173,0.05)', borderColor: '#0053AD' },
   typeIconWrap: {
     width: 52, height: 52, borderRadius: 14,
     backgroundColor: '#F3F4F6', alignItems: 'center', justifyContent: 'center',
   },
-  typeIconWrapSel: { backgroundColor: 'rgba(240,68,22,0.12)' },
+  typeIconWrapSel: { backgroundColor: 'rgba(0,83,173,0.12)' },
   typeTitle: { fontSize: 14, fontWeight: '700', color: '#374151' },
-  typeTitleSel: { color: '#F04416' },
+  typeTitleSel: { color: '#0053AD' },
   typeCardDesc: { fontSize: 11, color: '#9CA3AF', textAlign: 'center', lineHeight: 14 },
   typeCheck: { position: 'absolute', top: 8, right: 8 },
 
@@ -543,12 +543,12 @@ const s = StyleSheet.create({
     padding: 14, marginBottom: 8,
     borderWidth: 1.5, borderColor: 'transparent',
   },
-  svcRowOn: { backgroundColor: 'rgba(240,68,22,0.04)', borderColor: 'rgba(240,68,22,0.3)' },
+  svcRowOn: { backgroundColor: 'rgba(0,83,173,0.04)', borderColor: 'rgba(0,83,173,0.3)' },
   svcIcon: {
     width: 38, height: 38, borderRadius: 10,
     backgroundColor: '#EBEBEB', alignItems: 'center', justifyContent: 'center',
   },
-  svcIconOn: { backgroundColor: 'rgba(240,68,22,0.12)' },
+  svcIconOn: { backgroundColor: 'rgba(0,83,173,0.12)' },
   svcTitle: { flex: 1, fontSize: 14, fontWeight: '600', color: '#5E646D' },
   svcTitleOn: { color: '#111827' },
   checkbox: {
@@ -556,7 +556,7 @@ const s = StyleSheet.create({
     borderWidth: 2, borderColor: '#D1D5DB',
     alignItems: 'center', justifyContent: 'center',
   },
-  checkboxOn: { backgroundColor: '#F04416', borderColor: '#F04416' },
+  checkboxOn: { backgroundColor: '#0053AD', borderColor: '#0053AD' },
 
   // Working hours
   dayRow: {
@@ -566,7 +566,7 @@ const s = StyleSheet.create({
   dayInfo: { flex: 1 },
   dayLabel: { fontSize: 15, fontWeight: '600', color: '#111827' },
   dayLabelOff: { color: '#9CA3AF' },
-  dayTime: { fontSize: 12, color: '#F04416', marginTop: 2 },
+  dayTime: { fontSize: 12, color: '#0053AD', marginTop: 2 },
 
   // Zone
   zoneCard: {
@@ -585,7 +585,7 @@ const s = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 }, elevation: 2,
   },
-  radiusValue: { fontSize: 30, fontWeight: '800', color: '#F04416', minWidth: 80, textAlign: 'center' },
+  radiusValue: { fontSize: 30, fontWeight: '800', color: '#0053AD', minWidth: 80, textAlign: 'center' },
   radiusHint: { fontSize: 12, color: '#9CA3AF', textAlign: 'center' },
   addressInput: {
     backgroundColor: '#fff', borderRadius: 10, padding: 14,
@@ -594,14 +594,14 @@ const s = StyleSheet.create({
 
   reviewCard: { backgroundColor: '#F9FAFB', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', overflow: 'hidden' },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
-  reviewIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: 'rgba(240,68,22,0.1)', alignItems: 'center', justifyContent: 'center' },
+  reviewIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: 'rgba(0,83,173,0.1)', alignItems: 'center', justifyContent: 'center' },
   reviewInfo: { flex: 1 },
   reviewTitle: { color: '#5E646D', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 3 },
-  reviewValue: { color: '#17191D', fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  reviewValue: { color: '#001941', fontSize: 13, lineHeight: 18, fontWeight: '600' },
   reviewEdit: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: '#FFF3E8' },
-  reviewEditText: { color: '#F04416', fontSize: 12, fontWeight: '800' },
+  reviewEditText: { color: '#0053AD', fontSize: 12, fontWeight: '800' },
   reviewNotice: { flexDirection: 'row', gap: 9, backgroundColor: '#EFF6FF', borderRadius: 12, padding: 13, marginTop: 16 },
-  reviewNoticeText: { flex: 1, color: '#2563EB', fontSize: 12, lineHeight: 17, fontWeight: '600' },
+  reviewNoticeText: { flex: 1, color: '#008DDC', fontSize: 12, lineHeight: 17, fontWeight: '600' },
 
   // Footer
   footer: {
@@ -609,7 +609,7 @@ const s = StyleSheet.create({
     borderTopWidth: 1, borderTopColor: '#F3F4F6', gap: 10,
   },
   hint: { fontSize: 13, color: '#9CA3AF', textAlign: 'center', fontWeight: '500' },
-  nextBtn: { backgroundColor: '#F04416', borderRadius: 14, paddingVertical: 17, alignItems: 'center' },
+  nextBtn: { backgroundColor: '#0053AD', borderRadius: 14, paddingVertical: 17, alignItems: 'center' },
   nextBtnOff: { backgroundColor: '#D1D5DB' },
   nextBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

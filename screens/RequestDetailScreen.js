@@ -135,7 +135,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
     .map((item, index) => ({
       key: `intake-${item.key || index}`,
       icon: 'help-circle-outline',
-      color: '#F04416',
+      color: '#0053AD',
       label: item.label,
       value: String(item.value),
     }));
@@ -149,7 +149,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
     <View style={styles.requestDetailShell}>
       <View style={styles.requestDetailHeader}>
         <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={styles.requestHeaderIconBtn}>
-          <Ionicons name="close" size={24} color="#17191D" />
+          <Ionicons name="close" size={24} color="#001941" />
         </TouchableOpacity>
         <Text style={styles.requestHeaderTitle}>New Request</Text>
         <View style={styles.requestHeaderIconBtn} />
@@ -177,13 +177,13 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
 
         <View style={styles.verifiedCard}>
           <View style={styles.verifiedIcon}>
-            <Ionicons name="shield-checkmark-outline" size={22} color="#F04416" />
+            <Ionicons name="shield-checkmark-outline" size={22} color="#0053AD" />
           </View>
           <View style={styles.verifiedInfo}>
             <Text style={styles.verifiedTitle} numberOfLines={1}>{isCustomerVerified ? 'Verified Customer' : 'Customer'}</Text>
             {isCustomerVerified && (
               <View style={[styles.trustedLine, styles.verifiedTrustedLine]}>
-                <Ionicons name="shield-checkmark-outline" size={13} color="#F04416" />
+                <Ionicons name="shield-checkmark-outline" size={13} color="#0053AD" />
                 <Text style={styles.verifiedTrusted} numberOfLines={1}>Verified & trusted</Text>
               </View>
             )}
@@ -196,13 +196,13 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
 
         <View style={styles.vehicleInfoCard}>
           <View style={styles.requestVehicleIcon}>
-            <Ionicons name={icon} size={22} color="#F04416" />
+            <Ionicons name={icon} size={22} color="#0053AD" />
           </View>
           <View style={styles.serviceInfo}>
             <Text style={styles.serviceType} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{displayVehicle}</Text>
             {hasVin && (
               <View style={[styles.trustedLine, styles.vehicleTrustedLine]}>
-                <Ionicons name="checkmark-circle-outline" size={13} color="#F04416" />
+                <Ionicons name="checkmark-circle-outline" size={13} color="#0053AD" />
                 <Text style={styles.verifiedTrusted}>VIN on file</Text>
               </View>
             )}
@@ -227,8 +227,8 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
               accessibilityRole="button"
               accessibilityState={{ expanded: noteOpen }}
             >
-              <View style={[styles.requestInfoIcon, { backgroundColor: '#2F80FF' + '18' }]}>
-                <Ionicons name="chatbox-outline" size={16} color="#2F80FF" />
+              <View style={[styles.requestInfoIcon, { backgroundColor: '#008DDC' + '18' }]}>
+                <Ionicons name="chatbox-outline" size={16} color="#008DDC" />
               </View>
               <View style={styles.noteFoldText}>
                 <Text style={styles.jobDetailTitle}>Customer Note & Photos</Text>
@@ -252,8 +252,8 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
           {intakeRows.length > 0 && (
             <>
               <View style={styles.jobDetailSectionRow}>
-                <View style={[styles.requestInfoIcon, { backgroundColor: '#F04416' + '18' }]}>
-                  <Ionicons name="clipboard-outline" size={16} color="#F04416" />
+                <View style={[styles.requestInfoIcon, { backgroundColor: '#0053AD' + '18' }]}>
+                  <Ionicons name="clipboard-outline" size={16} color="#0053AD" />
                 </View>
                 <Text style={[styles.jobDetailSectionLabel, styles.jobDetailTitle]} numberOfLines={1}>Customer Diagnostic</Text>
               </View>
@@ -281,7 +281,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
       >
         {autoDecline && (
           <View style={styles.acceptTimerBanner}>
-            <Ionicons name="time-outline" size={16} color={timeLeft <= 10 ? '#EF4444' : '#F04416'} />
+            <Ionicons name="time-outline" size={16} color={timeLeft <= 10 ? '#EF4444' : '#0053AD'} />
             <Text style={styles.acceptTimerText}>
               Auto-decline in{' '}
               <Text style={[styles.acceptTimerTime, timeLeft <= 10 && { color: '#EF4444' }]}>
@@ -347,66 +347,66 @@ const styles = StyleSheet.create({
   priceRowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   priceHeader: { alignItems: 'center' },
   priceRowText: { flex: 1, minWidth: 0 },
-  priceLabel: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  priceLabel: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '600' },
   priceLabelStrong: { fontWeight: '700' },
   priceSub: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '500', marginTop: 2 },
-  priceValue: { color: '#17191D', fontSize: 14, lineHeight: 18, fontWeight: '600', flexShrink: 0 },
-  priceValueStrong: { color: '#F04416', fontSize: 15, fontWeight: '800' },
+  priceValue: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '600', flexShrink: 0 },
+  priceValueStrong: { color: '#0053AD', fontSize: 15, fontWeight: '800' },
   priceFootnote: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '500', paddingBottom: 10 },
   container: { flex: 1, backgroundColor: '#020C1A' },
   requestDetailShell: { flex: 1, backgroundColor: '#FFFFFF' },
   requestDetailHeader: { minHeight: 68, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 72, backgroundColor: '#FFFFFF' },
   requestHeaderIconBtn: { width: 42, height: 42, alignItems: 'flex-start', justifyContent: 'center' },
-  requestHeaderTitle: { position: 'absolute', left: 72, right: 72, bottom: 13, color: '#17191D', fontSize: 19, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
+  requestHeaderTitle: { position: 'absolute', left: 72, right: 72, bottom: 13, color: '#001941', fontSize: 19, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
   requestDetailScroll: { backgroundColor: '#FFFFFF' },
   requestDetailContent: { paddingHorizontal: 15, paddingTop: 10, paddingBottom: 12 },
-  requestSummaryCard: { height: 94, borderRadius: 8, borderWidth: 1.4, borderColor: 'rgba(240,68,22,0.34)', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'stretch', paddingVertical: 9, paddingHorizontal: 6, marginBottom: 10, overflow: 'hidden', shadowColor: '#F04416', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  requestSummaryCard: { height: 94, borderRadius: 8, borderWidth: 1.4, borderColor: 'rgba(0,83,173,0.34)', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'stretch', paddingVertical: 9, paddingHorizontal: 6, marginBottom: 10, overflow: 'hidden', shadowColor: '#0053AD', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   // The three columns (earnings, drive time, distance) share the width equally,
   // whatever their text.
   earningsMain: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   earningsLabel: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '700', marginBottom: 5, textAlign: 'center' },
-  earningsAmount: { color: '#F04416', fontSize: 20, lineHeight: 23, fontWeight: '800', textAlign: 'center' },
+  earningsAmount: { color: '#0053AD', fontSize: 20, lineHeight: 23, fontWeight: '800', textAlign: 'center' },
   earningsNet: { color: '#5E646D', fontSize: 12, lineHeight: 15, fontWeight: '600', marginTop: 2, textAlign: 'center' },
   earningsDivider: { width: 1, marginVertical: 0, backgroundColor: '#E1E4E8' },
   earningStat: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 2 },
-  earningStatValue: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
+  earningStatValue: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
   earningStatLabel: { color: '#5E646D', fontSize: 12, lineHeight: 15, fontWeight: '600', textAlign: 'center' },
-  verifiedCard: { height: 84, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  verifiedCard: { height: 84, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   verifiedIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   verifiedInfo: { flex: 1, minWidth: 0 },
-  verifiedTitle: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '700', marginBottom: 3 },
+  verifiedTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700', marginBottom: 3 },
   trustedLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   verifiedTrustedLine: { minHeight: 16 },
   vehicleTrustedLine: { minHeight: 16 },
-  verifiedTrusted: { color: '#F04416', fontSize: 10, lineHeight: 14, fontWeight: '700' },
+  verifiedTrusted: { color: '#0053AD', fontSize: 10, lineHeight: 14, fontWeight: '700' },
   // The customer and vehicle cards share one layout: same size, and the right
   // part set off by a thin line (lockedContact / vehicleMetaBox).
   lockedContact: { width: 110, minHeight: 44, borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 8, alignItems: 'center', justifyContent: 'center', gap: 3 },
   lockedContactText: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
-  vehicleInfoCard: { height: 84, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  vehicleInfoCard: { height: 84, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
   requestVehicleIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   serviceInfo: { flex: 1, minWidth: 0 },
-  serviceType: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '700', marginBottom: 2, flexShrink: 1 },
+  serviceType: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700', marginBottom: 2, flexShrink: 1 },
   serviceVehicle: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginBottom: 3 },
   vehicleMetaBox: { width: 110, minHeight: 44, borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 8, justifyContent: 'center' },
   requestSpecRow: { alignItems: 'center', justifyContent: 'center', gap: 4 },
   requestSpecLabel: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
-  requestSpecValue: { color: '#17191D', fontSize: 11, lineHeight: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
-  requestBriefCard: { backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 8, padding: 12, marginBottom: 8 },
-  jobDetailHeading: { color: '#17191D', fontSize: 15, fontWeight: '700', marginBottom: 11 },
+  requestSpecValue: { color: '#001941', fontSize: 11, lineHeight: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  requestBriefCard: { backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 8, padding: 12, marginBottom: 8 },
+  jobDetailHeading: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 11 },
   jobDetailSectionRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
   jobDetailSectionLabel: { flex: 1, color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600' },
   diagnosticIndent: { paddingLeft: 20 },
   diagnosticRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, paddingVertical: 7, paddingRight: 10, borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
   diagnosticDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#C4C9D1', marginTop: 5 },
   diagnosticLabel: { flex: 2, color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600' },
-  diagnosticValue: { flex: 1, color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '600', textAlign: 'right' },
+  diagnosticValue: { flex: 1, color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '600', textAlign: 'right' },
   noteBlock: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: '#E1E4E8', gap: 6 },
   noteBlockHeader: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   // Titles inside Job Details (Customer Note, Customer Diagnostic, locations).
   jobDetailValue: { fontSize: 12, lineHeight: 16 },
-  jobDetailTitle: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '600' },
-  noteBlockText: { color: '#17191D', fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  jobDetailTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  noteBlockText: { color: '#001941', fontSize: 13, lineHeight: 18, fontWeight: '500' },
   noteBlockEmpty: { color: '#5E646D' },
   noteFoldText: { flex: 1, minWidth: 0 },
   noteFoldPreview: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 1 },
@@ -415,22 +415,22 @@ const styles = StyleSheet.create({
   requestInfoLabelFit: { width: 'auto', flexShrink: 0 },
   requestInfoIcon: { width: 25, height: 25, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   requestInfoLabel: { width: 104, color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600' },
-  requestInfoValue: { flex: 1, minWidth: 0, color: '#17191D', fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
+  requestInfoValue: { flex: 1, minWidth: 0, color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '600', textAlign: 'right' },
   requestInfoChevron: { position: 'absolute', right: 0 },
   // Room for the chevron on the right.
   requestInfoRowChevron: { paddingRight: 22 },
   requestBottomPanel: { position: 'absolute', left: 10, right: 10, bottom: 28, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 10, paddingTop: 12, paddingBottom: 10, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   requestBottomActions: { flexDirection: 'row', gap: 10 },
-  largeDeclineButton: { flex: 1, minHeight: 60, borderRadius: 8, borderWidth: 1.5, borderColor: '#F04416', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  largeDeclineTitle: { color: '#F04416', fontSize: 17, lineHeight: 20, fontWeight: '800' },
+  largeDeclineButton: { flex: 1, minHeight: 60, borderRadius: 8, borderWidth: 1.5, borderColor: '#0053AD', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  largeDeclineTitle: { color: '#0053AD', fontSize: 17, lineHeight: 20, fontWeight: '800' },
   largeButtonSubtitle: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600' },
-  largeAcceptButton: { flex: 1, minHeight: 60, borderRadius: 8, backgroundColor: '#17191D', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  largeAcceptButton: { flex: 1, minHeight: 60, borderRadius: 8, backgroundColor: '#001941', alignItems: 'center', justifyContent: 'center', gap: 3 },
   largeAcceptTitle: { color: '#fff', fontSize: 17, lineHeight: 20, fontWeight: '800' },
   largeAcceptSubtitle: { color: 'rgba(255,255,255,0.78)', fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center', paddingHorizontal: 8 },
-  largeScheduleButton: { flex: 1, minHeight: 60, borderRadius: 8, backgroundColor: '#2563EB', alignItems: 'center', justifyContent: 'center', gap: 3 },
+  largeScheduleButton: { flex: 1, minHeight: 60, borderRadius: 8, backgroundColor: '#008DDC', alignItems: 'center', justifyContent: 'center', gap: 3 },
   largeScheduleTitle: { color: '#fff', fontSize: 17, lineHeight: 20, fontWeight: '800' },
   largeScheduleSubtitle: { color: 'rgba(255,255,255,0.78)', fontSize: 11, lineHeight: 14, fontWeight: '600' },
   acceptTimerBanner: { minHeight: 28, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: 9 },
   acceptTimerText: { color: '#5E646D', fontSize: 14, lineHeight: 18, fontWeight: '700', textAlign: 'center' },
-  acceptTimerTime: { color: '#F04416', fontWeight: '800' },
+  acceptTimerTime: { color: '#0053AD', fontWeight: '800' },
 });

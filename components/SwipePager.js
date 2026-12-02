@@ -97,8 +97,8 @@ export default function SwipePager({ tabs, activeKey, onChange, children, tabBar
                 <Animated.Text pointerEvents="none" style={[tabTextStyle, styles.swipeTabMaskedText, activeTextStyle, styles.swipeTabLabelLayer, { opacity: activeOpacity }]}>{tab.label}</Animated.Text>
               </View>
               {!!tab.count && (
-                <View style={[styles.swipeTabCount, { backgroundColor: (tab.color || '#17191D') + '1C' }]}>
-                  <Text style={[styles.swipeTabCountText, { color: tab.color || '#17191D' }]}>{tab.count}</Text>
+                <View style={[styles.swipeTabCount, { backgroundColor: (tab.color || '#001941') + '1C' }]}>
+                  <Text style={[styles.swipeTabCountText, { color: tab.color || '#001941' }]}>{tab.count}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -135,7 +135,7 @@ export default function SwipePager({ tabs, activeKey, onChange, children, tabBar
 }
 
 const styles = StyleSheet.create({
-  swipeTabsIndicator: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 18, backgroundColor: '#17191D' },
+  swipeTabsIndicator: { position: 'absolute', left: 3, top: 3, bottom: 3, borderRadius: 18, backgroundColor: '#001941' },
   swipeTabLabelWrap: { alignItems: 'center', justifyContent: 'center' },
   swipeTabLabelSizer: { opacity: 0 },
   swipeTabLabelLayer: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },

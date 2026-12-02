@@ -3,8 +3,8 @@ import { Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView
 import { Ionicons } from '@expo/vector-icons';
 
 const TYPES = [
-  { key: 'mobile', icon: 'car-outline', title: 'Mobile Provider', sub: 'You drive to the customer\'s location', color: '#F04416', bg: 'rgba(240,68,22,0.08)' },
-  { key: 'shop', icon: 'business-outline', title: 'Shop / Service Center', sub: 'Customers bring their vehicle to you', color: '#2563EB', bg: 'rgba(37,99,235,0.08)' },
+  { key: 'mobile', icon: 'car-outline', title: 'Mobile Provider', sub: 'You drive to the customer\'s location', color: '#0053AD', bg: 'rgba(0,83,173,0.08)' },
+  { key: 'shop', icon: 'business-outline', title: 'Shop / Service Center', sub: 'Customers bring their vehicle to you', color: '#008DDC', bg: 'rgba(0,141,220,0.08)' },
   { key: 'both', icon: 'git-merge-outline', title: 'Mobile + Shop', sub: 'You offer both on-site and in-shop service', color: '#16A34A', bg: 'rgba(22,163,74,0.08)' },
 ];
 
@@ -49,7 +49,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Business Type</Text>
           <View style={{ width: 36 }} />
@@ -70,7 +70,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
                   activeOpacity={0.84}
                   onPress={() => selectType(t.key)}
                 >
-                  <View style={[styles.typeIcon, { backgroundColor: selected ? t.bg : '#F3F4F5' }]}>
+                  <View style={[styles.typeIcon, { backgroundColor: selected ? t.bg : '#F2F5F9' }]}>
                     <Ionicons name={t.icon} size={20} color={selected ? t.color : '#5E646D'} />
                   </View>
                   <View style={styles.typeInfo}>
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
 
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 72, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#F0F1F3' },
   closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 16, fontWeight: '800', color: '#17191D' },
+  headerTitle: { fontSize: 16, fontWeight: '800', color: '#001941' },
 
   content: { padding: 20, paddingBottom: 32 },
   subtitle: { fontSize: 13, color: '#5E646D', lineHeight: 18, marginTop: 16 },
@@ -109,7 +109,7 @@ const styles = StyleSheet.create({
   typeCardBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   typeIcon: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   typeInfo: { flex: 1 },
-  typeTitle: { color: '#17191D', fontSize: 14, fontWeight: '700', marginBottom: 2 },
+  typeTitle: { color: '#001941', fontSize: 14, fontWeight: '700', marginBottom: 2 },
   typeSub: { color: '#5E646D', fontSize: 12, lineHeight: 16 },
   typeRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#D1D5DB', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   typeRadioFill: { width: 10, height: 10, borderRadius: 5 },

@@ -113,7 +113,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Reviews</Text>
           <View style={styles.headerRight} />
@@ -197,28 +197,28 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 40, gap: 12 },
-  emptyTitle: { color: '#17191D', fontSize: 18, fontWeight: '700', textAlign: 'center' },
+  emptyTitle: { color: '#001941', fontSize: 18, fontWeight: '700', textAlign: 'center' },
   emptySub: { color: '#5E646D', fontSize: 14, textAlign: 'center', lineHeight: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   summaryCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', padding: 18, marginBottom: 24 },
   summaryTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-  ratingBig: { fontSize: 48, fontWeight: '800', color: '#17191D', lineHeight: 56 },
+  ratingBig: { fontSize: 48, fontWeight: '800', color: '#001941', lineHeight: 56 },
   ratingBigStar: { marginLeft: 8, marginTop: 6 },
   summaryMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  ratingLabel: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  ratingLabel: { color: '#001941', fontSize: 14, fontWeight: '700' },
   ratingTotal: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   barsSection: { gap: 10 },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  barStar: { color: '#17191D', fontSize: 13, fontWeight: '600', width: 12, textAlign: 'right' },
+  barStar: { color: '#001941', fontSize: 13, fontWeight: '600', width: 12, textAlign: 'right' },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: '#F0F1F3', flexDirection: 'row', overflow: 'hidden' },
   barFill: { height: 8, backgroundColor: '#16A34A', borderRadius: 4 },
   barCount: { color: '#5E646D', fontSize: 13, fontWeight: '500', width: 24, textAlign: 'right' },
   recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  recentTitle: { color: '#17191D', fontSize: 16, fontWeight: '700' },
+  recentTitle: { color: '#001941', fontSize: 16, fontWeight: '700' },
   seeAll: { color: '#7C3AED', fontSize: 13, fontWeight: '700' },
   reviewsCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16 },
   reviewItem: { paddingVertical: 16 },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   avatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', marginRight: 10, flexShrink: 0 },
   avatarText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   reviewMeta: { flex: 1 },
-  reviewName: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  reviewName: { color: '#001941', fontSize: 14, fontWeight: '700' },
   reviewDate: { color: '#5E646D', fontSize: 12, fontWeight: '500', marginTop: 2 },
   reviewStars: { flexDirection: 'row', gap: 2 },
   reviewText: { color: '#374151', fontSize: 14, lineHeight: 21, fontWeight: '400' },

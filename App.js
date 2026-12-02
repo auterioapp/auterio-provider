@@ -140,7 +140,7 @@ function normalizeOrderToJob(order) {
     estimateApprovedAt,
     additionalApprovals,
     eta: order.tracking?.eta || order.eta || null,
-    accent: order.accent || '#F04416',
+    accent: order.accent || '#0053AD',
     icon: order.icon || serviceMeta.icon,
     customer: {
       id: order.customer?.id || null,
@@ -987,7 +987,7 @@ function AppInner() {
             id: provider.id, name: provider.company,
             type: order.provider?.type || 'Mobile Service Provider',
             phone: provider.phone, initials: provider.initials,
-            rating: provider.rating, eta: provider.eta, color: '#FF6B00',
+            rating: provider.rating, eta: provider.eta, color: '#0053AD',
           },
         }),
       });
@@ -1031,7 +1031,7 @@ function AppInner() {
             id: provider.id, name: provider.company,
             type: order.provider?.type || 'Auto Repair Shop',
             phone: provider.phone, initials: provider.initials,
-            rating: provider.rating, eta: provider.eta, color: '#FF6B00',
+            rating: provider.rating, eta: provider.eta, color: '#0053AD',
           },
         }),
       });
@@ -1146,7 +1146,7 @@ function AppInner() {
             id: provider.id, name: provider.company,
             type: order.provider?.type || 'Mobile Service Provider',
             phone: provider.phone, initials: provider.initials,
-            rating: provider.rating, eta: provider.eta, color: '#FF6B00',
+            rating: provider.rating, eta: provider.eta, color: '#0053AD',
           },
           appointmentTime,
         }),
@@ -1310,8 +1310,8 @@ function AppInner() {
     <RefreshControl
       refreshing={refreshing}
       onRefresh={refreshApp}
-      tintColor="#F04416"
-      colors={['#F04416']}
+      tintColor="#0053AD"
+      colors={['#0053AD']}
       progressBackgroundColor="#FFFFFF"
     />
   );
@@ -1426,7 +1426,7 @@ function AppInner() {
   if (authState === 'loading') {
     return (
       <View style={styles.authLoadingScreen}>
-        <ActivityIndicator size="large" color="#F04416" />
+        <ActivityIndicator size="large" color="#0053AD" />
       </View>
     );
   }
@@ -1797,7 +1797,7 @@ export default function App() {
 }
 
 const toastStyles = StyleSheet.create({
-  toast: { position: 'absolute', bottom: 90, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#17191D', borderRadius: 28, paddingVertical: 16, paddingHorizontal: 22, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
+  toast: { position: 'absolute', bottom: 90, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#001941', borderRadius: 28, paddingVertical: 16, paddingHorizontal: 22, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
   text: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });
 

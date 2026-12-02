@@ -97,7 +97,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={20} color="#17191D" />
+            <Ionicons name="arrow-back" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Account Info</Text>
           <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.7} disabled={isDemoAccount}>
@@ -268,9 +268,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 72, paddingBottom: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F0F1F3' },
   closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { fontSize: 17, fontWeight: '700', color: '#17191D' },
+  headerTitle: { fontSize: 17, fontWeight: '700', color: '#001941' },
   saveBtn: { paddingHorizontal: 4, minWidth: 36, alignItems: 'flex-end' },
-  saveBtnText: { fontSize: 16, fontWeight: '600', color: '#2563EB' },
+  saveBtnText: { fontSize: 16, fontWeight: '600', color: '#008DDC' },
 
   content: { padding: 20, paddingBottom: 40 },
 
@@ -280,10 +280,10 @@ const styles = StyleSheet.create({
   },
   heroInfo: { flex: 1, minWidth: 0 },
   heroNameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  heroName: { fontSize: 19, fontWeight: '700', color: '#17191D', flexShrink: 1 },
+  heroName: { fontSize: 19, fontWeight: '700', color: '#001941', flexShrink: 1 },
   heroMemberSince: { fontSize: 12, color: '#9CA3AF', marginTop: 6 },
 
-  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#E5E7EB' },
+  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E5E7EB' },
   verifBadgeVerified: { backgroundColor: 'rgba(22,163,74,0.08)', borderColor: 'rgba(22,163,74,0.2)' },
   verifBadgePending: { backgroundColor: 'rgba(217,119,6,0.08)', borderColor: 'rgba(217,119,6,0.2)' },
   verifBadgeText: { fontSize: 11, fontWeight: '700', color: '#9CA3AF' },
@@ -295,7 +295,7 @@ const styles = StyleSheet.create({
 
   fieldGroup: {
     backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden',
-    shadowColor: '#17191D', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
+    shadowColor: '#001941', shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
   },
   sep: { height: 1, backgroundColor: '#F0F1F3', marginLeft: 52 },
 
@@ -307,12 +307,12 @@ const styles = StyleSheet.create({
   fieldIconMid: { alignSelf: 'flex-start', marginTop: 10 },
   fieldContent: { flex: 1, minWidth: 0 },
   fieldLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500', color: '#5E646D', marginBottom: 2 },
-  fieldValue: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#17191D' },
+  fieldValue: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941' },
   fieldValueMono: { fontSize: 14, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', letterSpacing: 0.5 },
   fieldRowHintFull: { fontSize: 11, color: '#9CA3AF', lineHeight: 14, paddingHorizontal: 16, paddingBottom: 14 },
-  navRowLabel: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#17191D' },
+  navRowLabel: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941' },
 
-  descInput: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#17191D', padding: 0, marginTop: 2, minHeight: 44 },
+  descInput: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941', padding: 0, marginTop: 2, minHeight: 44 },
   doneBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', marginTop: 2 },
 
   deleteCard: {

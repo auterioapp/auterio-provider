@@ -332,7 +332,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
       <View style={s.shell}>
         <View style={s.approvalHeader}>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={s.approvalHeaderBtn}>
-            <Ionicons name="close" size={24} color="#17191D" />
+            <Ionicons name="close" size={24} color="#001941" />
           </TouchableOpacity>
           <View style={s.approvalHeaderTextWrap}>
             <Text style={s.approvalHeaderTitle}>Job #{jobNum}</Text>
@@ -425,7 +425,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
       <View style={s.shell}>
         <View style={s.approvalHeader}>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={s.approvalHeaderBtn}>
-            <Ionicons name="close" size={24} color="#17191D" />
+            <Ionicons name="close" size={24} color="#001941" />
           </TouchableOpacity>
           <View style={s.approvalHeaderTextWrap}>
             <Text style={s.approvalHeaderTitle}>Job #{jobNum}</Text>
@@ -475,7 +475,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.completePhotosGrid}>
               {workPhotos.map((photo, index) => (
                 <View key={`${photo}-complete-${index}`} style={s.completePhotoTile}>
-                  <Ionicons name="image-outline" size={20} color="#F04416" />
+                  <Ionicons name="image-outline" size={20} color="#0053AD" />
                   <Text style={s.repairPhotoText} numberOfLines={2}>{photo}</Text>
                 </View>
               ))}
@@ -494,7 +494,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
           {!canSubmitCompletion && (
             <View style={s.completeBlockedCard}>
-              <Ionicons name="alert-circle-outline" size={18} color="#F04416" />
+              <Ionicons name="alert-circle-outline" size={18} color="#0053AD" />
               <Text style={s.completeBlockedText}>Resolve pending customer approvals before completing this job.</Text>
             </View>
           )}
@@ -535,7 +535,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
       <View style={s.shell}>
         <View style={s.approvalHeader}>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={s.approvalHeaderBtn}>
-            <Ionicons name="close" size={24} color="#17191D" />
+            <Ionicons name="close" size={24} color="#001941" />
           </TouchableOpacity>
           <View style={s.approvalHeaderTextWrap}>
             <Text style={s.approvalHeaderTitle}>Job #{jobNum}</Text>
@@ -643,17 +643,17 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.verifiedInfo}>
               <Text style={s.verifiedTitle} numberOfLines={1}>{order.customer?.name || 'Customer'}</Text>
               <View style={s.trustedLine}>
-                <Ionicons name="shield-checkmark-outline" size={13} color="#2563EB" />
-                <Text style={[s.trustedText, { color: '#2563EB', fontSize: 11, fontWeight: '600' }]}>Verified & trusted</Text>
+                <Ionicons name="shield-checkmark-outline" size={13} color="#008DDC" />
+                <Text style={[s.trustedText, { color: '#008DDC', fontSize: 11, fontWeight: '600' }]}>Verified & trusted</Text>
               </View>
             </View>
             <View style={s.unlockedDivider} />
             <View style={s.unlockedActions}>
               <TouchableOpacity style={s.unlockedCallBtn} activeOpacity={0.8} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
-                <Ionicons name="call-outline" size={22} color="#2563EB" />
+                <Ionicons name="call-outline" size={22} color="#008DDC" />
               </TouchableOpacity>
               <TouchableOpacity style={s.unlockedMsgBtn} activeOpacity={0.8} onPress={() => phone && Linking.openURL(`sms:${phone}`)}>
-                <Ionicons name="chatbox-outline" size={22} color="#2563EB" />
+                <Ionicons name="chatbox-outline" size={22} color="#008DDC" />
               </TouchableOpacity>
             </View>
           </View>
@@ -696,7 +696,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                     <Text style={s.changeRequestSubtitle}>Only use this if the approved repair cannot be completed without it.</Text>
                   </View>
                   <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setChangeRequestOpen(false)}>
-                    <Ionicons name="close" size={20} color="#17191D" />
+                    <Ionicons name="close" size={20} color="#001941" />
                   </TouchableOpacity>
                 </View>
 
@@ -731,7 +731,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
                 <Text style={s.changeRequestLabel}>Evidence</Text>
                 <TouchableOpacity style={s.changeRequestEvidenceBox} activeOpacity={0.84} onPress={() => setChangeRequestEvidence('Photo attached: damaged part')}>
-                  <Ionicons name={changeRequestEvidence ? 'checkmark-circle' : 'camera-outline'} size={20} color={changeRequestEvidence ? '#16A34A' : '#F04416'} />
+                  <Ionicons name={changeRequestEvidence ? 'checkmark-circle' : 'camera-outline'} size={20} color={changeRequestEvidence ? '#16A34A' : '#0053AD'} />
                   <View style={{ flex: 1 }}>
                     <Text style={s.changeRequestEvidenceTitle}>{changeRequestEvidence ? 'Evidence attached' : 'Add required photo'}</Text>
                     <Text style={s.changeRequestEvidenceHint}>{changeRequestEvidence || 'Tap to attach a photo or note for the customer.'}</Text>
@@ -764,7 +764,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
           activeOpacity={0.8}
           style={s.closeBtn}
         >
-          <Ionicons name="close" size={22} color="#17191D" />
+          <Ionicons name="close" size={22} color="#001941" />
         </TouchableOpacity>
 
         <View style={s.headerMid}>
@@ -791,7 +791,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
           <View style={[s.timerBadge, isPendingBooking && s.bookingStatusBadge]}>
             <Text style={[s.timerTop, isPendingBooking && s.bookingStatusTop]}>{isPendingBooking ? 'Pending' : 'Respond within'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name={isPendingBooking ? 'calendar-outline' : 'time-outline'} size={13} color={isPendingBooking ? '#2563EB' : '#F04416'} />
+              <Ionicons name={isPendingBooking ? 'calendar-outline' : 'time-outline'} size={13} color={isPendingBooking ? '#008DDC' : '#0053AD'} />
               <Text style={[s.timerVal, isPendingBooking && s.bookingStatusVal]}>{isPendingBooking ? 'Confirm' : timerStr}</Text>
             </View>
           </View>
@@ -811,7 +811,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.timeRow}>
               <View style={s.timeMain}>
                 <View style={[s.timeIconBox, isPendingBooking && s.bookingTimeIcon]}>
-                  <Ionicons name="calendar-outline" size={22} color="#2563EB" />
+                  <Ionicons name="calendar-outline" size={22} color="#008DDC" />
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[s.timeTopLabel, isPendingBooking && s.bookingTimeLabel]}>{isPendingBooking ? 'Requested appointment' : 'Customer preferred time'}</Text>
@@ -821,7 +821,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               </View>
               <View style={s.timeInfoBox}>
                 <View style={s.timeInfoHead}>
-                  <Ionicons name="information-circle-outline" size={13} color="#2563EB" />
+                  <Ionicons name="information-circle-outline" size={13} color="#008DDC" />
                   <Text style={s.timeInfoBold} numberOfLines={1} adjustsFontSizeToFit>{isPendingBooking ? 'Customer is waiting.' : 'This is a preferred time.'}</Text>
                 </View>
                 <Text style={s.timeInfoBody}>{isPendingBooking ? 'Confirm this slot or suggest another time.' : 'You can confirm or suggest another time.'}</Text>
@@ -847,24 +847,24 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 </View>
               </View>
               <View style={s.trustedLine}>
-                <Ionicons name="shield-checkmark-outline" size={13} color="#2563EB" />
-                <Text style={[s.trustedText, { color: '#2563EB', fontSize: 11, fontWeight: '600' }]}>Verified & trusted</Text>
+                <Ionicons name="shield-checkmark-outline" size={13} color="#008DDC" />
+                <Text style={[s.trustedText, { color: '#008DDC', fontSize: 11, fontWeight: '600' }]}>Verified & trusted</Text>
               </View>
             </View>
             <View style={s.unlockedDivider} />
             <View style={s.unlockedActions}>
               <TouchableOpacity style={s.unlockedCallBtn} activeOpacity={0.8}>
-                <Ionicons name="call-outline" size={22} color="#2563EB" />
+                <Ionicons name="call-outline" size={22} color="#008DDC" />
               </TouchableOpacity>
               <TouchableOpacity style={s.unlockedMsgBtn} activeOpacity={0.8}>
-                <Ionicons name="chatbox-outline" size={22} color="#2563EB" />
+                <Ionicons name="chatbox-outline" size={22} color="#008DDC" />
               </TouchableOpacity>
             </View>
           </View>
         ) : (
           <View style={s.verifiedCard}>
             <View style={s.verifiedIconCircle}>
-              <Ionicons name="shield-checkmark-outline" size={22} color="#2563EB" />
+              <Ionicons name="shield-checkmark-outline" size={22} color="#008DDC" />
             </View>
             <View style={s.verifiedInfo}>
               <Text style={s.verifiedTitle} numberOfLines={1}>Verified Customer</Text>
@@ -873,7 +873,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <Text style={s.ratingScore}>4.9</Text>
               </View>
               <View style={s.trustedLine}>
-                <Ionicons name="shield-checkmark-outline" size={11} color="#2563EB" />
+                <Ionicons name="shield-checkmark-outline" size={11} color="#008DDC" />
                 <Text style={s.trustedText}>Verified & trusted</Text>
               </View>
             </View>
@@ -887,7 +887,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
         {/* Vehicle + service card */}
         {shopStatus !== 'estimate' && <View style={s.vehicleInfoCard}>
           <View style={s.reqVehicleIcon}>
-            <Ionicons name={serviceMeta.icon} size={22} color="#2563EB" />
+            <Ionicons name={serviceMeta.icon} size={22} color="#008DDC" />
           </View>
           <View style={s.vehicleInfo}>
             <Text style={s.vehicleName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{displayVehicle}</Text>
@@ -895,8 +895,8 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               {[order.vehicle?.color, order.vehicle?.engine, order.vehicle?.mileage ? `${Number(order.vehicle.mileage).toLocaleString()} mi` : null].filter(Boolean).join(' • ') || 'Color pending'}
             </Text>
             <View style={s.vinRow}>
-              <Ionicons name="barcode-outline" size={13} color="#2563EB" />
-              <Text style={[s.vinText, { color: '#2563EB' }]}>VIN {order.vehicle?.vin || 'pending'}</Text>
+              <Ionicons name="barcode-outline" size={13} color="#008DDC" />
+              <Text style={[s.vinText, { color: '#008DDC' }]}>VIN {order.vehicle?.vin || 'pending'}</Text>
             </View>
           </View>
           <View style={s.svcMetaBox}>
@@ -982,7 +982,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               {diagnosisSchema.checks.map(check => (
                 <View key={check.key} style={s.diagnosisBlock}>
                   <View style={s.diagnosisMetricLeft}>
-                    <Ionicons name={check.icon || 'checkmark-circle-outline'} size={18} color={check.color || '#2563EB'} />
+                    <Ionicons name={check.icon || 'checkmark-circle-outline'} size={18} color={check.color || '#008DDC'} />
                     <Text style={s.diagnosisItemTitle}>{check.label}</Text>
                   </View>
                   <View style={s.diagnosisOptionRow}>
@@ -1035,14 +1035,14 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             <View style={s.recommendedReminderCard}>
               <View style={s.recommendedReminderIcon}>
-                <Ionicons name="bulb-outline" size={18} color="#2563EB" />
+                <Ionicons name="bulb-outline" size={18} color="#008DDC" />
               </View>
               <Text style={s.recommendedReminderText}>
                 If you find another issue, add it as Recommended. It will appear in the final estimate as an optional repair after customer approval.
               </Text>
             </View>
 
-            <EstimateSection title="Labor" icon="construct-outline" color="#17191D" onAdd={() => openEstimatePicker('labor')}>
+            <EstimateSection title="Labor" icon="construct-outline" color="#001941" onAdd={() => openEstimatePicker('labor')}>
               {estimate.labor.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
               <EstimateLine label="Labor Subtotal" amount={estimate.laborSubtotal} strong />
             </EstimateSection>
@@ -1062,13 +1062,13 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <Text style={s.optionalEstimateTitle}>Recommended repairs</Text>
                 <Text style={s.optionalEstimateSubtitle}>Additional issues found. Customer approval is separate.</Text>
                 {estimate.optionalLabor.length > 0 && (
-                  <EstimateSection title="Recommended Labor" icon="construct-outline" color="#F04416" optional>
+                  <EstimateSection title="Recommended Labor" icon="construct-outline" color="#0053AD" optional>
                     {estimate.optionalLabor.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
                     <EstimateLine label="Recommended Labor Subtotal" amount={estimate.optionalLaborSubtotal} strong />
                   </EstimateSection>
                 )}
                 {estimate.optionalParts.length > 0 && (
-                  <EstimateSection title="Recommended Parts" icon="cube-outline" color="#F04416" optional>
+                  <EstimateSection title="Recommended Parts" icon="cube-outline" color="#0053AD" optional>
                     {estimate.optionalParts.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
                     <EstimateLine label="Recommended Parts Subtotal" amount={estimate.optionalPartsSubtotal} strong mutedLabel />
                   </EstimateSection>
@@ -1090,7 +1090,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             </View>
 
             <TouchableOpacity style={s.previewEstimateBtn} activeOpacity={0.84} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
-              <Ionicons name="eye-outline" size={18} color="#2563EB" />
+              <Ionicons name="eye-outline" size={18} color="#008DDC" />
               <Text style={s.previewEstimateText}>Preview for Customer</Text>
             </TouchableOpacity>
           </>
@@ -1101,7 +1101,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             <TouchableOpacity style={s.noteRow} activeOpacity={(customerNote || customerFiles.length) ? 0.82 : 1} onPress={(customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined}>
               <View style={[s.detailIconBox, { backgroundColor: '#EFF6FF' }]}>
-                <Ionicons name="chatbox-outline" size={15} color="#2563EB" />
+                <Ionicons name="chatbox-outline" size={15} color="#008DDC" />
               </View>
               <View style={s.noteRowContent}>
                 <Text style={s.detailLabel}>Customer Note</Text>
@@ -1110,9 +1110,9 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               {!!(customerNote || customerFiles.length) && <Ionicons name="chevron-forward" size={14} color="#5E646D" />}
             </TouchableOpacity>
             <Sep />
-            <DetailRow icon="calendar-outline" iconBg="#EFF6FF" iconColor="#2563EB" label={isPendingBooking ? 'Requested Date & Time' : 'Preferred Date & Time'} value={preferredDateStr} />
+            <DetailRow icon="calendar-outline" iconBg="#EFF6FF" iconColor="#008DDC" label={isPendingBooking ? 'Requested Date & Time' : 'Preferred Date & Time'} value={preferredDateStr} />
             <Sep />
-            <DetailRow icon="time-outline" iconBg="#EFF6FF" iconColor="#2563EB" label={isPendingBooking ? 'Appointment Length' : 'Estimated Labor Time'} value="60–90 min" />
+            <DetailRow icon="time-outline" iconBg="#EFF6FF" iconColor="#008DDC" label={isPendingBooking ? 'Appointment Length' : 'Estimated Labor Time'} value="60–90 min" />
             <Sep />
             <TouchableOpacity style={s.detailRow} activeOpacity={0.82} onPress={() => setPayoutOpen(o => !o)}>
               <View style={[s.detailIconBox, { backgroundColor: '#F0FDF4' }]}>
@@ -1136,7 +1136,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             <Sep />
             <View style={s.cancelBox}>
-              <Ionicons name="shield-checkmark-outline" size={16} color="#2563EB" />
+              <Ionicons name="shield-checkmark-outline" size={16} color="#008DDC" />
               <View style={{ flex: 1 }}>
                 <Text style={s.cancelTitle}>Cancellation Fee</Text>
                 <Text style={s.cancelSub}>{formatCurrency(35)} if customer cancels after you accept ⓘ</Text>
@@ -1194,7 +1194,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.noteModalHeader}>
               <Text style={s.noteModalTitle}>Customer Note</Text>
               <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setNoteOpen(false)}>
-                <Ionicons name="close" size={20} color="#17191D" />
+                <Ionicons name="close" size={20} color="#001941" />
               </TouchableOpacity>
             </View>
             <Text style={s.noteModalText}>{customerNote || 'No additional note from customer.'}</Text>
@@ -1208,7 +1208,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                   return (
                     <View key={`${fileName}-${index}`} style={s.noteFileRow}>
                       <View style={s.noteFileIcon}>
-                        <Ionicons name={fileIcon} size={16} color="#F04416" />
+                        <Ionicons name={fileIcon} size={16} color="#0053AD" />
                       </View>
                       <Text style={s.noteFileName} numberOfLines={1}>{fileName}</Text>
                     </View>
@@ -1230,7 +1230,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               <View style={s.noteModalHeader}>
                 <Text style={s.noteModalTitle}>{activeChecklistMeta.title}</Text>
                 <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setActiveChecklistItem(null)}>
-                  <Ionicons name="close" size={20} color="#17191D" />
+                  <Ionicons name="close" size={20} color="#001941" />
                 </TouchableOpacity>
               </View>
               <Text style={s.checklistModalSubtitle}>{activeChecklistMeta.subtitle}</Text>
@@ -1253,7 +1253,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                           </View>
                         </View>
                         <TouchableOpacity style={[s.addPhotoIconBtn, checked && s.addPhotoBtnDone]} activeOpacity={0.84} onPress={() => takePhoto(item.key)}>
-                          <Ionicons name="camera-outline" size={16} color={checked ? '#16A34A' : '#2563EB'} />
+                          <Ionicons name="camera-outline" size={16} color={checked ? '#16A34A' : '#008DDC'} />
                         </TouchableOpacity>
                       </View>
                     );
@@ -1298,7 +1298,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               <View style={s.noteModalHeader}>
                 <Text style={s.noteModalTitle}>{estimatePickerMode === 'labor' ? 'Add Labor' : 'Add Part'}</Text>
                 <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setEstimatePickerOpen(false)}>
-                  <Ionicons name="close" size={20} color="#17191D" />
+                  <Ionicons name="close" size={20} color="#001941" />
                 </TouchableOpacity>
               </View>
 
@@ -1337,7 +1337,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 </View>
                 {!!customPriceCheck.warning && (
                   <View style={s.priceWarningBox}>
-                    <Ionicons name="alert-circle-outline" size={15} color="#F04416" />
+                    <Ionicons name="alert-circle-outline" size={15} color="#0053AD" />
                     <Text style={s.priceWarningText}>Above typical range {formatCurrency(customPriceCheck.min)}–{formatCurrency(customPriceCheck.max)}</Text>
                   </View>
                 )}
@@ -1364,7 +1364,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                         <Text style={s.estimatePickerRowMeta}>{estimateItemScope === 'optional' ? 'Recommended — ' : 'Required — '}{item.type === 'labor' ? `${item.hours || '1.0 hr'} labor` : item.category || 'Part'}</Text>
                       </View>
                       <Text style={s.estimatePickerPrice}>{formatCurrency(item.amount)}</Text>
-                      <Ionicons name={addedItem ? 'close-circle' : 'add-circle-outline'} size={21} color={addedItem ? '#F04416' : '#16A34A'} />
+                      <Ionicons name={addedItem ? 'close-circle' : 'add-circle-outline'} size={21} color={addedItem ? '#0053AD' : '#16A34A'} />
                     </TouchableOpacity>
                   );
                 })}
@@ -1437,7 +1437,7 @@ function Sep() { return <View style={s.sep} />; }
 function PRow({ label, value, bold, green }) {
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-      <Text style={[s.pbLabel, bold && { color: '#17191D', fontWeight: '700' }]}>{label}</Text>
+      <Text style={[s.pbLabel, bold && { color: '#001941', fontWeight: '700' }]}>{label}</Text>
       <Text style={[s.pbValue, green && { color: '#16A34A', fontWeight: '700' }]}>{value}</Text>
     </View>
   );
@@ -1460,7 +1460,7 @@ function ShopStepper({ steps, currentIndex }) {
         const isCurrent   = index === currentIndex;
         const isFirst     = index === 0;
         const isLast      = index === steps.length - 1;
-        const lineColor   = (done) => done ? '#2563EB' : '#E1E4E8';
+        const lineColor   = (done) => done ? '#008DDC' : '#E1E4E8';
         return (
           <View key={step.key} style={s.stepperItem}>
             <View style={s.stepperRow}>
@@ -1553,12 +1553,12 @@ function EstimateLine({ label, hours, amount, strong, total, mutedLabel, onRemov
   return (
     <View style={s.estimateLine}>
       <Text style={[s.estimateLineLabel, strong && s.estimateLineStrong, mutedLabel && s.estimateLineMuted]} numberOfLines={1}>{label}</Text>
-      {!!priceWarning && <Ionicons name="alert-circle-outline" size={14} color="#F04416" />}
+      {!!priceWarning && <Ionicons name="alert-circle-outline" size={14} color="#0053AD" />}
       {!!hours && <Text style={s.estimateLineHours}>{hours}</Text>}
       <Text style={[s.estimateLineAmount, strong && s.estimateLineStrong, total && s.estimateTotalAmount]} numberOfLines={1}>{formatCurrency(amount)}</Text>
       {!!onRemove && (
         <TouchableOpacity style={s.estimateRemoveBtn} activeOpacity={0.84} onPress={onRemove}>
-          <Ionicons name="close" size={14} color="#F04416" />
+          <Ionicons name="close" size={14} color="#0053AD" />
         </TouchableOpacity>
       )}
     </View>
@@ -1569,7 +1569,7 @@ function CompletionCheckRow({ done, title, detail }) {
   return (
     <View style={s.completionCheckRow}>
       <View style={[s.completionCheckIcon, done && s.completionCheckIconDone]}>
-        <Ionicons name={done ? 'checkmark' : 'alert'} size={13} color={done ? '#FFFFFF' : '#F04416'} />
+        <Ionicons name={done ? 'checkmark' : 'alert'} size={13} color={done ? '#FFFFFF' : '#0053AD'} />
       </View>
       <View style={s.completionCheckInfo}>
         <Text style={s.completionCheckTitle}>{title}</Text>
@@ -1616,20 +1616,20 @@ function CustomerEstimatePreview({ order, estimate, onClose }) {
       <View style={s.customerEstimateCard}>
         <View style={s.customerEstimateHeader}>
           <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={onClose}>
-            <Ionicons name="chevron-back" size={22} color="#17191D" />
+            <Ionicons name="chevron-back" size={22} color="#001941" />
           </TouchableOpacity>
           <View style={s.customerEstimateTitleWrap}>
             <Text style={s.customerEstimateTitle}>Estimate</Text>
             <Text style={s.customerEstimateSubtitle}>Job #{order.number || order.id}</Text>
           </View>
           <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={onClose}>
-            <Ionicons name="close" size={20} color="#17191D" />
+            <Ionicons name="close" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
         <ScrollView style={s.customerEstimateScroll} contentContainerStyle={s.customerEstimateContent} showsVerticalScrollIndicator={false}>
           <View style={s.customerEstimateHero}>
             <View style={s.customerEstimateServiceIcon}>
-              <Ionicons name={serviceMeta.icon} size={24} color="#F04416" />
+              <Ionicons name={serviceMeta.icon} size={24} color="#0053AD" />
             </View>
             <View style={s.customerEstimateHeroInfo}>
               <Text style={s.customerEstimateService} numberOfLines={1}>{serviceMeta.title}</Text>
@@ -1713,7 +1713,7 @@ function CustomerPreviewLine({ label, hours, amount, strong, total }) {
 
 /* ─── Styles ─── */
 const CARD = {
-  backgroundColor: '#F3F4F5',
+  backgroundColor: '#F2F5F9',
   borderRadius: 12,
   borderWidth: 1,
   borderColor: '#ECEEF0',
@@ -1729,21 +1729,21 @@ const s = StyleSheet.create({
     paddingHorizontal: 16, paddingTop: 72, paddingBottom: 16, gap: 12,
   },
   closeBtn: {
-    width: 42, height: 42, borderRadius: 21, backgroundColor: '#F3F4F5',
+    width: 42, height: 42, borderRadius: 21, backgroundColor: '#F2F5F9',
     alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
   headerMid: { flex: 1, alignItems: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 19, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 19, fontWeight: '700' },
   headerSub: { color: '#5E646D', fontSize: 12, fontWeight: '500', marginTop: 3, textAlign: 'center' },
   timerBadge: {
     backgroundColor: '#FFF7ED', borderRadius: 12, borderWidth: 1, borderColor: '#FED7AA',
     paddingHorizontal: 11, paddingVertical: 8, flexShrink: 0, alignItems: 'center',
   },
   timerTop: { color: '#92400E', fontSize: 10, fontWeight: '600' },
-  timerVal: { color: '#F04416', fontSize: 17, fontWeight: '800' },
+  timerVal: { color: '#0053AD', fontSize: 17, fontWeight: '800' },
   bookingStatusBadge: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
   bookingStatusTop: { color: '#1D4ED8' },
-  bookingStatusVal: { color: '#2563EB', fontSize: 15 },
+  bookingStatusVal: { color: '#008DDC', fontSize: 15 },
 
   acceptedHeader: { backgroundColor: '#020C1A' },
   acceptedHeaderTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 16, paddingBottom: 12 },
@@ -1764,7 +1764,7 @@ const s = StyleSheet.create({
   acceptedCustomerPhone: { color: '#7A9FCC', fontSize: 12, fontWeight: '500' },
   acceptedCustomerActions: { flexDirection: 'row', gap: 8 },
   acceptedCallBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(66,212,99,0.12)', borderWidth: 1, borderColor: 'rgba(66,212,99,0.3)', alignItems: 'center', justifyContent: 'center' },
-  acceptedMsgBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(47,128,255,0.12)', borderWidth: 1, borderColor: 'rgba(47,128,255,0.3)', alignItems: 'center', justifyContent: 'center' },
+  acceptedMsgBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,141,220,0.12)', borderWidth: 1, borderColor: 'rgba(0,141,220,0.3)', alignItems: 'center', justifyContent: 'center' },
   acceptedServiceRow: { flexDirection: 'row', alignItems: 'center', gap: 13 },
   acceptedServiceIcon: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   acceptedServiceInfo: { flex: 1 },
@@ -1772,9 +1772,9 @@ const s = StyleSheet.create({
   acceptedServiceVehicle: { color: '#7A9FCC', fontSize: 13, fontWeight: '600', marginBottom: 2 },
   acceptedServiceAddress: { color: '#5A7FA8', fontSize: 12, fontWeight: '500' },
 
-  unlockedInitials: { color: '#17191D', fontSize: 17, fontWeight: '800' },
+  unlockedInitials: { color: '#001941', fontSize: 17, fontWeight: '800' },
   ratingPill: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: '#FFF', borderRadius: 20, borderWidth: 1, borderColor: '#E6E8EB', paddingHorizontal: 7, paddingVertical: 3 },
-  ratingPillText: { color: '#17191D', fontSize: 12, fontWeight: '700' },
+  ratingPillText: { color: '#001941', fontSize: 12, fontWeight: '700' },
   unlockedDivider: { width: 1, alignSelf: 'stretch', backgroundColor: '#E1E4E8', marginHorizontal: 4 },
   unlockedActions: { flexDirection: 'row', gap: 10, flexShrink: 0 },
   unlockedCallBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
@@ -1794,10 +1794,10 @@ const s = StyleSheet.create({
   bookingTimeIcon: { backgroundColor: '#DBEAFE', borderWidth: 1, borderColor: '#BFDBFE' },
   timeTopLabel: { color: '#5E646D', fontSize: 11, fontWeight: '600', marginBottom: 4 },
   bookingTimeLabel: { color: '#1D4ED8', fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4 },
-  timeBig: { color: '#17191D', fontSize: 18, fontWeight: '800', lineHeight: 22 },
-  bookingTimeBig: { color: '#2563EB', fontSize: 20, lineHeight: 24, fontWeight: '900' },
+  timeBig: { color: '#001941', fontSize: 18, fontWeight: '800', lineHeight: 22 },
+  bookingTimeBig: { color: '#008DDC', fontSize: 20, lineHeight: 24, fontWeight: '900' },
   timeTime: { color: '#5E646D', fontSize: 16, fontWeight: '600', marginTop: 3 },
-  bookingTimeValue: { color: '#2563EB', fontSize: 24, lineHeight: 29, fontWeight: '900' },
+  bookingTimeValue: { color: '#008DDC', fontSize: 24, lineHeight: 29, fontWeight: '900' },
   timeInfoBox: {
     maxWidth: 130, flexShrink: 1, backgroundColor: '#EFF6FF', borderRadius: 10,
     borderWidth: 1, borderColor: '#BFDBFE', padding: 10,
@@ -1808,39 +1808,39 @@ const s = StyleSheet.create({
   timeInfoBody: { color: '#374151', fontSize: 10, fontWeight: '500', lineHeight: 14, textAlign: 'center' },
 
   /* Vehicle card */
-  vehicleInfoCard: { height: 86, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  vehicleInfoCard: { height: 86, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   reqVehicleIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   vehicleInfo: { flex: 1, minWidth: 0 },
-  vehicleName: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 2, flexShrink: 1 },
+  vehicleName: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 2, flexShrink: 1 },
   vehicleSpec: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginBottom: 3 },
   vinRow: { flexDirection: 'row', alignItems: 'center' },
-  vinText: { color: '#2563EB', fontSize: 11, fontWeight: '600', marginLeft: 3 },
+  vinText: { color: '#008DDC', fontSize: 11, fontWeight: '600', marginLeft: 3 },
   svcMetaBox: { width: 100, minHeight: 44, borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 8, justifyContent: 'center', alignItems: 'center' },
   svcMetaLabel: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center', marginBottom: 3 },
-  svcMetaValue: { color: '#17191D', fontSize: 11, lineHeight: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
+  svcMetaValue: { color: '#001941', fontSize: 11, lineHeight: 14, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
 
   /* Verified customer card */
-  verifiedCard: { height: 86, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  verifiedCard: { height: 86, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
   verifiedIconCircle: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   verifiedInfo: { flex: 1, minWidth: 0 },
-  verifiedTitle: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 3 },
+  verifiedTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '700', marginBottom: 3 },
   ratingLine: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 3 },
   ratingScore: { color: '#FFB000', fontSize: 12, lineHeight: 15, fontWeight: '800' },
   trustedLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  trustedText: { color: '#2563EB', fontSize: 10, lineHeight: 14, fontWeight: '700' },
+  trustedText: { color: '#008DDC', fontSize: 10, lineHeight: 14, fontWeight: '700' },
   lockedContact: { width: 126, minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', gap: 3, paddingHorizontal: 9, paddingVertical: 7 },
   lockedContactText: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600', textAlign: 'center' },
 
   /* Detail rows */
-  sectionTitle: { color: '#17191D', fontSize: 15, fontWeight: '700', marginBottom: 4 },
+  sectionTitle: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 4 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11 },
   noteRowContent: { flex: 1 },
   notePreview: { color: '#5E646D', fontSize: 13, fontWeight: '500', lineHeight: 18, marginTop: 2 },
   detailIconBox: { width: 30, height: 30, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   detailLabel: { color: '#5E646D', fontSize: 12, fontWeight: '500', flex: 1 },
-  detailValue: { color: '#17191D', fontSize: 13, fontWeight: '700' },
-  detailValueBold: { color: '#17191D', fontSize: 13, fontWeight: '800' },
+  detailValue: { color: '#001941', fontSize: 13, fontWeight: '700' },
+  detailValueBold: { color: '#001941', fontSize: 13, fontWeight: '800' },
   sep: { height: 1, backgroundColor: '#E1E4E8' },
 
   /* Payout breakdown */
@@ -1850,7 +1850,7 @@ const s = StyleSheet.create({
   },
   payoutNetSep: { height: 1, backgroundColor: '#E1E4E8', marginVertical: 4 },
   pbLabel: { color: '#5E646D', fontSize: 12, fontWeight: '500' },
-  pbValue: { color: '#17191D', fontSize: 12, fontWeight: '600' },
+  pbValue: { color: '#001941', fontSize: 12, fontWeight: '600' },
 
   /* Cancel box */
   cancelBox: {
@@ -1866,14 +1866,14 @@ const s = StyleSheet.create({
   noteModalBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(23,25,29,0.32)' },
   noteModalCard: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 96, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
   noteModalHeader: { minHeight: 34, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  noteModalTitle: { color: '#17191D', fontSize: 17, lineHeight: 21, fontWeight: '700' },
-  noteCloseBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center' },
-  noteModalText: { color: '#17191D', fontSize: 14, lineHeight: 20, fontWeight: '500' },
+  noteModalTitle: { color: '#001941', fontSize: 17, lineHeight: 21, fontWeight: '700' },
+  noteCloseBtn: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center' },
+  noteModalText: { color: '#001941', fontSize: 14, lineHeight: 20, fontWeight: '500' },
   noteFilesBlock: { borderTopWidth: 1, borderTopColor: '#ECEEF0', paddingTop: 11, gap: 8 },
   noteFilesTitle: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  noteFileRow: { minHeight: 38, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 10 },
+  noteFileRow: { minHeight: 38, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 10 },
   noteFileIcon: { width: 26, height: 26, borderRadius: 7, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  noteFileName: { flex: 1, color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  noteFileName: { flex: 1, color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '600' },
 
   /* Shop stepper */
   stepperCard: { ...CARD, padding: 14 },
@@ -1882,22 +1882,22 @@ const s = StyleSheet.create({
   stepperRow: { flexDirection: 'row', alignItems: 'center', width: '100%', marginBottom: 7 },
   stepperLineSeg: { flex: 1, height: 2 },
   stepperCircle: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E1E4E8', alignItems: 'center', justifyContent: 'center' },
-  stepperCircleDone: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
-  stepperCircleCurrent: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
+  stepperCircleDone: { backgroundColor: '#008DDC', borderColor: '#008DDC' },
+  stepperCircleCurrent: { backgroundColor: '#008DDC', borderColor: '#008DDC' },
   stepperLabel: { color: '#C0C4CC', fontSize: 9, fontWeight: '700', textAlign: 'center' },
   stepperLabelDone: { color: '#5E646D' },
-  stepperLabelCurrent: { color: '#2563EB' },
+  stepperLabelCurrent: { color: '#008DDC' },
 
   /* Before we continue — matches mobile mechanic arrived flow */
-  arrivedSectionCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, marginBottom: 10 },
-  arrivedChecklistTitle: { color: '#17191D', fontSize: 22, lineHeight: 27, fontWeight: '800', marginBottom: 8 },
+  arrivedSectionCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, marginBottom: 10 },
+  arrivedChecklistTitle: { color: '#001941', fontSize: 22, lineHeight: 27, fontWeight: '800', marginBottom: 8 },
   arrivedChecklistSubtitle: { color: '#5E646D', fontSize: 13, lineHeight: 18, fontWeight: '600', marginBottom: 14 },
   arrivedChecklistBox: { overflow: 'hidden' },
   arrivedNextRow: { minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   arrivedNextRowBorder: { borderTopWidth: 1, borderTopColor: '#ECEEF0' },
   arrivedNextInfo: { flex: 1, minWidth: 0 },
   arrivedNextTitleRow: { flexDirection: 'row', alignItems: 'baseline', gap: 5, flexWrap: 'wrap' },
-  arrivedNextTitle: { color: '#17191D', fontSize: 14, lineHeight: 18, fontWeight: '800' },
+  arrivedNextTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '800' },
   arrivedNextOptional: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600' },
   arrivedNextSubtitle: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2 },
   arrivedCheckCircle: { width: 28, height: 28, borderRadius: 14, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
@@ -1906,7 +1906,7 @@ const s = StyleSheet.create({
   checklistModalOverlay: { flex: 1, justifyContent: 'flex-end', padding: 15 },
   checklistModalCard: { maxHeight: '86%', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 18, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
   checklistModalSubtitle: { color: '#5E646D', fontSize: 13, lineHeight: 18, fontWeight: '600', marginBottom: 12 },
-  checklistTextInput: { minHeight: 132, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#F3F4F5', color: '#17191D', fontSize: 13, lineHeight: 18, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
+  checklistTextInput: { minHeight: 132, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#F2F5F9', color: '#001941', fontSize: 13, lineHeight: 18, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 10, marginBottom: 12 },
   checklistSaveBtn: { height: 50, borderRadius: 9, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   checklistSaveText: { color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '800' },
   checklistSaveBtnDisabled: { backgroundColor: '#E6E8EB' },
@@ -1918,21 +1918,21 @@ const s = StyleSheet.create({
   requiredPhotoCheck: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   requiredPhotoCheckDone: { backgroundColor: '#16A34A', borderColor: '#16A34A' },
   requiredPhotoTextWrap: { flex: 1, minWidth: 0 },
-  requiredPhotoLabel: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '700', flexShrink: 1 },
+  requiredPhotoLabel: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '700', flexShrink: 1 },
   requiredPhotoHint: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600', marginTop: 1 },
   requiredPhotoStateDone: { color: '#16A34A', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
-  addPhotoIconBtn: { width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(37,99,235,0.28)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  addPhotoIconBtn: { width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0,141,220,0.28)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   addPhotoBtnDone: { borderColor: 'rgba(22,163,74,0.26)', backgroundColor: 'rgba(22,163,74,0.08)' },
   /* Disabled button */
   btnAcceptDisabled: { backgroundColor: '#E6E8EB' },
 
   /* Diagnosis */
   diagnosisHeader: { marginTop: 5, marginBottom: 2 },
-  diagnosisCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, marginBottom: 12 },
-  diagnosisGroupTitle: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '800', marginBottom: 12 },
+  diagnosisCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, marginBottom: 12 },
+  diagnosisGroupTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '800', marginBottom: 12 },
   diagnosisMetricRow: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10 },
   diagnosisMetricLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 },
-  diagnosisItemTitle: { color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1 },
+  diagnosisItemTitle: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1 },
   diagnosisVoltageInputWrap: { width: 86, height: 36, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', paddingHorizontal: 9 },
   diagnosisVoltageInput: { flex: 1, minWidth: 0, color: '#16A34A', fontSize: 14, lineHeight: 18, fontWeight: '800', textAlign: 'right', padding: 0 },
   diagnosisVoltageUnit: { color: '#16A34A', fontSize: 13, lineHeight: 17, fontWeight: '800', marginLeft: 4 },
@@ -1945,42 +1945,42 @@ const s = StyleSheet.create({
   diagnosisOptionText: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '800', textAlign: 'center', flexShrink: 1 },
   diagnosisOptionTextSelected: { color: '#16A34A' },
   diagnosisNotesBlock: { marginBottom: 14 },
-  diagnosisNotesLabel: { color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 7 },
-  diagnosisNotesInput: { minHeight: 86, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#F3F4F5', color: '#17191D', fontSize: 12, lineHeight: 17, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 10 },
+  diagnosisNotesLabel: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '800', marginBottom: 7 },
+  diagnosisNotesInput: { minHeight: 86, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#F2F5F9', color: '#001941', fontSize: 12, lineHeight: 17, fontWeight: '600', paddingHorizontal: 12, paddingVertical: 10 },
   diagnosisNotesCount: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '700', textAlign: 'right', marginTop: 4 },
   recommendedBlock: { marginBottom: 14 },
-  recommendedTitle: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '800', marginBottom: 3 },
+  recommendedTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '800', marginBottom: 3 },
   recommendedSubtitle: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '600', marginBottom: 9 },
   recommendedRow: { minHeight: 42, borderRadius: 8, backgroundColor: 'rgba(22,163,74,0.08)', borderWidth: 1, borderColor: 'rgba(22,163,74,0.16)', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, marginBottom: 8 },
   recommendedLeft: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 },
-  recommendedRowText: { color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1 },
+  recommendedRowText: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 1 },
   recommendedCheck: { width: 20, height: 20, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
 
   /* Build Estimate screen */
   estimateHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10, marginTop: 5 },
   estimateHeaderText: { flex: 1, minWidth: 0 },
-  recommendedReminderCard: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(37,99,235,0.18)', backgroundColor: 'rgba(37,99,235,0.07)', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
-  recommendedReminderIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(37,99,235,0.16)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  recommendedReminderText: { flex: 1, minWidth: 0, color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  estimateCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12 },
-  estimateCardOptional: { borderColor: 'rgba(240,68,22,0.28)', backgroundColor: 'rgba(240,68,22,0.07)' },
+  recommendedReminderCard: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: 'rgba(0,141,220,0.18)', backgroundColor: 'rgba(0,141,220,0.07)', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  recommendedReminderIcon: { width: 32, height: 32, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: 'rgba(0,141,220,0.16)', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  recommendedReminderText: { flex: 1, minWidth: 0, color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  estimateCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12 },
+  estimateCardOptional: { borderColor: 'rgba(0,83,173,0.28)', backgroundColor: 'rgba(0,83,173,0.07)' },
   estimateSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 },
   estimateSectionTitleGroup: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, minWidth: 0 },
   estimateSectionIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  estimateSectionTitle: { color: '#17191D', fontSize: 14, lineHeight: 18, fontWeight: '800', flexShrink: 1 },
+  estimateSectionTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '800', flexShrink: 1 },
   estimateSectionAddBtn: { width: 32, height: 32, borderRadius: 8, backgroundColor: 'rgba(22,163,74,0.1)', alignItems: 'center', justifyContent: 'center' },
   estimateLine: { minHeight: 34, flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: '#E1E4E8' },
-  estimateLineLabel: { flex: 1, minWidth: 0, color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  estimateLineLabel: { flex: 1, minWidth: 0, color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '700' },
   estimateLineMuted: { color: '#5E646D' },
-  estimateLineHours: { width: 52, color: '#17191D', fontSize: 11, lineHeight: 15, fontWeight: '700', textAlign: 'right' },
-  estimateLineAmount: { minWidth: 74, flexShrink: 0, color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '800', textAlign: 'right' },
+  estimateLineHours: { width: 52, color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '700', textAlign: 'right' },
+  estimateLineAmount: { minWidth: 74, flexShrink: 0, color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '800', textAlign: 'right' },
   estimateLineStrong: { fontWeight: '900' },
-  estimateTotalAmount: { color: '#2563EB', fontSize: 14, fontWeight: '900' },
-  estimateRemoveBtn: { width: 22, height: 22, borderRadius: 6, backgroundColor: 'rgba(240,68,22,0.1)', alignItems: 'center', justifyContent: 'center' },
+  estimateTotalAmount: { color: '#008DDC', fontSize: 14, fontWeight: '900' },
+  estimateRemoveBtn: { width: 22, height: 22, borderRadius: 6, backgroundColor: 'rgba(0,83,173,0.1)', alignItems: 'center', justifyContent: 'center' },
   optionalEstimateWrap: { gap: 8 },
-  optionalEstimateTitle: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '900' },
+  optionalEstimateTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '900' },
   optionalEstimateSubtitle: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '600' },
-  estimateTotalCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', paddingHorizontal: 12, paddingVertical: 8 },
+  estimateTotalCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', paddingHorizontal: 12, paddingVertical: 8 },
   estimateApprovalNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, marginBottom: 8 },
   estimateApprovalText: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '700', textAlign: 'center' },
   cancelJobBtn: { height: 48, borderRadius: 10, borderWidth: 1.5, borderColor: '#FEE2E2', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 10 },
@@ -1990,34 +1990,34 @@ const s = StyleSheet.create({
   approvedEstimateCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 12, marginBottom: 10 },
   approvedEstimateLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   approvedEstimateIconWrap: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(22,163,74,0.1)', alignItems: 'center', justifyContent: 'center' },
-  approvedEstimateTitle: { color: '#17191D', fontSize: 13, fontWeight: '700' },
+  approvedEstimateTitle: { color: '#001941', fontSize: 13, fontWeight: '700' },
   approvedEstimateAmount: { color: '#16A34A', fontSize: 17, fontWeight: '900', marginTop: 1 },
   approvedEstimateRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   approvedEstimateBadge: { borderRadius: 6, backgroundColor: 'rgba(22,163,74,0.1)', paddingHorizontal: 8, paddingVertical: 4 },
-  approvedEstimateBadgePartial: { backgroundColor: '#F3F4F5' },
+  approvedEstimateBadgePartial: { backgroundColor: '#F2F5F9' },
   approvedEstimateBadgeText: { color: '#16A34A', fontSize: 11, fontWeight: '700' },
   approvedEstimateBadgeTextPartial: { color: '#5E646D' },
 
   /* In-progress: required change requests */
   changeRequestsCard: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 10 },
-  changeRequestsTitle: { color: '#17191D', fontSize: 15, fontWeight: '800', marginBottom: 4 },
+  changeRequestsTitle: { color: '#001941', fontSize: 15, fontWeight: '800', marginBottom: 4 },
   changeRequestsSubtitle: { color: '#5E646D', fontSize: 12, lineHeight: 16, marginBottom: 12 },
-  changeRequestsAddBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 10, backgroundColor: '#F04416', marginBottom: 10 },
+  changeRequestsAddBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 46, borderRadius: 10, backgroundColor: '#0053AD', marginBottom: 10 },
   changeRequestsAddBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   changeRequestsEmpty: { alignItems: 'center', gap: 6, paddingVertical: 16 },
   changeRequestsEmptyText: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
-  crItemCard: { borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12, marginTop: 8, gap: 10 },
+  crItemCard: { borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12, marginTop: 8, gap: 10 },
   crItemCardApproved: { borderColor: 'rgba(22,163,74,0.3)', backgroundColor: 'rgba(22,163,74,0.06)' },
   crItemCardDeclined: { borderColor: 'rgba(220,38,38,0.3)', backgroundColor: 'rgba(220,38,38,0.06)' },
   crItemHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  crItemTitle: { color: '#17191D', fontSize: 12, fontWeight: '700' },
+  crItemTitle: { color: '#001941', fontSize: 12, fontWeight: '700' },
   crItemFieldGroup: { gap: 2 },
-  crItemSubtitle: { color: '#17191D', fontSize: 12, fontWeight: '500' },
-  crItemAmount: { color: '#F04416', fontSize: 14, fontWeight: '800' },
+  crItemSubtitle: { color: '#001941', fontSize: 12, fontWeight: '500' },
+  crItemAmount: { color: '#0053AD', fontSize: 14, fontWeight: '800' },
   crItemAmountApproved: { color: '#16A34A' },
   crItemAmountDeclined: { color: '#DC2626' },
   crItemFieldLabel: { color: '#5E646D', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
-  crItemDesc: { color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  crItemDesc: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '500' },
   crItemStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   crItemStatusText: { color: '#5E646D', fontSize: 11, fontWeight: '600' },
   repairNoteCard: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 10 },
@@ -2026,112 +2026,112 @@ const s = StyleSheet.create({
   /* In-progress: repair progress card */
   repairProgressCard: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 10, gap: 10 },
   repairProgressHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  repairProgressTitle: { color: '#17191D', fontSize: 15, fontWeight: '800' },
+  repairProgressTitle: { color: '#001941', fontSize: 15, fontWeight: '800' },
   repairLivePill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 6, backgroundColor: 'rgba(22,163,74,0.1)', paddingHorizontal: 8, paddingVertical: 4 },
   repairLiveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#16A34A' },
   repairLiveText: { color: '#16A34A', fontSize: 11, fontWeight: '700' },
-  repairTimer: { color: '#17191D', fontSize: 24, fontWeight: '900', letterSpacing: 1 },
+  repairTimer: { color: '#001941', fontSize: 24, fontWeight: '900', letterSpacing: 1 },
   repairFieldLabel: { color: '#5E646D', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4 },
-  repairSummaryInput: { minHeight: 60, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', color: '#17191D', fontSize: 13, padding: 10, textAlignVertical: 'top' },
+  repairSummaryInput: { minHeight: 60, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', color: '#001941', fontSize: 13, padding: 10, textAlignVertical: 'top' },
   repairPhotosRow: { flexDirection: 'row', gap: 8 },
-  repairPhotoTile: { width: 84, height: 84, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 },
+  repairPhotoTile: { width: 84, height: 84, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center', gap: 4, padding: 6 },
   repairPhotoText: { color: '#5E646D', fontSize: 10, fontWeight: '600', textAlign: 'center' },
   repairAddPhotoTile: { width: 84, height: 84, borderRadius: 10, borderWidth: 1.5, borderColor: '#E1E4E8', borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
   repairAddPhotoText: { color: '#5E646D', fontSize: 10, fontWeight: '600' },
 
   /* Complete Job review screen */
   completeHeroCard: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginBottom: 10 },
-  completeHeroIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#17191D', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  completeHeroIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#001941', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   completeHeroInfo: { flex: 1, minWidth: 0 },
-  completeHeroTitle: { color: '#17191D', fontSize: 15, fontWeight: '800' },
+  completeHeroTitle: { color: '#001941', fontSize: 15, fontWeight: '800' },
   completeHeroSubtitle: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 3 },
   completeChecklistCard: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 10 },
-  completeChecklistTitle: { color: '#17191D', fontSize: 15, fontWeight: '800', marginBottom: 4 },
+  completeChecklistTitle: { color: '#001941', fontSize: 15, fontWeight: '800', marginBottom: 4 },
   completionCheckRow: { minHeight: 54, borderTopWidth: 1, borderTopColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
-  completionCheckIcon: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(240,68,22,0.22)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  completionCheckIcon: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(0,83,173,0.22)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   completionCheckIconDone: { borderColor: '#16A34A', backgroundColor: '#16A34A' },
   completionCheckInfo: { flex: 1, minWidth: 0 },
-  completionCheckTitle: { color: '#17191D', fontSize: 13, fontWeight: '700' },
+  completionCheckTitle: { color: '#001941', fontSize: 13, fontWeight: '700' },
   completionCheckDetail: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '500', marginTop: 2 },
   completeSummaryText: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500' },
   completePhotosGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  completePhotoTile: { width: '31.5%', minHeight: 74, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', alignItems: 'center', justifyContent: 'center', padding: 6, gap: 4 },
-  completeBlockedCard: { minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(240,68,22,0.22)', backgroundColor: 'rgba(240,68,22,0.07)', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 9, marginBottom: 10 },
-  completeBlockedText: { flex: 1, minWidth: 0, color: '#F04416', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  completePhotoTile: { width: '31.5%', minHeight: 74, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center', padding: 6, gap: 4 },
+  completeBlockedCard: { minHeight: 48, borderRadius: 10, borderWidth: 1, borderColor: 'rgba(0,83,173,0.22)', backgroundColor: 'rgba(0,83,173,0.07)', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 9, marginBottom: 10 },
+  completeBlockedText: { flex: 1, minWidth: 0, color: '#0053AD', fontSize: 12, lineHeight: 16, fontWeight: '700' },
   completeSubmitBtn: { height: 66, borderRadius: 12, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   completeSubmitText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
 
   /* Required change request modal */
   changeRequestSubtitle: { color: '#5E646D', fontSize: 11, lineHeight: 15, marginTop: 2 },
   changeRequestLabel: { color: '#5E646D', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginTop: 12, marginBottom: 6 },
-  changeRequestInput: { height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', color: '#17191D', fontSize: 14, paddingHorizontal: 12 },
-  changeRequestTextArea: { minHeight: 70, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', color: '#17191D', fontSize: 14, padding: 12, textAlignVertical: 'top' },
-  changeRequestEvidenceBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 12 },
-  changeRequestEvidenceTitle: { color: '#17191D', fontSize: 13, fontWeight: '700' },
+  changeRequestInput: { height: 44, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', color: '#001941', fontSize: 14, paddingHorizontal: 12 },
+  changeRequestTextArea: { minHeight: 70, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', color: '#001941', fontSize: 14, padding: 12, textAlignVertical: 'top' },
+  changeRequestEvidenceBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 12 },
+  changeRequestEvidenceTitle: { color: '#001941', fontSize: 13, fontWeight: '700' },
   changeRequestEvidenceHint: { color: '#5E646D', fontSize: 11, marginTop: 1 },
-  changeRequestSubmitBtn: { height: 50, borderRadius: 10, backgroundColor: '#F04416', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
+  changeRequestSubmitBtn: { height: 50, borderRadius: 10, backgroundColor: '#0053AD', alignItems: 'center', justifyContent: 'center', marginTop: 16 },
   changeRequestSubmitBtnDisabled: { backgroundColor: '#E1E4E8' },
   changeRequestSubmitBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   changeRequestSubmitBtnTextDisabled: { color: '#5E646D' },
   /* Estimate picker modal */
   estimatePickerOverlay: { flex: 1, justifyContent: 'flex-end', padding: 15 },
   estimatePickerCard: { maxHeight: '82%', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 18, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
-  estimateSearchBox: { height: 42, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, marginBottom: 10 },
-  estimateSearchInput: { flex: 1, minWidth: 0, color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '600', padding: 0 },
-  estimateScopeControl: { height: 40, borderRadius: 8, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', padding: 3, marginBottom: 10 },
+  estimateSearchBox: { height: 42, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, marginBottom: 10 },
+  estimateSearchInput: { flex: 1, minWidth: 0, color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '600', padding: 0 },
+  estimateScopeControl: { height: 40, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', padding: 3, marginBottom: 10 },
   estimateScopeBtn: { flex: 1, borderRadius: 7, alignItems: 'center', justifyContent: 'center' },
   estimateScopeBtnActive: { backgroundColor: '#FFFFFF' },
   estimateScopeText: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '800' },
-  estimateScopeTextActive: { color: '#2563EB' },
-  customEstimateBox: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 10, marginBottom: 10 },
-  customEstimateTitle: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '800', marginBottom: 8 },
-  customEstimateInput: { height: 40, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 0, marginBottom: 8 },
+  estimateScopeTextActive: { color: '#008DDC' },
+  customEstimateBox: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 10, marginBottom: 10 },
+  customEstimateTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '800', marginBottom: 8 },
+  customEstimateInput: { height: 40, borderRadius: 8, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '700', paddingHorizontal: 10, paddingVertical: 0, marginBottom: 8 },
   customEstimateRow: { flexDirection: 'row', gap: 8 },
   customEstimateSmallInput: { flex: 1, minWidth: 0 },
-  priceWarningBox: { minHeight: 30, borderRadius: 8, backgroundColor: 'rgba(240,68,22,0.08)', borderWidth: 1, borderColor: 'rgba(240,68,22,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, marginBottom: 8 },
-  priceWarningText: { color: '#F04416', fontSize: 10, lineHeight: 13, fontWeight: '800', flex: 1 },
+  priceWarningBox: { minHeight: 30, borderRadius: 8, backgroundColor: 'rgba(0,83,173,0.08)', borderWidth: 1, borderColor: 'rgba(0,83,173,0.18)', flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 9, marginBottom: 8 },
+  priceWarningText: { color: '#0053AD', fontSize: 10, lineHeight: 13, fontWeight: '800', flex: 1 },
   customEstimateAddBtn: { height: 40, borderRadius: 8, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   customEstimateAddText: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '800' },
   estimatePickerList: { maxHeight: 360 },
-  estimatePickerRow: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 9, marginBottom: 8 },
+  estimatePickerRow: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 9, marginBottom: 8 },
   estimatePickerRowInfo: { flex: 1, minWidth: 0 },
-  estimatePickerRowTitle: { color: '#17191D', fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  estimatePickerRowTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '800' },
   estimatePickerRowMeta: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 2 },
-  estimatePickerPrice: { color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '900' },
+  estimatePickerPrice: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '900' },
   estimatePickerEmpty: { minHeight: 110, alignItems: 'center', justifyContent: 'center' },
 
   /* Waiting approval screen */
   approvalHeader: { minHeight: 68, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 72, backgroundColor: '#FFFFFF' },
   approvalHeaderBtn: { width: 42, height: 42, alignItems: 'flex-start', justifyContent: 'center' },
   approvalHeaderTextWrap: { position: 'absolute', left: 72, right: 72, bottom: 10, alignItems: 'center' },
-  approvalHeaderTitle: { color: '#17191D', fontSize: 16, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
+  approvalHeaderTitle: { color: '#001941', fontSize: 16, lineHeight: 19, fontWeight: '700', textAlign: 'center' },
   approvalHeaderSub: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600', textAlign: 'center', marginTop: 1 },
   approvalContent: { paddingHorizontal: 15, paddingTop: 10, paddingBottom: 34 },
-  stepperCard: { backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 8, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 10, marginBottom: 8 },
+  stepperCard: { backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 8, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 10, marginBottom: 8 },
   approvalHero: { alignItems: 'center', paddingTop: 8, paddingBottom: 16 },
   approvalClock: { width: 68, height: 68, borderRadius: 34, backgroundColor: '#EAB308', borderWidth: 8, borderColor: 'rgba(234,179,8,0.22)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  approvalTitle: { color: '#17191D', fontSize: 20, lineHeight: 25, fontWeight: '900', textAlign: 'center' },
+  approvalTitle: { color: '#001941', fontSize: 20, lineHeight: 25, fontWeight: '900', textAlign: 'center' },
   approvalSubtitle: { color: '#5E646D', fontSize: 13, lineHeight: 18, fontWeight: '700', textAlign: 'center', marginTop: 5 },
-  approvalEstimateCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', padding: 10, marginBottom: 12 },
+  approvalEstimateCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 10, marginBottom: 12 },
   approvalEstimateTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  approvalCardLabel: { color: '#17191D', fontSize: 12, lineHeight: 15, fontWeight: '700', marginBottom: 5 },
-  approvalAmount: { color: '#17191D', fontSize: 24, lineHeight: 29, fontWeight: '800' },
+  approvalCardLabel: { color: '#001941', fontSize: 12, lineHeight: 15, fontWeight: '700', marginBottom: 5 },
+  approvalAmount: { color: '#001941', fontSize: 24, lineHeight: 29, fontWeight: '800' },
   approvalSentTime: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600', marginTop: 1 },
   approvalViewRow: { borderTopWidth: 1, borderTopColor: '#E1E4E8', flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: 8, marginTop: 9 },
   approvalViewText: { color: '#5E646D', fontSize: 12, lineHeight: 15, fontWeight: '700' },
   approvalNextCard: { marginBottom: 20 },
-  approvalNextTitle: { color: '#17191D', fontSize: 17, lineHeight: 22, fontWeight: '900', marginBottom: 12 },
+  approvalNextTitle: { color: '#001941', fontSize: 17, lineHeight: 22, fontWeight: '900', marginBottom: 12 },
   approvalNextRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, marginBottom: 10 },
   approvalNextText: { flex: 1, minWidth: 0, color: '#5E646D', fontSize: 13, lineHeight: 18, fontWeight: '700' },
   approvalActions: { flexDirection: 'row', gap: 10, marginBottom: 10 },
-  approvalEditBtn: { flex: 1, height: 54, borderRadius: 10, borderWidth: 1.3, borderColor: 'rgba(47,128,255,0.45)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  approvalEditText: { color: '#2F80FF', fontSize: 15, lineHeight: 19, fontWeight: '900' },
+  approvalEditBtn: { flex: 1, height: 54, borderRadius: 10, borderWidth: 1.3, borderColor: 'rgba(0,141,220,0.45)', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  approvalEditText: { color: '#008DDC', fontSize: 15, lineHeight: 19, fontWeight: '900' },
   approvalCallBtn: { flex: 1, height: 54, borderRadius: 10, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   approvalCallText: { color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '900' },
 
   /* Preview for Customer button */
-  previewEstimateBtn: { height: 44, borderRadius: 9, borderWidth: 1.2, borderColor: 'rgba(37,99,235,0.45)', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 16 },
-  previewEstimateText: { color: '#2563EB', fontSize: 12, lineHeight: 16, fontWeight: '800' },
+  previewEstimateBtn: { height: 44, borderRadius: 9, borderWidth: 1.2, borderColor: 'rgba(0,141,220,0.45)', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 16 },
+  previewEstimateText: { color: '#008DDC', fontSize: 12, lineHeight: 16, fontWeight: '800' },
 
   /* Customer estimate preview modal */
   customerEstimateOverlay: { flex: 1, justifyContent: 'flex-end', padding: 12 },
@@ -2139,33 +2139,33 @@ const s = StyleSheet.create({
   customerEstimateCard: { height: '92%', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', overflow: 'hidden', marginBottom: 8, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 12 },
   customerEstimateHeader: { height: 58, borderBottomWidth: 1, borderBottomColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },
   customerEstimateTitleWrap: { flex: 1, minWidth: 0, alignItems: 'center' },
-  customerEstimateTitle: { color: '#17191D', fontSize: 16, lineHeight: 20, fontWeight: '900' },
+  customerEstimateTitle: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '900' },
   customerEstimateSubtitle: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '700', marginTop: 1 },
   customerEstimateScroll: { flex: 1, backgroundColor: '#FFFFFF' },
   customerEstimateContent: { padding: 14, paddingBottom: 22 },
   customerEstimateHero: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 11, padding: 12, marginBottom: 10 },
   customerEstimateServiceIcon: { width: 48, height: 48, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   customerEstimateHeroInfo: { flex: 1, minWidth: 0 },
-  customerEstimateService: { color: '#17191D', fontSize: 17, lineHeight: 21, fontWeight: '900' },
+  customerEstimateService: { color: '#001941', fontSize: 17, lineHeight: 21, fontWeight: '900' },
   customerEstimateVehicle: { color: '#5E646D', fontSize: 13, lineHeight: 17, fontWeight: '700', marginTop: 2 },
   customerEstimateLocation: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '600', marginTop: 3 },
   customerEstimateNotice: { minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(22,163,74,0.18)', backgroundColor: 'rgba(22,163,74,0.08)', flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 11, paddingVertical: 9, marginBottom: 10 },
-  customerEstimateNoticeText: { flex: 1, minWidth: 0, color: '#17191D', fontSize: 11, lineHeight: 15, fontWeight: '700' },
+  customerEstimateNoticeText: { flex: 1, minWidth: 0, color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '700' },
   customerPreviewSection: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10 },
-  customerPreviewSectionOptional: { borderColor: 'rgba(240,68,22,0.28)', backgroundColor: 'rgba(240,68,22,0.07)' },
+  customerPreviewSectionOptional: { borderColor: 'rgba(0,83,173,0.28)', backgroundColor: 'rgba(0,83,173,0.07)' },
   customerPreviewSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
-  customerPreviewSectionTitle: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '800' },
-  customerPreviewOptionalPill: { color: '#F04416', fontSize: 10, lineHeight: 13, fontWeight: '900', borderWidth: 1, borderColor: 'rgba(240,68,22,0.22)', backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
+  customerPreviewSectionTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '800' },
+  customerPreviewOptionalPill: { color: '#0053AD', fontSize: 10, lineHeight: 13, fontWeight: '900', borderWidth: 1, borderColor: 'rgba(0,83,173,0.22)', backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   customerPreviewLine: { minHeight: 34, borderTopWidth: 1, borderTopColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 10 },
   customerPreviewLineInfo: { flex: 1, minWidth: 0 },
-  customerPreviewLineLabel: { color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  customerPreviewLineLabel: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '700' },
   customerPreviewLineMeta: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
-  customerPreviewLineAmount: { minWidth: 74, flexShrink: 0, color: '#17191D', fontSize: 12, lineHeight: 16, fontWeight: '800', textAlign: 'right' },
+  customerPreviewLineAmount: { minWidth: 74, flexShrink: 0, color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '800', textAlign: 'right' },
   customerPreviewLineStrong: { fontWeight: '900' },
   customerPreviewTotalAmount: { color: '#16A34A', fontSize: 15, lineHeight: 19 },
   customerEstimateTotals: { borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', paddingHorizontal: 12, paddingVertical: 8, marginBottom: 12 },
   customerEstimateDivider: { height: 1, backgroundColor: '#ECEEF0', marginVertical: 6 },
-  customerPreviewOnlyNote: { minHeight: 42, borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
+  customerPreviewOnlyNote: { minHeight: 42, borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 10 },
   customerPreviewOnlyText: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '700', textAlign: 'center', flexShrink: 1 },
 
   /* Estimate modal fields */
@@ -2184,18 +2184,18 @@ const s = StyleSheet.create({
     flex: 1, height: 66, borderRadius: 12, borderWidth: 1.5, borderColor: '#D1D5DB',
     alignItems: 'center', justifyContent: 'center',
   },
-  btnDeclineTitle: { color: '#17191D', fontSize: 14, fontWeight: '700' },
+  btnDeclineTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
 
   btnSuggest: {
     flex: 1.1, height: 66, borderRadius: 12, borderWidth: 1.5, borderColor: '#BFDBFE',
     alignItems: 'center', justifyContent: 'center', gap: 1,
   },
-  btnSuggestTitle: { color: '#2563EB', fontSize: 11, fontWeight: '700', textAlign: 'center', lineHeight: 15, marginTop: 2 },
+  btnSuggestTitle: { color: '#008DDC', fontSize: 11, fontWeight: '700', textAlign: 'center', lineHeight: 15, marginTop: 2 },
 
   btnSub: { color: '#5E646D', fontSize: 10, fontWeight: '500', textAlign: 'center', marginTop: 1 },
 
   btnAccept: {
-    flex: 1.7, height: 66, borderRadius: 12, backgroundColor: '#2563EB',
+    flex: 1.7, height: 66, borderRadius: 12, backgroundColor: '#008DDC',
     alignItems: 'center', justifyContent: 'center', gap: 2,
   },
   btnAcceptTop: { flexDirection: 'row', alignItems: 'center', gap: 5 },

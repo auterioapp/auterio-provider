@@ -166,7 +166,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: providerType === 'mobile' ? 'Mobile Service Provider' : providerType === 'shop' ? 'Service Shop' : 'Mobile & Shop',
           icon: 'briefcase-outline',
           iconBg: '#F0F4FF',
-          iconColor: '#2563EB',
+          iconColor: '#008DDC',
         },
         {
           id: 'services',
@@ -174,7 +174,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: hasServices ? 'Manage your services and pricing' : 'Add the services you offer',
           icon: 'construct-outline',
           iconBg: hasServices ? '#EFF6FF' : '#FFF7ED',
-          iconColor: hasServices ? '#2563EB' : '#F97316',
+          iconColor: hasServices ? '#008DDC' : '#F97316',
           value: hasServices ? String(isDemoAccount ? 6 : servicesCount) : null,
           valueSub: hasServices ? 'Active' : null,
           required: !hasServices,
@@ -484,7 +484,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             ]);
           }}
         >
-          <Ionicons name="log-out-outline" size={20} color="#F04416" />
+          <Ionicons name="log-out-outline" size={20} color="#0053AD" />
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
@@ -589,13 +589,13 @@ const styles = StyleSheet.create({
   flex1: { flex: 1 },
   profileContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
   profileHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  profileTitle: { color: '#17191D', fontSize: 27, lineHeight: 32, fontWeight: '700' },
-  profileHeroCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 10 },
-  profileAvatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#17191D', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  profileTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
+  profileHeroCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, marginBottom: 10 },
+  profileAvatar: { width: 58, height: 58, borderRadius: 29, backgroundColor: '#001941', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   profileAvatarText: { color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: '900' },
   profileHeroInfo: { flex: 1, minWidth: 0 },
   heroEditBtn: { alignItems: 'center', justifyContent: 'center', flexShrink: 0, paddingHorizontal: 4 },
-  profileName: { color: '#17191D', fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  profileName: { color: '#001941', fontSize: 18, lineHeight: 23, fontWeight: '700' },
   profileSub: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2 },
   networkErrorBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -606,7 +606,7 @@ const styles = StyleSheet.create({
   skeletonName: { height: 18, width: 140, borderRadius: 6, backgroundColor: '#E4E6EA', marginBottom: 6 },
   skeletonSub: { height: 12, width: 100, borderRadius: 4, backgroundColor: '#ECEEF0' },
   profileRatingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 7 },
-  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#E5E7EB' },
+  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E5E7EB' },
   verifBadgeVerified: { backgroundColor: 'rgba(22,163,74,0.08)', borderColor: 'rgba(22,163,74,0.2)' },
   verifBadgePending: { backgroundColor: 'rgba(217,119,6,0.08)', borderColor: 'rgba(217,119,6,0.2)' },
   verifBadgeText: { fontSize: 11, fontWeight: '700', color: '#9CA3AF' },
@@ -626,9 +626,9 @@ const styles = StyleSheet.create({
   completionStepText: { color: '#92400E', fontSize: 13, fontWeight: '500', flex: 1 },
   completionStepDone: { color: '#16A34A', textDecorationLine: 'line-through' },
 
-  profileStatusCard: { minHeight: 70, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F3F4F5', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 12, marginBottom: 10 },
+  profileStatusCard: { minHeight: 70, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, padding: 12, marginBottom: 10 },
   profileStatusCardDisabled: { opacity: 0.7 },
-  profileStatusTitle: { color: '#17191D', fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  profileStatusTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
   profileStatusMeta: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '600', marginTop: 2 },
   profileStatusToggle: { flexDirection: 'row', alignItems: 'center', gap: 5, flexShrink: 0 },
   profileStatusText: { color: '#5E646D', fontSize: 13, lineHeight: 16, fontWeight: '700' },
@@ -644,15 +644,15 @@ const styles = StyleSheet.create({
   menuIcon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   menuInfo: { flex: 1, minWidth: 0 },
   menuTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  menuTitle: { color: '#17191D', fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  menuTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
   menuSubtitle: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 2 },
   menuRight: { alignItems: 'flex-end', flexShrink: 0 },
   menuValueRow: { flexDirection: 'row', alignItems: 'center' },
-  menuValue: { color: '#17191D', fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  menuValue: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
   menuValueSub: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '500', marginTop: 1 },
   requiredBadge: { backgroundColor: '#FEF3C7', borderRadius: 5, paddingHorizontal: 6, paddingVertical: 2 },
   requiredBadgeText: { color: '#D97706', fontSize: 10, fontWeight: '700' },
   versionText: { color: '#C4C9D4', fontSize: 12, fontWeight: '500', textAlign: 'center', marginTop: 16, marginBottom: 4 },
   logoutCard: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingVertical: 16, marginTop: 20 },
-  logoutText: { color: '#F04416', fontSize: 15, fontWeight: '700' },
+  logoutText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
 });

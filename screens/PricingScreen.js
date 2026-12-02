@@ -191,7 +191,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#17191D" />
+            <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Pricing & Rates</Text>
           <TouchableOpacity style={styles.saveBtn} activeOpacity={0.7} onPress={handleSave}>
@@ -213,7 +213,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Labor */}
-          <Section icon="construct-outline" iconColor="#2563EB" title="LABOR">
+          <Section icon="construct-outline" iconColor="#008DDC" title="LABOR">
             <PriceRow
               label="Hourly Labor Rate"
               sub="Your standard rate for labor per hour"
@@ -310,27 +310,27 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14, backgroundColor: '#F5F6F8' },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { color: '#17191D', fontSize: 17, fontWeight: '700' },
+  headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   scroll: { flex: 1 },
   saveBtn: { paddingHorizontal: 4 },
-  saveBtnText: { color: '#F04416', fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
   content: { paddingHorizontal: 16, paddingBottom: 48 },
   pageNote: { color: '#5E646D', fontSize: 13, lineHeight: 19, marginBottom: 16 },
 
   section: { marginBottom: 16 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 8 },
-  sectionTitle: { color: '#17191D', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
+  sectionTitle: { color: '#001941', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   sectionCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14 },
 
   row: { paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
   rowInfo: { flex: 1 },
-  rowLabel: { color: '#17191D', fontSize: 14, fontWeight: '700', marginBottom: 2 },
+  rowLabel: { color: '#001941', fontSize: 14, fontWeight: '700', marginBottom: 2 },
   rowSub: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '500' },
 
   inputWrap: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#ECEEF0', borderRadius: 10, backgroundColor: '#F9FAFB', overflow: 'hidden' },
-  inputPrefix: { paddingLeft: 9, color: '#17191D', fontSize: 14, fontWeight: '600' },
-  input: { minWidth: 54, maxWidth: 72, paddingHorizontal: 6, paddingVertical: 8, color: '#17191D', fontSize: 14, fontWeight: '700', textAlign: 'right' },
+  inputPrefix: { paddingLeft: 9, color: '#001941', fontSize: 14, fontWeight: '600' },
+  input: { minWidth: 54, maxWidth: 72, paddingHorizontal: 6, paddingVertical: 8, color: '#001941', fontSize: 14, fontWeight: '700', textAlign: 'right' },
   inputNoPrefix: { paddingLeft: 10, textAlign: 'center' },
   inputUnit: { paddingRight: 8, color: '#5E646D', fontSize: 12, fontWeight: '600' },
 

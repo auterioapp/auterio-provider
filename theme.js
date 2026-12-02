@@ -11,17 +11,29 @@
 // (see SetupSuccessScreen.js/HomeScreen.js's commits for the reasoning on
 // near-miss colors that were deliberately left alone).
 
+// PITWELL palette (2026-12), same as the customer app: Dark Navy #001941 (text),
+// Deep Navy #082A60, Royal Blue #0053AD (brand accent: buttons, active tabs,
+// links, roadside jobs), Bright Blue #008DDC (shop jobs, info), Accent Blue
+// #00A7EE (icons and highlights only — too light for text on white).
+export const brand = {
+  darkNavy: '#001941',
+  deepNavy: '#082A60',
+  royalBlue: '#0053AD',
+  brightBlue: '#008DDC',
+  accentBlue: '#00A7EE',
+};
+
 export const colors = {
   // semantic, not random — one token per role, not per screen
-  primary: '#F04416',
+  primary: '#0053AD',
   success: '#16A34A',
   warning: '#D97706',
   danger: '#DC2626',
-  info: '#2563EB',
+  info: '#008DDC',
   neutral: '#9CA3AF',
-  text: '#17191D',
+  text: '#001941',
   mutedText: '#5E646D',
-  surface: '#F3F4F5',
+  surface: '#F2F5F9',
   surfaceRaised: '#FFFFFF',
   border: '#ECEEF0',
 
@@ -33,7 +45,7 @@ export const colors = {
 };
 
 // Solid hex + 2-digit alpha suffix (React Native accepts #RRGGBBAA), e.g.
-// withAlpha(colors.primary, '20') === '#F0441620'. Covers the many
+// withAlpha(colors.primary, '20') === '#0053AD20'. Covers the many
 // rgba(...)-tinted backgrounds/borders in the audit instead of naming a
 // fixed set of opacity steps that won't match every screen's needs.
 export function withAlpha(hex, alphaHex) {

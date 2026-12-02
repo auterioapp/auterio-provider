@@ -38,8 +38,8 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
   const completedJobs = jobsWithStatus.filter(job => job.displayStatus === 'completed' && matchesSearch(job));
 
   const tabs = [
-    { key: 'active', label: 'Active', icon: 'time-outline', color: '#2F80FF', count: activeJobsList.length },
-    ...(hasAppointments ? [{ key: 'scheduled', label: 'Scheduled', icon: 'calendar-outline', color: '#2563EB', count: scheduledJobsList.length }] : []),
+    { key: 'active', label: 'Active', icon: 'time-outline', color: '#008DDC', count: activeJobsList.length },
+    ...(hasAppointments ? [{ key: 'scheduled', label: 'Scheduled', icon: 'calendar-outline', color: '#008DDC', count: scheduledJobsList.length }] : []),
     { key: 'completed', label: 'Completed', icon: 'checkmark-circle', color: '#16A34A', count: completedJobs.length },
   ];
 
@@ -62,7 +62,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
               : <ActiveJobCard key={job.id} job={job} workflow={jobWorkflows[job.id]} onOpen={onOpen} completed={tabKey === 'completed'} />
           )) : (
             <View style={styles.emptyJobsCard}>
-              <Ionicons name="refresh" size={22} color="#2563EB" />
+              <Ionicons name="refresh" size={22} color="#008DDC" />
               <Text style={styles.emptyJobsTitle}>Can't find a job?</Text>
               <Text style={styles.emptyJobsText}>Pull to refresh or check your filters.</Text>
               <Text style={styles.emptyJobsLink}>Refresh jobs</Text>
@@ -72,7 +72,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
 
         {tabKey === 'scheduled' && !!pageJobs.length && (
           <View style={styles.scheduleNoticeBanner}>
-            <Ionicons name="information-circle-outline" size={16} color="#2563EB" />
+            <Ionicons name="information-circle-outline" size={16} color="#008DDC" />
             <Text style={styles.scheduleNoticeText}>Arrive on time to keep your schedule and ratings on track.</Text>
           </View>
         )}
@@ -94,11 +94,11 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
         <View style={styles.jobsHeaderActions}>
           {hasAppointments && (
             <TouchableOpacity style={styles.calendarIconBtn} activeOpacity={0.84} onPress={() => setCalendarOpen(true)}>
-              <Ionicons name="calendar-outline" size={18} color="#17191D" />
+              <Ionicons name="calendar-outline" size={18} color="#001941" />
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.filterButton} activeOpacity={0.86}>
-            <Ionicons name="filter-outline" size={17} color="#17191D" />
+            <Ionicons name="filter-outline" size={17} color="#001941" />
             <Text style={styles.filterText}>Filter</Text>
           </TouchableOpacity>
         </View>
@@ -164,11 +164,11 @@ function getRequestedService(job) {
 }
 
 const SHOP_STATUS_BADGE = {
-  checked_in:       { label: 'CHECKED IN',      color: '#2563EB' },
-  inspection:       { label: 'WORKING',          color: '#F04416' },
-  estimate:         { label: 'BUILD ESTIMATE',   color: '#F04416' },
+  checked_in:       { label: 'CHECKED IN',      color: '#008DDC' },
+  inspection:       { label: 'WORKING',          color: '#0053AD' },
+  estimate:         { label: 'BUILD ESTIMATE',   color: '#0053AD' },
   waiting_approval: { label: 'WAITING APPROVAL', color: '#1F6BFF' },
-  in_progress:      { label: 'IN PROGRESS',      color: '#2563EB' },
+  in_progress:      { label: 'IN PROGRESS',      color: '#008DDC' },
   completed:        { label: 'COMPLETED',        color: '#22C55E' },
 };
 
@@ -178,7 +178,7 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
   const meta = getJobStatusMeta(status);
 
   const isShopJob = getServiceMode(job) === 'shop';
-  const cardAccent = isShopJob ? '#2563EB' : '#F04416';
+  const cardAccent = isShopJob ? '#008DDC' : '#0053AD';
 
   const rawBadgeLabel = isShopJob && job.shopStatus
     ? (SHOP_STATUS_BADGE[job.shopStatus]?.label || statusTitle(status))
@@ -197,7 +197,7 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
     ? getProviderEarnings(job, workflow, job.additionalApprovals, null, provider?.commissionRate).netEarnings
     : (job.payment?.total ?? job.payment?.totalHeld ?? job.payment?.priceMin ?? 0);
   const priceLabel = payout ? formatCurrency(payout) : 'TBD';
-  const avatarBg = completed ? '#EAF7EE' : (isShopJob ? '#EFF6FF' : '#FFF1E6');
+  const avatarBg = completed ? '#EAF7EE' : (isShopJob ? '#EFF6FF' : '#E6EEF7');
   const avatarColor = completed ? '#22C55E' : cardAccent;
 
   return (
@@ -289,7 +289,7 @@ function ScheduledJobCard({ job, onOpen }) {
   const priceLabel = payout ? formatCurrency(payout) : 'TBD';
 
   const avatarBg = isShopVisit ? '#EFF6FF' : '#EAF7EE';
-  const avatarColor = isShopVisit ? '#2563EB' : '#16A34A';
+  const avatarColor = isShopVisit ? '#008DDC' : '#16A34A';
   const timeLabel = `${dayLabel}${timeBig ? ` Â· ${timeBig}${ampm ? ' ' + ampm : ''}` : ''}`;
 
   return (
@@ -309,8 +309,8 @@ function ScheduledJobCard({ job, onOpen }) {
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{customerName}</Text>
           </View>
           <View style={styles.jobCardMetaRow}>
-            <Ionicons name="calendar-outline" size={12} color="#2F80FF" />
-            <Text style={[styles.jobCardMetaText, { color: '#2F80FF', fontWeight: '600' }]} numberOfLines={1}>{timeLabel}</Text>
+            <Ionicons name="calendar-outline" size={12} color="#008DDC" />
+            <Text style={[styles.jobCardMetaText, { color: '#008DDC', fontWeight: '600' }]} numberOfLines={1}>{timeLabel}</Text>
           </View>
         </View>
         <View style={styles.jobCardAside}>
@@ -326,30 +326,30 @@ const styles = StyleSheet.create({
   homeContainer: { backgroundColor: '#FFFFFF' },
   jobsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
   jobsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  jobsTitle: { color: '#17191D', fontSize: 27, lineHeight: 32, fontWeight: '700' },
+  jobsTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
   jobsHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   calendarIconBtn: { width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 11 },
   searchBox: { flex: 1, height: 34, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10 },
-  searchInput: { flex: 1, color: '#17191D', fontSize: 12, lineHeight: 15, fontWeight: '500', paddingVertical: 0 },
+  searchInput: { flex: 1, color: '#001941', fontSize: 12, lineHeight: 15, fontWeight: '500', paddingVertical: 0 },
   filterButton: { height: 34, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 11 },
-  filterText: { color: '#17191D', fontSize: 12, lineHeight: 15, fontWeight: '700' },
-  jobsTabs: { height: 32, borderRadius: 8, backgroundColor: '#F3F4F5', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', padding: 2, marginBottom: 12, position: 'relative', overflow: 'hidden' },
+  filterText: { color: '#001941', fontSize: 12, lineHeight: 15, fontWeight: '700' },
+  jobsTabs: { height: 32, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', padding: 2, marginBottom: 12, position: 'relative', overflow: 'hidden' },
   jobsTab: { flex: 1, height: 26, borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, zIndex: 1 },
-  jobsTabText: { color: '#17191D', fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  jobsTabTextActive: { color: '#17191D' },
+  jobsTabText: { color: '#001941', fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  jobsTabTextActive: { color: '#001941' },
   jobsTabIndicator: { borderRadius: 7, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0' },
   jobsSwipePager: { minHeight: 640 },
   jobsSwipePage: { minHeight: 640 },
   jobsSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   jobsSectionHeaderAlt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 8 },
-  jobsSectionTitle: { color: '#17191D', fontSize: 15, lineHeight: 19, fontWeight: '700' },
+  jobsSectionTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700' },
   jobsSortText: { color: '#5E646D', fontSize: 10, fontWeight: '600' },
   activeJobsList: { gap: 6 },
   emptyJobsCard: { minHeight: 150, borderRadius: 12, borderWidth: 1.5, borderColor: '#D8DBE0', borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 24 },
-  emptyJobsTitle: { color: '#17191D', fontSize: 15, fontWeight: '800', marginTop: 6 },
+  emptyJobsTitle: { color: '#001941', fontSize: 15, fontWeight: '800', marginTop: 6 },
   emptyJobsText: { color: '#5E646D', fontSize: 12, fontWeight: '500' },
-  emptyJobsLink: { color: '#2563EB', fontSize: 13, fontWeight: '700', marginTop: 6 },
+  emptyJobsLink: { color: '#008DDC', fontSize: 13, fontWeight: '700', marginTop: 6 },
   jobCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14 },
   jobCardMainRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   jobCardAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
@@ -357,11 +357,11 @@ const styles = StyleSheet.create({
   jobCardBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   jobCardBadgePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 5, borderWidth: 1, paddingHorizontal: 5, paddingVertical: 1 },
   jobCardBadgeText: { fontSize: 9, fontWeight: '700' },
-  jobCardTitle: { color: '#17191D', fontSize: 15, fontWeight: '700' },
+  jobCardTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
   jobCardMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
   jobCardMetaText: { color: '#5E646D', fontSize: 12 },
   jobCardAside: { alignItems: 'flex-end', flexShrink: 0 },
-  jobCardPrice: { color: '#17191D', fontSize: 15, fontWeight: '800' },
+  jobCardPrice: { color: '#001941', fontSize: 15, fontWeight: '800' },
   jobCardNum: { color: '#5E646D', fontSize: 11, fontWeight: '600', marginTop: 4 },
   scheduleNoticeBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 10, padding: 11, marginTop: 12 },
   scheduleNoticeText: { color: '#1D4ED8', fontSize: 12, fontWeight: '600', flex: 1 },
