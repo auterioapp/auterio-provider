@@ -21,6 +21,8 @@ const MOBILE_SERVICES = [
   { id: 'flat_tire',   title: 'Flat Tire Change', icon: 'disc-outline' },
   { id: 'lockout',     title: 'Lockout Service',  icon: 'lock-closed-outline' },
   { id: 'fuel',        title: 'Fuel Delivery',    icon: 'flame-outline' },
+  { id: 'trailer_repair', title: 'Trailer Repair', icon: 'cube-outline' },
+  { id: 'reefer',      title: 'Reefer Service',   icon: 'snow-outline' },
 ];
 
 const SHOP_CATEGORIES = [

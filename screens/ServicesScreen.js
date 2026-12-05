@@ -17,6 +17,8 @@ const MOBILE_SERVICES = [
   { id: 'flat_tire',   title: 'Flat Tire Change',  subtitle: 'Spare on, or a plug or patch on the spot',     icon: 'disc-outline' },
   { id: 'lockout',     title: 'Lockout Service',   subtitle: 'Vehicle lockout and key assistance',           icon: 'lock-closed-outline' },
   { id: 'fuel',        title: 'Fuel Delivery',     subtitle: 'Fuel delivery to your location',               icon: 'flame-outline' },
+  { id: 'trailer_repair', title: 'Trailer Repair', subtitle: 'Lights, doors, landing gear, suspension',      icon: 'cube-outline' },
+  { id: 'reefer',      title: 'Reefer Service',    subtitle: 'Trailer refrigeration units',                  icon: 'snow-outline' },
 ];
 
 // ── Shop services by category ────────────────────────────────────────────────
