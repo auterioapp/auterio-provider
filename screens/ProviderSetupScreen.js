@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, KeyboardAvoidingView, Platform,
+  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform,
   ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,8 @@ import { deviceTimeZone } from '../utils/timeZone';
 // ── Services data (labels must match ServicesScreen exactly) ──────────────────
 
 import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses';
+import AddressAutocomplete from '../components/AddressAutocomplete';
+import RadiusSlider from '../components/RadiusSlider';
 
 const MOBILE_SERVICES = [
   { id: 'towing',      title: 'Towing',           icon: 'car-outline' },
@@ -194,7 +196,7 @@ function Step3_Hours({ days, onToggle }) {
 
 // ── Step 4: Service Zone ──────────────────────────────────────────────────────
 
-function Step4_Zone({ providerType, radius, onRadiusChange, address, onAddressChange }) {
+function Step4_Zone({ providerType, radius, onRadiusChange, address, onAddressChange, onAddressPick, onAddressFocus }) {
   const showRadius  = providerType === 'mobile' || providerType === 'both';
   const showAddress = providerType === 'shop'   || providerType === 'both';
   return (
@@ -210,16 +212,11 @@ function Step4_Zone({ providerType, radius, onRadiusChange, address, onAddressCh
 
       {showRadius && (
         <View style={s.zoneCard}>
-          <Text style={s.zoneCardLabel}>Service radius</Text>
-          <View style={s.radiusRow}>
-            <TouchableOpacity style={s.radiusBtn} onPress={() => onRadiusChange(Math.max(5, radius - 5))}>
-              <Ionicons name="remove" size={20} color="#111827" />
-            </TouchableOpacity>
+          <View style={s.radiusHead}>
+            <Text style={[s.zoneCardLabel, s.radiusLabel]}>Service radius</Text>
             <Text style={s.radiusValue}>{radius} mi</Text>
-            <TouchableOpacity style={s.radiusBtn} onPress={() => onRadiusChange(Math.min(100, radius + 5))}>
-              <Ionicons name="add" size={20} color="#111827" />
-            </TouchableOpacity>
           </View>
+          <RadiusSlider value={radius} onChange={onRadiusChange} min={5} max={100} />
           <Text style={s.radiusHint}>Orders beyond this radius won't be shown to you</Text>
         </View>
       )}
@@ -227,16 +224,16 @@ function Step4_Zone({ providerType, radius, onRadiusChange, address, onAddressCh
       {showAddress && (
         <View style={[s.zoneCard, showRadius && { marginTop: 14 }]}>
           <Text style={s.zoneCardLabel}>
-            Shop address{providerType === 'shop' ? ' (required)' : ' (optional)'}
+            Shop address (required)
           </Text>
-          <TextInput
-            style={s.addressInput}
+          {/* Suggestions while typing; a pick brings the exact spot too. */}
+          <AddressAutocomplete
             value={address}
             onChangeText={onAddressChange}
+            onPick={onAddressPick}
+            onFocus={onAddressFocus}
+            onSuggestions={onAddressFocus}
             placeholder="123 Main St, City, State"
-            placeholderTextColor="#9CA3AF"
-            autoCapitalize="words"
-            returnKeyType="done"
           />
         </View>
       )}
@@ -296,6 +293,18 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
   const [days, setDays]                   = useState(WIZARD_DAYS.map(d => ({ ...d })));
   const [radius, setRadius]               = useState(18);
   const [address, setAddress]             = useState('');
+  // The picked suggestion's coordinates ({ lat, lng }), cleared when the text is edited.
+  const [addressSpot, setAddressSpot]     = useState(null);
+  // While the keyboard is up the Continue bar steps aside (it would cover the
+  // address suggestions); the field and its list are scrolled into view.
+  const [keyboardOpen, setKeyboardOpen]   = useState(false);
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const scrollToEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
 
   const toggleDay = (i) =>
     setDays(prev => prev.map((d, idx) => idx === i ? { ...d, enabled: !d.enabled } : d));
@@ -313,7 +322,9 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
     if (step === 1) return true;
     if (step === 2) return (mobileEnabled.size + shopEnabled.size) > 0 && vehicleClasses.size > 0;
     if (step === 3) return days.some(d => d.enabled);
-    if (step === 4) return providerType !== 'shop' || address.trim().length > 0;
+    // A shop (alone or with mobile work) needs its address: customers book visits there,
+    // and the server won't take the profile for review without it.
+    if (step === 4) return providerType === 'mobile' || address.trim().length > 0;
     if (step === 5) return true;
     return false;
   };
@@ -380,6 +391,8 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
             body: JSON.stringify({
               serviceRadius: radius,
               ...(address.trim() ? { address: address.trim() } : {}),
+              // A picked suggestion's spot; without one the server looks the address up.
+              ...(address.trim() && addressSpot ? { location: addressSpot } : {}),
             }),
           });
           if (!res.ok) throw new Error('Could not save service area');
@@ -435,6 +448,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 20}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={s.scroll}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -458,7 +472,9 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
               radius={radius}
               onRadiusChange={setRadius}
               address={address}
-              onAddressChange={setAddress}
+              onAddressChange={(text) => { setAddress(text); setAddressSpot(null); }}
+              onAddressPick={(place) => setAddressSpot({ lat: place.latitude, lng: place.longitude })}
+              onAddressFocus={scrollToEnd}
             />
           )}
           {step === 5 && (
@@ -474,7 +490,8 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
           )}
         </ScrollView>
 
-        {/* Footer */}
+        {/* Footer (out of the way while typing) */}
+        {!keyboardOpen && (
         <View style={s.footer}>
           {step === 2 && (
             <Text style={s.hint}>
@@ -504,6 +521,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
               : <Text style={s.nextBtnText}>{step === TOTAL_STEPS ? 'Submit for Review' : 'Continue'}</Text>}
           </TouchableOpacity>
         </View>
+        )}
       </KeyboardAvoidingView>
     </View>
   );
@@ -606,7 +624,9 @@ const s = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4,
     shadowOffset: { width: 0, height: 1 }, elevation: 2,
   },
-  radiusValue: { fontSize: 30, fontWeight: '800', color: '#0053AD', minWidth: 80, textAlign: 'center' },
+  radiusHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  radiusLabel: { marginBottom: 0 },
+  radiusValue: { fontSize: 24, fontWeight: '800', color: '#0053AD' },
   radiusHint: { fontSize: 12, color: '#9CA3AF', textAlign: 'center' },
   addressInput: {
     backgroundColor: '#fff', borderRadius: 10, padding: 14,

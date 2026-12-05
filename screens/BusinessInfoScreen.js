@@ -55,7 +55,7 @@ export default function BusinessInfoScreen({ onContinue, onBack, loading }) {
             <Text style={styles.fieldLabel}>Business Name</Text>
             <TextInput
               style={styles.input}
-              placeholder="Auterio Auto Services LLC"
+              placeholder="Main Street Auto Services LLC"
               placeholderTextColor="#9CA3AF"
               value={businessName}
               onChangeText={setBusinessName}
@@ -84,7 +84,7 @@ export default function BusinessInfoScreen({ onContinue, onBack, loading }) {
           activeOpacity={0.88}
           disabled={!canContinue || loading}
         >
-          <Text style={styles.btnText}>{loading ? 'Creating account...' : 'Continue'}</Text>
+          <Text style={styles.btnText}>{loading ? 'Please wait...' : 'Continue'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

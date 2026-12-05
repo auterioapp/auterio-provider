@@ -8,6 +8,8 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
   const [loginValue, setLoginValue] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  // Sign-up: email + password are the sign-in (the phone comes last, with a code).
+  const [signupEmail, setSignupEmail] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -22,16 +24,33 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
   const [forgotDevCode, setForgotDevCode] = useState(null);
 
   const handleSubmit = async () => {
+    if (!isLogin) {
+      const email = signupEmail.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Enter your email address'); return; }
+      if (password.length < 8) { alert('Password must be at least 8 characters'); return; }
+      if (password !== confirmPassword) { alert('Passwords do not match'); return; }
+      setLoading(true);
+      try {
+        // A taken email is said now, not at the end.
+        const res = await fetch(`${API_URL}/auth/register-provider/check`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email }),
+        });
+        const data = await res.json().catch(() => ({}));
+        // No message from the server (it's down, or an older server without this step).
+        if (!res.ok) throw new Error(data.error || "Couldn't reach PITWELL. Check your connection and try again.");
+        await onRegisterCredentials({ email, password });
+      } catch (error) {
+        alert(error.message || 'Something went wrong');
+      }
+      setLoading(false);
+      return;
+    }
     if (!loginValue || !password) { alert('Please fill in all fields'); return; }
-    if (!isLogin && password.length < 8) { alert('Password must be at least 8 characters'); return; }
-    if (!isLogin && password !== confirmPassword) { alert('Passwords do not match'); return; }
 
     setLoading(true);
     try {
-      if (!isLogin && onRegisterCredentials) {
-        await onRegisterCredentials({ loginValue: loginValue.trim(), password });
-        return;
-      }
       const endpoint = isLogin ? '/auth/login' : '/auth/register-provider';
       const isEmail = loginValue.includes('@');
       const body = isLogin
@@ -206,21 +225,36 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
           </Text>
           <Text style={styles.subtitle}>
             {isLogin
-              ? 'Sign in to your Auterio Provider account.'
-              : 'Sign up to start your journey\nwith Auterio Provider.'}
+              ? 'Sign in to your PITWELL Provider account.'
+              : 'Sign up to start your journey with PITWELL Provider.'}
           </Text>
         </View>
 
 
-        <TextInput
-          style={styles.input}
-          placeholder="Email or phone"
-          placeholderTextColor="#9CA3AF"
-          value={loginValue}
-          onChangeText={setLoginValue}
-          keyboardType="default"
-          autoCapitalize="none"
-        />
+        {isLogin ? (
+          <TextInput
+            style={styles.input}
+            placeholder="Email or phone"
+            placeholderTextColor="#9CA3AF"
+            value={loginValue}
+            onChangeText={setLoginValue}
+            keyboardType="default"
+            autoCapitalize="none"
+          />
+        ) : (
+          <TextInput
+            style={styles.input}
+            placeholder="Email"
+            placeholderTextColor="#9CA3AF"
+            value={signupEmail}
+            onChangeText={setSignupEmail}
+            keyboardType="email-address"
+            textContentType="emailAddress"
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        )}
 
         <View style={styles.passwordWrap}>
           <TextInput

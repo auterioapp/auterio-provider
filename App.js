@@ -14,6 +14,7 @@ import AuthScreen from './screens/AuthScreen';
 import BusinessInfoScreen from './screens/BusinessInfoScreen';
 import ProviderSetupScreen from './screens/ProviderSetupScreen';
 import SetupSuccessScreen from './screens/SetupSuccessScreen';
+import PhoneCodeScreen from './screens/PhoneCodeScreen';
 import HomeScreen from './screens/HomeScreen';
 import EarningsScreen from './screens/EarningsScreen';
 import ProfileScreen from './screens/ProfileScreen';
@@ -203,6 +204,9 @@ function AppInner() {
   const pendingBusinessType = useRef('mobile');
   const pendingCredentials = useRef(null);
   const [businessInfoLoading, setBusinessInfoLoading] = useState(false);
+  // Sign-up: the business answers wait here while the phone code is entered.
+  const pendingBusiness = useRef(null);
+  const [signupDevCode, setSignupDevCode] = useState(null);
   const [online, setOnline] = useState(true);
   const [providerLiveCoord, setProviderLiveCoord] = useState(null);
   const [activeScreen, setActiveScreen] = useState('home');
@@ -490,37 +494,68 @@ function AppInner() {
     setAuthState('business-info');
   };
 
+  // Sign-up's last step: the phone is checked (not on another account) and
+  // texted a code (POST /auth/otp/request).
+  // phoneNumber: 10 digits from the screen; the server and SMS take +1XXXXXXXXXX
+  // (as the customer app sends it, so accounts match).
+  const sendSignupCode = async (phoneNumber) => {
+    const phone = `+1${String(phoneNumber).replace(/\D/g, '').slice(-10)}`;
+    const check = await fetch(`${API_URL}/auth/register-provider/check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone }),
+    });
+    const checked = await check.json().catch(() => ({}));
+    if (!check.ok) throw new Error(checked.error || "Couldn't reach PITWELL. Check your connection and try again.");
+    if (pendingCredentials.current) pendingCredentials.current.phone = phone;
+    const response = await fetch(`${API_URL}/auth/otp/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Couldn't reach PITWELL. Check your connection and try again.");
+    setSignupDevCode(data.devCode || null);
+  };
+
+  // Business answers in: on to the phone and its code.
   const completeProviderRegistration = async ({ kind, businessName, name }) => {
-    const credentials = pendingCredentials.current;
-    if (!credentials) {
+    if (!pendingCredentials.current) {
       setAuthState('register');
       return;
     }
-    setBusinessInfoLoading(true);
-    try {
-      const isEmail = credentials.loginValue.includes('@');
-      const displayBusinessName = kind === 'individual' ? name : businessName;
-      const response = await fetch(`${API_URL}/auth/register-provider`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: isEmail ? credentials.loginValue : undefined,
-          phone: isEmail ? undefined : credentials.loginValue,
-          password: credentials.password,
-          contactName: name,
-          companyName: displayBusinessName,
-          businessKind: kind,
-        }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Could not create account');
-      pendingCredentials.current = null;
-      await handleLogin(data.token, data.refreshToken, data.user, true);
-    } catch (error) {
-      Alert.alert('Registration failed', error.message || 'Please try again.');
-    } finally {
-      setBusinessInfoLoading(false);
+    pendingBusiness.current = { kind, businessName, name };
+    setAuthState('verify-phone');
+  };
+
+  // The code in: the account is created (the server checks the code first).
+  const createProviderAccount = async (code) => {
+    const credentials = pendingCredentials.current;
+    const business = pendingBusiness.current;
+    if (!credentials?.phone || !business) {
+      setAuthState('register');
+      return;
     }
+    const displayBusinessName = business.kind === 'individual' ? business.name : business.businessName;
+    const response = await fetch(`${API_URL}/auth/register-provider`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phone: credentials.phone,
+        email: credentials.email,
+        password: credentials.password,
+        code,
+        contactName: business.name,
+        companyName: displayBusinessName,
+        businessKind: business.kind,
+      }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Could not create account');
+    pendingCredentials.current = null;
+    pendingBusiness.current = null;
+    setSignupDevCode(null);
+    await handleLogin(data.token, data.refreshToken, data.user, true);
   };
 
   const completeExistingBusinessInfo = async ({ kind, businessName, name }) => {
@@ -1461,6 +1496,20 @@ function AppInner() {
           loading={businessInfoLoading}
           onBack={() => authState === 'business-info-existing' ? handleLogout() : setAuthState('register')}
           onContinue={authState === 'business-info-existing' ? completeExistingBusinessInfo : completeProviderRegistration}
+        />
+      </SafeAreaProvider>
+    );
+  }
+
+  if (authState === 'verify-phone') {
+    return (
+      <SafeAreaProvider>
+        <PhoneCodeScreen
+          initialPhone={pendingCredentials.current?.phone || ''}
+          devCode={signupDevCode}
+          onSendCode={sendSignupCode}
+          onSubmit={createProviderAccount}
+          onBack={() => setAuthState('business-info')}
         />
       </SafeAreaProvider>
     );
