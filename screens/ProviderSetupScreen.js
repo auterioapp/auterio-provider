@@ -13,8 +13,12 @@ import { deviceTimeZone } from '../utils/timeZone';
 
 // ── Services data (labels must match ServicesScreen exactly) ──────────────────
 
+import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses';
+
 const MOBILE_SERVICES = [
   { id: 'towing',      title: 'Towing',           icon: 'car-outline' },
+  { id: 'jump_start',  title: 'Jump Start',       icon: 'battery-charging-outline' },
+  { id: 'flat_tire',   title: 'Flat Tire Change', icon: 'disc-outline' },
   { id: 'lockout',     title: 'Lockout Service',  icon: 'lock-closed-outline' },
   { id: 'fuel',        title: 'Fuel Delivery',    icon: 'flame-outline' },
 ];
@@ -116,7 +120,7 @@ function ServiceToggleRow({ id, icon, label, on, onPress }) {
   );
 }
 
-function Step2_Services({ providerType, mobileEnabled, shopEnabled, onMobileToggle, onShopToggle }) {
+function Step2_Services({ providerType, mobileEnabled, shopEnabled, onMobileToggle, onShopToggle, vehicleClasses, onVehicleToggle }) {
   const showMobile = providerType === 'mobile' || providerType === 'both';
   const showShop   = providerType === 'shop'   || providerType === 'both';
   return (
@@ -124,9 +128,14 @@ function Step2_Services({ providerType, mobileEnabled, shopEnabled, onMobileTogg
       <Text style={s.stepTitle}>What services do you offer?</Text>
       <Text style={s.stepDesc}>Select at least one to continue.</Text>
 
+      <Text style={s.sectionLabel}>Vehicles you service</Text>
+      {VEHICLE_CLASSES.map(item => (
+        <ServiceToggleRow key={item.id} id={item.id} icon={item.icon} label={item.title} on={vehicleClasses.has(item.id)} onPress={() => onVehicleToggle(item.id)} />
+      ))}
+
       {showMobile && (
         <>
-          <Text style={s.sectionLabel}>Roadside & Mobile</Text>
+          <Text style={[s.sectionLabel, { marginTop: 20 }]}>Roadside & Mobile</Text>
           {MOBILE_SERVICES.map(svc => (
             <ServiceToggleRow key={svc.id} id={svc.id} icon={svc.icon} label={svc.title} on={mobileEnabled.has(svc.id)} onPress={() => onMobileToggle(svc.id)} />
           ))}
@@ -248,7 +257,7 @@ function ReviewRow({ icon, title, value, onEdit }) {
   );
 }
 
-function Step5_Review({ providerType, services, days, radius, address, onEdit }) {
+function Step5_Review({ providerType, services, vehicles, days, radius, address, onEdit }) {
   const typeLabel = providerType === 'mobile' ? 'Mobile Provider' : providerType === 'shop' ? 'Shop / Service Center' : 'Mobile + Shop';
   const activeDays = days.filter(day => day.enabled).map(day => day.label.slice(0, 3)).join(', ');
   const area = providerType === 'mobile' ? `${radius} mile service radius` : providerType === 'shop' ? address : `${radius} mile radius · ${address || 'No shop address'}`;
@@ -258,6 +267,7 @@ function Step5_Review({ providerType, services, days, radius, address, onEdit })
       <Text style={s.stepDesc}>Confirm these details before submitting your provider profile for review.</Text>
       <View style={s.reviewCard}>
         <ReviewRow icon="business-outline" title="Business type" value={typeLabel} onEdit={() => onEdit(1)} />
+        <ReviewRow icon="car-sport-outline" title="Vehicles" value={vehicles.join(', ')} onEdit={() => onEdit(2)} />
         <ReviewRow icon="construct-outline" title="Services" value={services.join(', ')} onEdit={() => onEdit(2)} />
         <ReviewRow icon="time-outline" title="Availability" value={activeDays} onEdit={() => onEdit(3)} />
         <ReviewRow icon="location-outline" title="Service area" value={area} onEdit={() => onEdit(4)} />
@@ -280,6 +290,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
   const [providerType, setProviderType]   = useState('mobile');
   const [mobileEnabled, setMobileEnabled] = useState(new Set());
   const [shopEnabled, setShopEnabled]     = useState(new Set());
+  const [vehicleClasses, setVehicleClasses] = useState(new Set(['light']));
   const [days, setDays]                   = useState(WIZARD_DAYS.map(d => ({ ...d })));
   const [radius, setRadius]               = useState(18);
   const [address, setAddress]             = useState('');
@@ -290,12 +301,15 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
   const toggleMobile = (id) =>
     setMobileEnabled(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
+  const toggleVehicle = (id) =>
+    setVehicleClasses(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
   const toggleShop = (id) =>
     setShopEnabled(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   const canProceed = () => {
     if (step === 1) return true;
-    if (step === 2) return (mobileEnabled.size + shopEnabled.size) > 0;
+    if (step === 2) return (mobileEnabled.size + shopEnabled.size) > 0 && vehicleClasses.size > 0;
     if (step === 3) return days.some(d => d.enabled);
     if (step === 4) return providerType !== 'shop' || address.trim().length > 0;
     if (step === 5) return true;
@@ -341,7 +355,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
         const res = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ services: buildServices() }),
+          body: JSON.stringify({ services: buildServices(), vehicleClasses: ALL_VEHICLE_CLASS_IDS.filter(id => vehicleClasses.has(id)) }),
         });
         if (!res.ok) throw new Error('Could not save services');
         setStep(3);
@@ -431,6 +445,8 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
               shopEnabled={shopEnabled}
               onMobileToggle={toggleMobile}
               onShopToggle={toggleShop}
+              vehicleClasses={vehicleClasses}
+              onVehicleToggle={toggleVehicle}
             />
           )}
           {step === 3 && <Step3_Hours days={days} onToggle={toggleDay} />}
@@ -447,6 +463,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
             <Step5_Review
               providerType={providerType}
               services={buildServices()}
+              vehicles={VEHICLE_CLASSES.filter(item => vehicleClasses.has(item.id)).map(item => item.title)}
               days={days}
               radius={radius}
               address={address}
@@ -459,7 +476,9 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
         <View style={s.footer}>
           {step === 2 && (
             <Text style={s.hint}>
-              {totalSelected === 0
+              {vehicleClasses.size === 0
+                ? 'Select at least one type of vehicle'
+                : totalSelected === 0
                 ? 'Select at least one service'
                 : `${totalSelected} service${totalSelected !== 1 ? 's' : ''} selected`}
             </Text>

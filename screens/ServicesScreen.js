@@ -7,11 +7,14 @@ import PricingScreen from './PricingScreen';
 import { loadPricing } from '../utils/pricingStore';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
+import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses';
 
 // ── Roadside assistance — doesn't fit into a repair category ─────────────────
 
 const MOBILE_SERVICES = [
   { id: 'towing',      title: 'Towing',            subtitle: 'Vehicle towing and transport',                 icon: 'car-outline' },
+  { id: 'jump_start',  title: 'Jump Start',        subtitle: 'Dead battery boost on the spot',               icon: 'battery-charging-outline' },
+  { id: 'flat_tire',   title: 'Flat Tire Change',  subtitle: 'Spare on, or a plug or patch on the spot',     icon: 'disc-outline' },
   { id: 'lockout',     title: 'Lockout Service',   subtitle: 'Vehicle lockout and key assistance',           icon: 'lock-closed-outline' },
   { id: 'fuel',        title: 'Fuel Delivery',     subtitle: 'Fuel delivery to your location',               icon: 'flame-outline' },
 ];
@@ -154,6 +157,8 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
   const [mobileEnabled, setMobileEnabled] = useState(new Set());
   const [mobileCatEnabled, setMobileCatEnabled] = useState(new Set());
   const [shopEnabled, setShopEnabled] = useState(new Set());
+  // Vehicles worked on; none saved on the server means every class.
+  const [vehicleClasses, setVehicleClasses] = useState(new Set(ALL_VEHICLE_CLASS_IDS));
   const [pricingOpen, setPricingOpen] = useState(false);
   const [warrantyId, setWarrantyId] = useState('none');
   const [customDays, setCustomDays] = useState('');
@@ -174,6 +179,8 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       // No response (offline/demo) — keep whatever's already on screen rather
       // than blanking every toggle out while we wait or after a failed fetch.
       if (!data) return;
+      const savedClasses = (data.vehicleClasses || []).filter(id => ALL_VEHICLE_CLASS_IDS.includes(id));
+      setVehicleClasses(new Set(savedClasses.length ? savedClasses : ALL_VEHICLE_CLASS_IDS));
       const saved = new Set(data.services || []);
 
       const newMobileIds = new Set(
@@ -230,6 +237,25 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       .then(res => { if (!res.ok) throw new Error(`Request failed: ${res.status}`); })
       // Customers find providers by these services, so a failed save must be visible.
       .catch(() => Alert.alert('Services not saved', 'Your changes are on this phone only. Check your connection and change a service again to retry.'));
+  };
+
+  // At least one class stays on: with none, no request would reach the provider.
+  const toggleVehicleClass = (id) => {
+    if (vehicleClasses.has(id) && vehicleClasses.size === 1) {
+      Alert.alert('Keep at least one', 'Pick at least one type of vehicle you work on.');
+      return;
+    }
+    const next = new Set(vehicleClasses);
+    next.has(id) ? next.delete(id) : next.add(id);
+    setVehicleClasses(next);
+    if (isDemoAccount) return;
+    authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ vehicleClasses: ALL_VEHICLE_CLASS_IDS.filter(item => next.has(item)) }),
+    })
+      .then(res => { if (!res.ok) throw new Error(`Request failed: ${res.status}`); })
+      .catch(() => Alert.alert('Not saved', 'Your change is on this phone only. Check your connection and try again.'));
   };
 
   const toggleMobile = (id) => {
@@ -331,10 +357,34 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
+          {/* ── Vehicles ── */}
+          <Text style={[styles.sectionLabel, { marginTop: 0 }]}>Vehicles you service</Text>
+          <Text style={styles.pageNote}>You only get requests for these vehicles.</Text>
+          <View style={styles.card}>
+            {VEHICLE_CLASSES.map((item, index) => (
+              <View key={item.id} style={[styles.row, index > 0 && styles.rowBorder]}>
+                <View style={styles.iconBox}>
+                  <Ionicons name={item.icon} size={22} color="#001941" />
+                </View>
+                <View style={styles.info}>
+                  <Text style={styles.svcTitle}>{item.title}</Text>
+                  <Text style={styles.svcSub}>{item.subtitle}</Text>
+                </View>
+                <Switch
+                  value={vehicleClasses.has(item.id)}
+                  onValueChange={() => toggleVehicleClass(item.id)}
+                  trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
+                  thumbColor="#FFFFFF"
+                  style={styles.switch}
+                />
+              </View>
+            ))}
+          </View>
+
           {/* ── Mobile Mechanic ── */}
           {showMobile && (
             <>
-              {showShop && <Text style={styles.sectionLabel}>Roadside & Mobile</Text>}
+              <Text style={styles.sectionLabel}>{showShop ? 'Roadside & Mobile' : 'Services'}</Text>
               <Text style={styles.pageNote}>Turn on only what you can actually do — this is how new requests get matched to you.</Text>
               <View style={styles.card}>
                 {MOBILE_SERVICES.map((svc, index) => (
