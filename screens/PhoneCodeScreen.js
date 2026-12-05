@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import SignupHeader, { CREATE_ACCOUNT_STEPS } from '../components/SignupHeader';
 
 const CODE_LENGTH = 6;
 const RESEND_AFTER = 30;
@@ -76,9 +77,7 @@ export default function PhoneCodeScreen({ initialPhone = '', onSendCode, onSubmi
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 12 }]} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={back} style={styles.backBtn} activeOpacity={0.7} accessibilityLabel="Back">
-          <Ionicons name="arrow-back" size={22} color="#001941" />
-        </TouchableOpacity>
+        <SignupHeader title="Create account" step={3} total={CREATE_ACCOUNT_STEPS} onBack={back} />
 
         {stage === 'phone' ? (
           <>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+// PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
+import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import EarningsPayoutScreen from './EarningsPayoutScreen';
 import RevenueBreakdownScreen, { DATA_BY_PERIOD } from './RevenueBreakdownScreen';
@@ -147,7 +148,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
               <Text style={styles.earningsChartLabel}>{period}</Text>
               <Text style={styles.earningsChartValue}>{chartData.total}</Text>
               <View style={styles.earningsTrendRow}>
-                <Ionicons name={chartData.trendUp ? 'caret-up' : 'caret-down'} size={10} color="#16A34A" />
+                <AppIcon name={chartData.trendUp ? 'caret-up' : 'caret-down'} size={10} color="#16A34A" />
                 <Text style={styles.earningsTrendText}>{chartData.trend}</Text>
               </View>
             </View>
@@ -157,7 +158,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
               onPress={() => setShowPeriodDrop(v => !v)}
             >
               <Text style={styles.earningsPeriodText}>{period}</Text>
-              <Ionicons name={showPeriodDrop ? 'chevron-up' : 'chevron-down'} size={13} color="#001941" />
+              <AppIcon name={showPeriodDrop ? 'chevron-up' : 'chevron-down'} size={13} color="#001941" />
             </TouchableOpacity>
           </View>
           <View style={styles.earningsChartArea}>
@@ -214,7 +215,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
         {chartData.kpis.map((item, index) => (
           <View key={item.label} style={[styles.earningsKpiItem, index > 0 && styles.earningsKpiDivider]}>
             <View style={[styles.earningsKpiIcon, { backgroundColor: item.bg }]}>
-              <Ionicons name={item.icon} size={15} color={item.color} />
+              <AppIcon name={item.icon} size={15} color={item.color} />
             </View>
             <View style={styles.earningsKpiText}>
               <Text style={styles.earningsKpiValue}>{item.value}</Text>
@@ -228,7 +229,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
         <View style={styles.balanceTextBlock}>
           <View style={styles.balanceTitleRow}>
             <Text style={styles.balanceLabel}>Total Earned</Text>
-            <Ionicons name="information-circle-outline" size={14} color="#5E646D" />
+            <AppIcon name="information-circle-outline" size={14} color="#5E646D" />
           </View>
           <Text style={styles.balanceAmount}>{isDemo ? '$2,180.00' : formatCurrency(lifetimeEarned)}</Text>
           <Text style={styles.balanceMeta}>{isDemo ? 'Will be paid out on Jun 25' : (lifetimeEarned > 0 ? 'From all completed jobs' : 'No completed jobs yet')}</Text>
@@ -244,14 +245,14 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
 <EarningsListSection title="Recent Transactions">
         {transactions.length > 0
           ? transactions.map(item => <EarningsTransaction key={item.title + item.meta} {...item} />)
-          : <View style={styles.emptyTransactions}><Ionicons name="receipt-outline" size={22} color="#C4C9D1" /><Text style={styles.emptyTransactionsText}>No completed jobs yet</Text></View>
+          : <View style={styles.emptyTransactions}><AppIcon name="receipt-outline" size={22} color={ICON.muted} /><Text style={styles.emptyTransactionsText}>No completed jobs yet</Text></View>
         }
       </EarningsListSection>
 
       <EarningsListSection title="Payout History">
         {isDemo
           ? payouts.map(item => <PayoutRow key={item.date} {...item} />)
-          : <View style={styles.emptyTransactions}><Ionicons name="wallet-outline" size={22} color="#C4C9D1" /><Text style={styles.emptyTransactionsText}>No payouts yet</Text></View>
+          : <View style={styles.emptyTransactions}><AppIcon name="wallet-outline" size={22} color={ICON.muted} /><Text style={styles.emptyTransactionsText}>No payouts yet</Text></View>
         }
       </EarningsListSection>
 
@@ -266,7 +267,7 @@ function EarningsMetric({ title, value, meta, icon, color, bg }) {
   return (
     <View style={styles.earningsMetricCard}>
       <View style={[styles.earningsMetricIcon, { backgroundColor: bg }]}>
-        <Ionicons name={icon} size={16} color={color} />
+        <AppIcon name={icon} size={16} color={color} />
       </View>
       <View style={styles.earningsMetricText}>
         <Text style={styles.earningsMetricTitle}>{title}</Text>
@@ -295,14 +296,14 @@ function EarningsTransaction({ icon, title, meta, amount }) {
   return (
     <TouchableOpacity style={styles.earningsTransactionRow} activeOpacity={0.84}>
       <View style={styles.earningsTransactionIcon}>
-        <Ionicons name={icon} size={17} color="#001941" />
+        <AppIcon name={icon} size={17} color={ICON.primary} />
       </View>
       <View style={styles.earningsTransactionInfo}>
         <Text style={styles.earningsTransactionTitle} numberOfLines={1}>{title}</Text>
         <Text style={styles.earningsTransactionMeta}>{meta}</Text>
       </View>
       <Text style={styles.earningsTransactionAmount}>{amount}</Text>
-      <Ionicons name="chevron-forward" size={16} color="#5E646D" />
+      <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />
     </TouchableOpacity>
   );
 }
@@ -311,14 +312,14 @@ function PayoutRow({ date, meta, amount }) {
   return (
     <TouchableOpacity style={styles.earningsTransactionRow} activeOpacity={0.84}>
       <View style={styles.earningsTransactionIcon}>
-        <Ionicons name="business-outline" size={17} color="#001941" />
+        <AppIcon name="wallet-outline" size={17} color={ICON.primary} />
       </View>
       <View style={styles.earningsTransactionInfo}>
         <Text style={styles.earningsTransactionTitle}>{date}</Text>
         <Text style={styles.earningsTransactionMeta}>{meta}</Text>
       </View>
       <Text style={styles.earningsTransactionAmount}>{amount}</Text>
-      <Ionicons name="chevron-forward" size={16} color="#5E646D" />
+      <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />
     </TouchableOpacity>
   );
 }

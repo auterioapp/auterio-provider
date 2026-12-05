@@ -16,6 +16,7 @@ import { deviceTimeZone } from '../utils/timeZone';
 import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses';
 import AddressAutocomplete from '../components/AddressAutocomplete';
 import RadiusSlider from '../components/RadiusSlider';
+import { PROFILE_STEPS, StepProgress } from '../components/SignupHeader';
 
 const MOBILE_SERVICES = [
   { id: 'towing',      title: 'Towing',           icon: 'car-outline' },
@@ -279,7 +280,7 @@ function Step5_Review({ providerType, services, vehicles, days, radius, address,
   );
 }
 
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = PROFILE_STEPS;
 
 export default function ProviderSetupScreen({ onComplete, onSkip }) {
   const { provider } = useProvider();
@@ -423,14 +424,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
           )}
         </View>
 
-        <View style={s.headerCenter}>
-          <Text style={s.headerStepText}>Step {step + 2} of 7</Text>
-          <View style={s.dots}>
-            {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-              <View key={i} style={[s.dot, i + 1 === step && s.dotActive, i + 1 < step && s.dotDone]} />
-            ))}
-          </View>
-        </View>
+        <StepProgress title="Set up your profile" step={step} total={TOTAL_STEPS} />
 
         <View style={s.headerSide}>
           {step === 1 && onSkip && (

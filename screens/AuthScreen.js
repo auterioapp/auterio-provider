@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { API_URL } from '../constants';
+import SignupHeader, { CREATE_ACCOUNT_STEPS } from '../components/SignupHeader';
 
 export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredentials, onSwitchToRegister, onBack }) {
   const isLogin = mode !== 'register';
@@ -212,14 +213,17 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {onBack && (
-          <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
-          </TouchableOpacity>
+        {isLogin ? (
+          onBack && (
+            <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={22} color="#001941" />
+            </TouchableOpacity>
+          )
+        ) : (
+          <SignupHeader title="Create account" step={1} total={CREATE_ACCOUNT_STEPS} onBack={onBack} />
         )}
 
         <View style={styles.titleWrap}>
-          {!isLogin && <Text style={styles.progressLabel}>STEP 1 OF 7 | ACCOUNT</Text>}
           <Text style={styles.title}>
             {isLogin ? 'Welcome back' : 'Create your account'}
           </Text>

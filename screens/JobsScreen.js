@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+// PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
+import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
 import { getJobStatusMeta, getJobProgressIndex, getWorkflowJobStatus } from '../utils/jobUtils';
@@ -62,7 +63,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
               : <ActiveJobCard key={job.id} job={job} workflow={jobWorkflows[job.id]} onOpen={onOpen} completed={tabKey === 'completed'} />
           )) : (
             <View style={styles.emptyJobsCard}>
-              <Ionicons name="refresh" size={22} color="#008DDC" />
+              <AppIcon name="refresh" size={22} color={ICON.primary} />
               <Text style={styles.emptyJobsTitle}>Can't find a job?</Text>
               <Text style={styles.emptyJobsText}>Pull to refresh or check your filters.</Text>
               <Text style={styles.emptyJobsLink}>Refresh jobs</Text>
@@ -72,7 +73,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
 
         {tabKey === 'scheduled' && !!pageJobs.length && (
           <View style={styles.scheduleNoticeBanner}>
-            <Ionicons name="information-circle-outline" size={16} color="#008DDC" />
+            <AppIcon name="information-circle-outline" size={16} color={ICON.secondary} />
             <Text style={styles.scheduleNoticeText}>Arrive on time to keep your schedule and ratings on track.</Text>
           </View>
         )}
@@ -94,11 +95,11 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
         <View style={styles.jobsHeaderActions}>
           {hasAppointments && (
             <TouchableOpacity style={styles.calendarIconBtn} activeOpacity={0.84} onPress={() => setCalendarOpen(true)}>
-              <Ionicons name="calendar-outline" size={18} color="#001941" />
+              <AppIcon name="calendar-outline" size={18} color="#001941" />
             </TouchableOpacity>
           )}
           <TouchableOpacity style={styles.filterButton} activeOpacity={0.86}>
-            <Ionicons name="filter-outline" size={17} color="#001941" />
+            <AppIcon name="filter-outline" size={17} color="#001941" />
             <Text style={styles.filterText}>Filter</Text>
           </TouchableOpacity>
         </View>
@@ -106,7 +107,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
 
       <View style={styles.searchRow}>
         <View style={styles.searchBox}>
-          <Ionicons name="search-outline" size={18} color="#5E646D" />
+          <AppIcon name="search-outline" size={18} color="#5E646D" />
           <TextInput
             style={styles.searchInput}
             value={searchQuery}
@@ -116,7 +117,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
           />
           {!!searchQuery && (
             <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close-circle" size={16} color="#5E646D" />
+              <AppIcon name="close-circle" size={16} color="#5E646D" />
             </TouchableOpacity>
           )}
         </View>
@@ -212,16 +213,16 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
       </View>
       <View style={styles.jobCardMainRow}>
         <View style={[styles.jobCardAvatar, { backgroundColor: avatarBg }]}>
-          <Ionicons name={job.icon || job.service?.icon || 'construct-outline'} size={22} color={avatarColor} />
+          <AppIcon name={job.icon || job.service?.icon || 'construct-outline'} size={22} color={avatarColor} />
         </View>
         <View style={styles.jobCardBody}>
           <Text style={styles.jobCardTitle} numberOfLines={1}>{serviceType}</Text>
           <View style={styles.jobCardMetaRow}>
-            <Ionicons name="car-outline" size={12} color="#5E646D" />
+            <AppIcon name="car-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{vehicle}</Text>
           </View>
           <View style={styles.jobCardMetaRow}>
-            <Ionicons name="person-outline" size={12} color="#5E646D" />
+            <AppIcon name="person-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{customerName}</Text>
           </View>
         </View>
@@ -244,7 +245,7 @@ export function MiniJobProgress({ status, accent }) {
         return (
           <View key={step.key} style={styles.miniProgressItem}>
             <View style={[styles.miniProgressDot, done && { backgroundColor: accent }]}>
-              <Ionicons name={step.icon} size={10} color={done ? '#FFFFFF' : '#5E646D'} />
+              <AppIcon name={step.icon} size={10} color={done ? '#FFFFFF' : '#5E646D'} />
             </View>
             <Text style={[styles.miniProgressText, done && { color: accent }]}>{step.label}</Text>
           </View>
@@ -257,7 +258,7 @@ export function MiniJobProgress({ status, accent }) {
 export function JobAction({ label, icon, color, onPress, filled }) {
   return (
     <TouchableOpacity style={[styles.activeJobActionBtn, { borderColor: color + '66' }, filled && { backgroundColor: color + '18' }]} onPress={onPress} activeOpacity={0.84}>
-      {!!icon && <Ionicons name={icon} size={15} color={color} />}
+      {!!icon && <AppIcon name={icon} size={15} color={color} />}
       <Text style={[styles.activeJobActionText, { color }]}>{label}</Text>
     </TouchableOpacity>
   );
@@ -289,27 +290,27 @@ function ScheduledJobCard({ job, onOpen }) {
   const priceLabel = payout ? formatCurrency(payout) : 'TBD';
 
   const avatarBg = isShopVisit ? '#EFF6FF' : '#EAF7EE';
-  const avatarColor = isShopVisit ? '#008DDC' : '#16A34A';
+  const avatarColor = isShopVisit ? ICON.shop : ICON.primary;
   const timeLabel = `${dayLabel}${timeBig ? ` Â· ${timeBig}${ampm ? ' ' + ampm : ''}` : ''}`;
 
   return (
     <TouchableOpacity style={[styles.jobCard, { borderColor: avatarColor + '55' }]} onPress={() => onOpen(job)} activeOpacity={0.88}>
       <View style={styles.jobCardMainRow}>
         <View style={[styles.jobCardAvatar, { backgroundColor: avatarBg }]}>
-          <Ionicons name={job.icon || job.service?.icon || 'calendar-outline'} size={22} color={avatarColor} />
+          <AppIcon name={job.icon || job.service?.icon || 'calendar-outline'} size={22} color={avatarColor} />
         </View>
         <View style={styles.jobCardBody}>
           <Text style={styles.jobCardTitle} numberOfLines={1}>{serviceType}</Text>
           <View style={styles.jobCardMetaRow}>
-            <Ionicons name="car-outline" size={12} color="#5E646D" />
+            <AppIcon name="car-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{vehicle}</Text>
           </View>
           <View style={styles.jobCardMetaRow}>
-            <Ionicons name="person-outline" size={12} color="#5E646D" />
+            <AppIcon name="person-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{customerName}</Text>
           </View>
           <View style={styles.jobCardMetaRow}>
-            <Ionicons name="calendar-outline" size={12} color="#008DDC" />
+            <AppIcon name="calendar-outline" size={12} color="#008DDC" />
             <Text style={[styles.jobCardMetaText, { color: '#008DDC', fontWeight: '600' }]} numberOfLines={1}>{timeLabel}</Text>
           </View>
         </View>

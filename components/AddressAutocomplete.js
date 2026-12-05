@@ -21,12 +21,15 @@ export default function AddressAutocomplete({ value, onChangeText, onPick, onFoc
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState(false);
+  // Suggestions only for what the person types, not for an address filled in
+  // from the profile (that would list the same address right under it).
+  const [typed, setTyped] = useState(false);
   const session = useRef(newSession());
   const latest = useRef(0);
 
   useEffect(() => {
     const text = String(value || '').trim();
-    if (picked || text.length < 3) {
+    if (!typed || picked || text.length < 3) {
       setSuggestions([]);
       return undefined;
     }
@@ -48,9 +51,10 @@ export default function AddressAutocomplete({ value, onChangeText, onPick, onFoc
       }
     }, WAIT_MS);
     return () => clearTimeout(timer);
-  }, [value, picked]);
+  }, [value, picked, typed]);
 
   const change = (text) => {
+    setTyped(true);
     setPicked(false);
     onChangeText(text);
   };

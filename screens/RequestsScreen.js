@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+// PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
+import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
 import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistance, getServiceMode, getCityState } from '../utils/serviceUtils';
@@ -24,7 +25,7 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
         <Text style={styles.requestsTitle}>Requests</Text>
         <TouchableOpacity style={styles.filterButton} activeOpacity={0.8}>
           <Text style={styles.filterText}>Filter</Text>
-          <Ionicons name="filter-outline" size={20} color="#001941" />
+          <AppIcon name="filter-outline" size={20} color="#001941" />
         </TouchableOpacity>
       </View>
 
@@ -57,17 +58,17 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
               />
             )) : (
               <View style={styles.requestEmptyState}>
-                <Ionicons name="mail-open-outline" size={28} color="#7A8BA8" />
+                <AppIcon name="mail-open-outline" size={28} color={ICON.muted} />
                 <Text style={styles.requestEmptyText}>No new requests right now</Text>
               </View>
             )}
           </View>
           <View style={styles.requestEmptyState}>
-            <Ionicons name="checkmark-circle-outline" size={28} color="#7A8BA8" />
+            <AppIcon name="checkmark-circle-outline" size={28} color={ICON.muted} />
             <Text style={styles.requestEmptyText}>No accepted requests yet</Text>
           </View>
           <View style={styles.requestEmptyState}>
-            <Ionicons name="close-circle-outline" size={28} color="#7A8BA8" />
+            <AppIcon name="close-circle-outline" size={28} color={ICON.muted} />
             <Text style={styles.requestEmptyText}>No declined requests yet</Text>
           </View>
         </SwipePager>
@@ -115,14 +116,14 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
 
       {isScheduled && (
         <View style={styles.scheduledBanner}>
-          <Ionicons name="calendar-outline" size={12} color="#008DDC" />
+          <AppIcon name="calendar-outline" size={12} color="#008DDC" />
           <Text style={styles.scheduledBannerText}>Appointment Request</Text>
           <Text style={styles.scheduledBannerTime}>{fmtScheduledTime(order.scheduledAt)}</Text>
         </View>
       )}
       <View style={[styles.requestCardTop, !isScheduled && styles.requestCardTopStripe]}>
         <View style={[styles.activeListIcon, !isScheduled && { borderColor: mode.bg, backgroundColor: mode.bg }]}>
-          <Ionicons name={icon} size={20} color={isScheduled ? '#008DDC' : mode.color} />
+          <AppIcon name={icon} size={20} color={isScheduled ? '#008DDC' : mode.color} />
         </View>
         <View style={styles.activeListInfo}>
           <View style={styles.statusRow}>
@@ -131,7 +132,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
             </Text>
             {!isScheduled && (
               <View style={[styles.modeBadge, { backgroundColor: mode.bg }]}>
-                <Ionicons name={mode.icon} size={9} color={mode.color} />
+                <AppIcon name={mode.icon} size={9} color={mode.color} />
                 <Text style={[styles.modeBadgeText, { color: mode.color }]} numberOfLines={1}>{mode.label} · {mode.sub}</Text>
               </View>
             )}
@@ -150,7 +151,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
             </View>
           ) : (
             <View style={styles.activeListEtaRow}>
-              <Ionicons name="time-outline" size={10} color="#0053AD" style={styles.activeListEtaIcon} />
+              <AppIcon name="time-outline" size={10} color="#0053AD" style={styles.activeListEtaIcon} />
               <Text style={styles.neutralListEta} numberOfLines={1}>{order.eta || 'ETA 15 min'}</Text>
             </View>
           )}
@@ -164,11 +165,11 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
               <Text style={styles.cardBtnDeclineText}>Decline</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onCounter && onCounter(order); }}>
-              <Ionicons name="swap-horizontal-outline" size={14} color="#008DDC" />
+              <AppIcon name="swap-horizontal-outline" size={14} color="#008DDC" />
               <Text style={styles.cardBtnScheduleText}>Suggest Time</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnConfirm} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onScheduleAccept && onScheduleAccept(order); }}>
-              <Ionicons name="checkmark-circle-outline" size={14} color="#FFFFFF" />
+              <AppIcon name="checkmark-circle-outline" size={14} color="#FFFFFF" />
               <Text style={styles.cardBtnConfirmText}>{accepting ? 'Confirming…' : 'Confirm'}</Text>
             </TouchableOpacity>
           </>
@@ -178,7 +179,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
               <Text style={styles.cardBtnDeclineText}>Decline</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnConfirm} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onConfirm && onConfirm(order); }}>
-              <Ionicons name="checkmark-circle-outline" size={14} color="#FFFFFF" />
+              <AppIcon name="checkmark-circle-outline" size={14} color="#FFFFFF" />
               <Text style={styles.cardBtnConfirmText}>{accepting ? 'Confirming…' : 'Confirm'}</Text>
             </TouchableOpacity>
           </>
@@ -189,13 +190,13 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
             </TouchableOpacity>
             {allowScheduling && (
               <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onOpen && onOpen(order); }}>
-                <Ionicons name="calendar-outline" size={14} color="#008DDC" />
+                <AppIcon name="calendar-outline" size={14} color="#008DDC" />
                 <Text style={styles.cardBtnScheduleText}>Schedule</Text>
               </TouchableOpacity>
             )}
             {verificationStatus === 'unverified' ? (
               <View style={styles.cardBtnLocked}>
-                <Ionicons name="lock-closed" size={13} color="#9CA3AF" />
+                <AppIcon name="lock-closed" size={13} color={ICON.secondary} />
                 <Text style={styles.cardBtnLockedText}>Accept</Text>
               </View>
             ) : (
@@ -208,7 +209,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
       </View>
       {verificationStatus === 'unverified' && (
         <View style={styles.verificationBanner}>
-          <Ionicons name="shield-outline" size={12} color="#D97706" />
+          <AppIcon name="shield-outline" size={12} color="#D97706" />
           <Text style={styles.verificationBannerText}>Upload documents to accept orders</Text>
         </View>
       )}

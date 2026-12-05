@@ -7,11 +7,12 @@ export const TAB_INDICATOR_EXTRA_WIDTH = 8;
 export const TAB_INDICATOR_DROP_SCALE = 1.14;
 
 export const TABS = [
+  // icon: the PITWELL tab icon, tab-<icon>-outline / tab-<icon>-filled (components/UiIcon).
   { key: 'home', screen: 'home', icon: 'home', label: 'Home' },
-  { key: 'requests', screen: 'requests', icon: 'chatbox-outline', label: 'Requests' },
-  { key: 'jobs', screen: 'jobs', icon: 'briefcase-outline', label: 'Jobs' },
-  { key: 'earnings', screen: 'earnings', icon: 'cash-outline', label: 'Earnings' },
-  { key: 'profile', screen: 'profile', icon: 'person-outline', label: 'Profile' },
+  { key: 'requests', screen: 'requests', icon: 'requests', label: 'Requests' },
+  { key: 'jobs', screen: 'jobs', icon: 'jobs', label: 'Jobs' },
+  { key: 'earnings', screen: 'earnings', icon: 'earnings', label: 'Earnings' },
+  { key: 'profile', screen: 'profile', icon: 'profile', label: 'Profile' },
 ];
 
 export const REQUEST_ROUTE = [

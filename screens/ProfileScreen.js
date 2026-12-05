@@ -3,7 +3,8 @@ import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity,
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authorizedFetch } from '../apiClient';
 import Constants from 'expo-constants';
-import { Ionicons } from '@expo/vector-icons';
+// PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
+import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import ReviewsScreen from './ReviewsScreen';
 import ServicesScreen from './ServicesScreen';
@@ -93,7 +94,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       setProviderType(profileRes?.type || pricing?.providerType || 'mobile');
       if (!profileRes?.businessName && !profileRes?.name && pricing?.businessName) setBusinessName(pricing.businessName);
       if (isDemo) setVerificationStatus?.('verified');
-      if (radius) setSavedRadius(parseInt(radius, 10));
+      // The radius requests are matched by is the server's; the phone's copy is a fallback.
+      if (Number(profileRes?.serviceRadius) > 0) setSavedRadius(Number(profileRes.serviceRadius));
+      else if (radius) setSavedRadius(parseInt(radius, 10));
     } catch {}
     setLoading(false);
   }, [provider.id, updateProvider]);
@@ -164,9 +167,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'business',
           title: 'Business Type',
           subtitle: providerType === 'mobile' ? 'Mobile Service Provider' : providerType === 'shop' ? 'Service Shop' : 'Mobile & Shop',
-          icon: 'briefcase-outline',
+          icon: 'business-type',
           iconBg: '#F0F4FF',
-          iconColor: '#008DDC',
+          iconColor: ICON.primary,
         },
         {
           id: 'services',
@@ -174,7 +177,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: hasServices ? 'Manage your services and pricing' : 'Add the services you offer',
           icon: 'construct-outline',
           iconBg: hasServices ? '#EFF6FF' : '#FFF7ED',
-          iconColor: hasServices ? '#008DDC' : '#F97316',
+          iconColor: hasServices ? ICON.primary : ICON.warning,
           value: hasServices ? String(isDemoAccount ? 6 : servicesCount) : null,
           valueSub: hasServices ? 'Active' : null,
           required: !hasServices,
@@ -185,7 +188,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: hoursSummary || 'Set your working schedule',
           icon: 'time-outline',
           iconBg: hasHours ? '#FFF3E8' : '#FFF7ED',
-          iconColor: '#F97316',
+          iconColor: ICON.primary,
           required: !hasHours,
         },
         {
@@ -194,7 +197,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'View and manage appointments',
           icon: 'calendar-outline',
           iconBg: '#F3EEFF',
-          iconColor: '#7C3AED',
+          iconColor: ICON.primary,
         },
         {
           id: 'radius',
@@ -204,7 +207,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             : 'Set your address and service area',
           icon: 'location-outline',
           iconBg: '#ECFDF5',
-          iconColor: '#16A34A',
+          iconColor: ICON.primary,
           value: providerType === 'shop' ? null : `${savedRadius} mi`,
           valueColor: '#16A34A',
         },
@@ -214,7 +217,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'Set your rates and service fees',
           icon: 'pricetag-outline',
           iconBg: '#FFF7ED',
-          iconColor: '#F97316',
+          iconColor: ICON.primary,
         },
       ],
     },
@@ -227,7 +230,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'View your verification status',
           icon: 'shield-checkmark-outline',
           iconBg: verificationStatus === 'verified' ? '#ECFDF5' : '#F5F6F7',
-          iconColor: verificationStatus === 'verified' ? '#16A34A' : '#5E646D',
+          iconColor: ICON.primary,
           value: verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : null,
           valueColor: verificationStatus === 'verified' ? '#16A34A' : '#D97706',
         },
@@ -237,7 +240,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'Manage your bank account and withdrawals',
           icon: 'wallet-outline',
           iconBg: '#ECFDF5',
-          iconColor: '#16A34A',
+          iconColor: ICON.primary,
         },
         {
           id: 'performance',
@@ -245,7 +248,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'View your performance insights',
           icon: 'trending-up-outline',
           iconBg: '#F3EEFF',
-          iconColor: '#7C3AED',
+          iconColor: ICON.primary,
           value: isDemoAccount ? '98%' : null,
           valueColor: '#16A34A',
         },
@@ -255,7 +258,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'See what your customers say',
           icon: 'chatbubble-outline',
           iconBg: '#FFF3E8',
-          iconColor: '#F97316',
+          iconColor: ICON.primary,
           value: isDemoAccount ? '4.9' : null,
           valueSub: isDemoAccount ? '128 reviews' : null,
           valueStar: isDemoAccount,
@@ -271,7 +274,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'Help center and contact support',
           icon: 'headset-outline',
           iconBg: '#F5F6F7',
-          iconColor: '#374151',
+          iconColor: ICON.primary,
         },
         {
           id: 'settings',
@@ -279,7 +282,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'Notifications, language and more',
           icon: 'settings-outline',
           iconBg: '#F5F6F7',
-          iconColor: '#374151',
+          iconColor: ICON.primary,
         },
         {
           id: 'privacy',
@@ -287,7 +290,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'How we handle your data',
           icon: 'lock-closed-outline',
           iconBg: '#F5F6F7',
-          iconColor: '#374151',
+          iconColor: ICON.primary,
         },
         {
           id: 'terms',
@@ -295,7 +298,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           subtitle: 'Rules and conditions of use',
           icon: 'document-text-outline',
           iconBg: '#F5F6F7',
-          iconColor: '#374151',
+          iconColor: ICON.primary,
         },
       ],
     },
@@ -323,7 +326,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
 
         {networkError && (
           <TouchableOpacity style={styles.networkErrorBanner} activeOpacity={0.8} onPress={loadProfileData}>
-            <Ionicons name="cloud-offline-outline" size={15} color="#B45309" />
+            <AppIcon name="cloud-offline-outline" size={15} color="#B45309" />
             <Text style={styles.networkErrorText}>Could not connect to server. Tap to retry.</Text>
           </TouchableOpacity>
         )}
@@ -347,7 +350,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             }
             {isDemoAccount && (
               <View style={styles.profileRatingRow}>
-                <Ionicons name="star" size={13} color="#F5B301" />
+                <AppIcon name="star" size={13} color="#F5B301" />
                 <Text style={styles.profileRatingText}>{provider.rating} rating</Text>
                 <View style={styles.profileDot} />
                 <Text style={styles.profileRatingText}>128 reviews</Text>
@@ -355,7 +358,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             )}
             {!isDemoAccount && profileData?.reviews > 0 && (
               <View style={styles.profileRatingRow}>
-                <Ionicons name="star" size={13} color="#F5B301" />
+                <AppIcon name="star" size={13} color="#F5B301" />
                 <Text style={styles.profileRatingText}>{profileData.rating?.toFixed(1)} rating</Text>
                 <View style={styles.profileDot} />
                 <Text style={styles.profileRatingText}>{profileData.reviews} {profileData.reviews === 1 ? 'review' : 'reviews'}</Text>
@@ -366,10 +369,10 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
               verificationStatus === 'verified' && styles.verifBadgeVerified,
               verificationStatus === 'pending_review' && styles.verifBadgePending,
             ]}>
-              <Ionicons
+              <AppIcon
                 name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'}
                 size={11}
-                color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : '#9CA3AF'}
+                color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : ICON.secondary}
               />
               <Text style={[
                 styles.verifBadgeText,
@@ -381,7 +384,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             </View>
           </View>
           <TouchableOpacity style={styles.heroEditBtn} activeOpacity={0.7} onPress={() => setAccountInfoOpen(true)}>
-            <Ionicons name="chevron-forward" size={16} color="#C8CDD4" />
+            <AppIcon name="chevron-forward" size={16} color="#C8CDD4" />
           </TouchableOpacity>
         </View>
 
@@ -389,7 +392,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {!profileComplete && (
           <View style={styles.completionCard}>
             <View style={styles.completionHeader}>
-              <Ionicons name="alert-circle-outline" size={20} color="#D97706" />
+              <AppIcon name="alert-circle-outline" size={20} color="#D97706" />
               <Text style={styles.completionTitle}>Complete your profile</Text>
               <Text style={styles.completionCount}>{doneCount}/{completionSteps.length}</Text>
             </View>
@@ -401,7 +404,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             </View>
             {completionSteps.map((step, i) => (
               <TouchableOpacity key={i} style={styles.completionStep} onPress={step.action} activeOpacity={0.8}>
-                <Ionicons
+                <AppIcon
                   name={step.done ? 'checkmark-circle' : 'ellipse-outline'}
                   size={18}
                   color={step.done ? '#16A34A' : '#D97706'}
@@ -409,7 +412,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                 <Text style={[styles.completionStepText, step.done && styles.completionStepDone]}>
                   {step.label}
                 </Text>
-                {!step.done && <Ionicons name="chevron-forward" size={14} color="#D97706" style={{ marginLeft: 'auto' }} />}
+                {!step.done && <AppIcon name="chevron-forward" size={14} color="#D97706" style={{ marginLeft: 'auto' }} />}
               </TouchableOpacity>
             ))}
           </View>
@@ -484,7 +487,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             ]);
           }}
         >
-          <Ionicons name="log-out-outline" size={20} color="#0053AD" />
+          <AppIcon name="log-out-outline" size={20} color="#0053AD" />
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
@@ -544,6 +547,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         onClose={() => { setRadiusOpen(false); loadProfileData(); }}
         onSave={r => setSavedRadius(r)}
         isDemoAccount={isDemoAccount}
+        providerType={providerType}
       />
     </View>
   );
@@ -557,7 +561,7 @@ function MenuItem({ item, onPress }) {
       onPress={onPress || (() => Alert.alert(item.title, 'This feature is coming soon.'))}
     >
       <View style={[styles.menuIcon, { backgroundColor: item.iconBg }]}>
-        <Ionicons name={item.icon} size={19} color={item.iconColor} />
+        <AppIcon name={item.icon} size={19} color={item.iconColor} />
       </View>
       <View style={styles.menuInfo}>
         <View style={styles.menuTitleRow}>
@@ -574,12 +578,12 @@ function MenuItem({ item, onPress }) {
         <View style={styles.menuRight}>
           <View style={styles.menuValueRow}>
             <Text style={[styles.menuValue, item.valueColor && { color: item.valueColor }]}>{item.value}</Text>
-            {item.valueStar && <Ionicons name="star" size={12} color="#F5B301" style={{ marginLeft: 3, marginTop: 1 }} />}
+            {item.valueStar && <AppIcon name="star" size={12} color="#F5B301" style={{ marginLeft: 3, marginTop: 1 }} />}
           </View>
           {item.valueSub && <Text style={styles.menuValueSub}>{item.valueSub}</Text>}
         </View>
       ) : null}
-      <Ionicons name="chevron-forward" size={16} color={item.required ? '#D97706' : '#C8CDD4'} style={{ marginLeft: 6 }} />
+      <AppIcon name="chevron-forward" size={16} color={item.required ? '#D97706' : '#C8CDD4'} style={{ marginLeft: 6 }} />
     </TouchableOpacity>
   );
 }

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import SignupHeader, { CREATE_ACCOUNT_STEPS } from '../components/SignupHeader';
 
 export default function BusinessInfoScreen({ onContinue, onBack, loading }) {
   const [kind, setKind] = useState('company');
@@ -20,14 +21,9 @@ export default function BusinessInfoScreen({ onContinue, onBack, loading }) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        {onBack && (
-          <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
-          </TouchableOpacity>
-        )}
+        <SignupHeader title="Create account" step={2} total={CREATE_ACCOUNT_STEPS} onBack={onBack} />
 
         <View style={styles.titleWrap}>
-          <Text style={styles.progressLabel}>STEP 2 OF 7 | BUSINESS</Text>
           <Text style={styles.title}>Tell us about your business</Text>
           <Text style={styles.subtitle}>This helps us personalize your experience.</Text>
         </View>

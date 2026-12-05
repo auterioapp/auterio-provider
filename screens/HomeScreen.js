@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+// PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
+import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import { getServiceMeta, formatMoney, getServiceMode, getRequestDistance, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
 import { formatCurrency, getProviderEarnings, getTodayCompletedStats } from '../utils/estimateUtils';
@@ -59,16 +60,16 @@ function getRelativeTimeLabel(targetDate) {
 }
 
 const DEMO_ACTIVITY = [
-  { icon: 'wallet-outline', color: '#22C55E', title: 'Payment received', meta: 'Today, 8:45 AM', value: '$89.00' },
-  { icon: 'star', color: '#FFC107', title: 'New 5-star review', meta: 'Great service! Very professional.', value: '5.0' },
-  { icon: 'checkmark-done', color: '#008DDC', title: 'Job completed', meta: 'Battery Replacement - Job #12341', value: '$125.00' },
+  { icon: 'wallet-outline', color: ICON.primary, title: 'Payment received', meta: 'Today, 8:45 AM', value: '$89.00' },
+  { icon: 'star', color: ICON.star, title: 'New 5-star review', meta: 'Great service! Very professional.', value: '5.0' },
+  { icon: 'checkmark-done', color: ICON.success, title: 'Job completed', meta: 'Battery Replacement - Job #12341', value: '$125.00' },
 ];
 
 function ProfileSetupBanner({ onGoToProfile }) {
   return (
     <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onGoToProfile}>
       <View style={styles.setupBannerIcon}>
-        <Ionicons name="rocket-outline" size={20} color="#008DDC" />
+        <AppIcon name="rocket-outline" size={20} color={ICON.primary} />
       </View>
       <View style={styles.setupBannerBody}>
         <Text style={styles.setupBannerTitle}>Finish setting up your profile</Text>
@@ -76,7 +77,7 @@ function ProfileSetupBanner({ onGoToProfile }) {
       </View>
       <View style={styles.setupBannerBtn}>
         <Text style={styles.setupBannerBtnText}>Set up</Text>
-        <Ionicons name="chevron-forward" size={14} color="#008DDC" />
+        <AppIcon name="chevron-forward" size={14} color={ICON.chevron} />
       </View>
     </TouchableOpacity>
   );
@@ -87,7 +88,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
   return (
     <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onGoToProfile}>
       <View style={styles.setupBannerIcon}>
-        <Ionicons name="card-outline" size={20} color="#008DDC" />
+        <AppIcon name="card-outline" size={20} color={ICON.primary} />
       </View>
       <View style={styles.setupBannerBody}>
         <Text style={styles.setupBannerTitle}>Set up payouts to get requests</Text>
@@ -95,7 +96,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
       </View>
       <View style={styles.setupBannerBtn}>
         <Text style={styles.setupBannerBtnText}>Set up</Text>
-        <Ionicons name="chevron-forward" size={14} color="#008DDC" />
+        <AppIcon name="chevron-forward" size={14} color={ICON.chevron} />
       </View>
     </TouchableOpacity>
   );
@@ -146,7 +147,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           >
             <View style={[styles.onlinePill, online && !isLocked && styles.onlinePillActive, isLocked && styles.onlinePillLocked]}>
               {isLocked
-                ? <Ionicons name="lock-closed" size={12} color="#9CA3AF" style={{ marginRight: 4 }} />
+                ? <AppIcon name="lock-closed" size={12} color={ICON.secondary} style={{ marginRight: 4 }} />
                 : null}
               <Text style={[styles.onlineText, online && !isLocked && styles.onlineTextActive]}>{isLocked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
               <Switch
@@ -160,7 +161,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             </View>
           </TouchableOpacity>
           <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84}>
-            <Ionicons name="notifications-outline" size={22} color="#001941" />
+            <AppIcon name="notifications-outline" size={22} color="#001941" />
             {!!pendingCount && <View style={styles.badge}><Text style={styles.badgeText}>{pendingCount}</Text></View>}
           </TouchableOpacity>
         </View>
@@ -203,23 +204,23 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           <Text style={styles.demoPromoHeading}>Preview incoming requests</Text>
           <TouchableOpacity style={styles.demoPromoCard} activeOpacity={0.86} onPress={() => setShowDemoRequest(true)}>
             <View style={[styles.demoPromoIcon, { backgroundColor: '#FFF0E6' }]}>
-              <Ionicons name="navigate-outline" size={20} color="#0053AD" />
+              <AppIcon name="navigate-outline" size={20} color="#0053AD" />
             </View>
             <View style={styles.demoPromoInfo}>
               <Text style={styles.demoPromoTitle}>Mobile request</Text>
               <Text style={styles.demoPromoSub}>Provider goes to the customer</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#0053AD" />
+            <AppIcon name="chevron-forward" size={18} color="#0053AD" />
           </TouchableOpacity>
           <TouchableOpacity style={[styles.demoPromoCard, styles.demoPromoCardBlue]} activeOpacity={0.86} onPress={() => setShowDemoBooking(true)}>
             <View style={[styles.demoPromoIcon, { backgroundColor: '#DBEAFE' }]}>
-              <Ionicons name="business-outline" size={20} color="#008DDC" />
+              <AppIcon name="business-outline" size={20} color="#008DDC" />
             </View>
             <View style={styles.demoPromoInfo}>
               <Text style={[styles.demoPromoTitle, { color: '#1D4ED8' }]}>Booking request</Text>
               <Text style={styles.demoPromoSub}>Customer brings car to shop</Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color="#008DDC" />
+            <AppIcon name="chevron-forward" size={18} color="#008DDC" />
           </TouchableOpacity>
         </View>
       )}
@@ -235,7 +236,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             allowScheduling={false}
           />
           <TouchableOpacity style={styles.dismissDemoBtn} onPress={() => setShowDemoRequest(false)} activeOpacity={0.8}>
-            <Ionicons name="close-circle-outline" size={15} color="#9CA3AF" />
+            <AppIcon name="close-circle-outline" size={15} color={ICON.secondary} />
             <Text style={styles.dismissDemoText}>Dismiss demo</Text>
           </TouchableOpacity>
         </>
@@ -252,7 +253,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             allowScheduling={false}
           />
           <TouchableOpacity style={styles.dismissDemoBtn} onPress={() => setShowDemoBooking(false)} activeOpacity={0.8}>
-            <Ionicons name="close-circle-outline" size={15} color="#9CA3AF" />
+            <AppIcon name="close-circle-outline" size={15} color={ICON.secondary} />
             <Text style={styles.dismissDemoText}>Dismiss demo</Text>
           </TouchableOpacity>
         </>
@@ -289,7 +290,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           );
         }) : (
           <View style={styles.emptyState}>
-            <Ionicons name="calendar-outline" size={28} color="#C8CDD4" />
+            <AppIcon name="calendar-outline" size={28} color="#C8CDD4" />
             <Text style={styles.emptyStateText}>No scheduled jobs yet</Text>
           </View>
         )}
@@ -300,7 +301,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         {isDemo ? DEMO_ACTIVITY.map((item, index) => (
           <View key={item.title} style={[styles.activityRow, index > 0 && styles.activityRowDivider]}>
             <View style={[styles.activityIcon, { backgroundColor: item.color + '20' }]}>
-              <Ionicons name={item.icon} size={18} color={item.color} />
+              <AppIcon name={item.icon} size={18} color={item.color} />
             </View>
             <View style={styles.activityInfo}>
               <Text style={styles.activityTitle}>{item.title}</Text>
@@ -311,7 +312,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         )) : recentActivity.length ? recentActivity.map((item, index) => (
           <View key={item.key} style={[styles.activityRow, index > 0 && styles.activityRowDivider]}>
             <View style={[styles.activityIcon, { backgroundColor: item.color + '20' }]}>
-              <Ionicons name={item.icon} size={18} color={item.color} />
+              <AppIcon name={item.icon} size={18} color={item.color} />
             </View>
             <View style={styles.activityInfo}>
               <Text style={styles.activityTitle}>{item.title}</Text>
@@ -321,7 +322,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           </View>
         )) : (
           <View style={styles.emptyState}>
-            <Ionicons name="time-outline" size={28} color="#C8CDD4" />
+            <AppIcon name="time-outline" size={28} color="#C8CDD4" />
             <Text style={styles.emptyStateText}>No activity yet</Text>
           </View>
         )}
@@ -336,7 +337,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             <Text style={styles.sheetTitle}>All Requests</Text>
             <View style={styles.viewAllBadge}><Text style={styles.viewAllBadgeText}>{requests.length}</Text></View>
             <TouchableOpacity onPress={() => setShowAllRequests(false)} style={styles.sheetClose}>
-              <Ionicons name="close" size={20} color="#5E646D" />
+              <AppIcon name="close" size={20} color="#5E646D" />
             </TouchableOpacity>
           </View>
           <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
@@ -351,8 +352,8 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
                   onPress={() => { setShowAllRequests(false); onOpenRequest && onOpenRequest(order); }}
                   activeOpacity={0.84}
                 >
-                  <View style={[styles.sheetRowIcon, { backgroundColor: (meta.color || '#F97316') + '18' }]}>
-                    <Ionicons name={meta.icon} size={20} color={meta.color || '#F97316'} />
+                  <View style={[styles.sheetRowIcon, { backgroundColor: ICON.primary + '18' }]}>
+                    <AppIcon name={meta.icon} size={20} color={ICON.primary} />
                   </View>
                   <View style={styles.sheetRowInfo}>
                     <Text style={styles.sheetRowTitle} numberOfLines={1}>{meta.title}</Text>
@@ -363,7 +364,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
                     <Text style={styles.sheetRowPrice}>{formatMoney(order)}</Text>
                     <Text style={styles.sheetRowEta}>{order.eta || ''}</Text>
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color="#C4C9D1" />
+                  <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />
                 </TouchableOpacity>
               );
             })}
@@ -409,24 +410,24 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
         </View>
         <View style={styles.liveWrap}>
           <Text style={styles.justNow}>Just now</Text>
-          <Ionicons name="radio-outline" size={18} color={mode.color} />
+          <AppIcon name="radio-outline" size={18} color={mode.color} />
         </View>
       </View>
 
       <View style={styles.incomingBody}>
         <View style={[styles.incomingIcon, { backgroundColor: mode.color + '18' }]}>
-          <Ionicons name={serviceMeta.icon} size={25} color={mode.color} />
+          <AppIcon name={serviceMeta.icon} size={25} color={mode.color} />
         </View>
         <View style={styles.incomingInfo}>
           <Text style={styles.incomingTitle} numberOfLines={1}>{serviceMeta.title}</Text>
           {!!vehicle && <Text style={styles.incomingVehicle} numberOfLines={1}>{vehicle}</Text>}
           <View style={styles.incomingMetaRow}>
-            <Ionicons name={mode.locIcon} size={15} color="#B7C1D7" />
+            <AppIcon name={mode.locIcon} size={15} color="#B7C1D7" />
             <Text style={styles.incomingMeta} numberOfLines={1}>{address}</Text>
           </View>
           {!isShop && (
             <View style={styles.incomingMetaRow}>
-              <Ionicons name="navigate-outline" size={15} color="#B7C1D7" />
+              <AppIcon name="navigate-outline" size={15} color="#B7C1D7" />
               <Text style={styles.incomingMeta}>{distance || '5.2 mi away'}</Text>
             </View>
           )}
@@ -453,8 +454,8 @@ function Metric({ title, value, meta, icon, color, compact, onPress }) {
     <CardComponent style={[styles.metricCard, compact && styles.metricCardCompact]} onPress={onPress} activeOpacity={onPress ? 0.84 : 1}>
       <View style={styles.metricTop}>
         <Text style={styles.metricTitle}>{title}</Text>
-        <View style={[styles.metricIcon, { backgroundColor: color + '20' }]}>
-          <Ionicons name={icon} size={16} color={color} />
+        <View style={[styles.metricIcon, { backgroundColor: ICON.primary + '1A' }]}>
+          <AppIcon name={icon} size={16} color={ICON.primary} />
         </View>
       </View>
       <Text style={[styles.metricValue, { color }]} numberOfLines={1}>{value}</Text>
