@@ -1,24 +1,17 @@
 import { useEffect, useState } from 'react';
+import ProblemIcon from '../components/ProblemIcon';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getServiceMeta, getDropoffAddress, isTowingService, getProviderIntakeItems, getServiceMode, getVehicleDisplayLabel, hasKnownVin } from '../utils/serviceUtils';
+import { getServiceMeta, getDropoffAddress, isTowingService, getProviderIntakeItems, getServiceMode, getVehicleDisplayLabel, hasKnownVin, roadMilesBetween } from '../utils/serviceUtils';
 import { formatCurrency } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
 import OrderPhotos from '../components/OrderPhotos';
+import useDriveRoute from '../utils/useDriveRoute';
 
 const TIMER_SECONDS = 60;
 
 function formatTimer(s) {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-}
-
-function haversineMiles(lat1, lng1, lat2, lng2) {
-  const R = 3958.8;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 const money = (n) => formatCurrency(Number(n) || 0);
@@ -117,14 +110,18 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
   const netLabel = quote?.workMin != null && quote?.workMax != null
     ? `$${Math.round(netOf(quote.workMin))}–${Math.round(netOf(quote.workMax))}`
     : (net > 0 ? formatCurrency(net) : '—');
-  const driveTime = order.eta || order.tracking?.eta || '—';
+  // The real drive by road with traffic (server, Google Routes) once it answers.
+  const route = useDriveRoute(order.id || order._id, providerLiveCoord);
+  const driveTime = route ? `${route.minutes} min` : (order.eta || order.tracking?.eta || '—');
   const customerCoord = (order.pickup?.latitude != null && order.pickup?.longitude != null)
     ? { latitude: Number(order.pickup.latitude), longitude: Number(order.pickup.longitude) }
     : null;
-  const liveDistanceMi = (customerCoord && providerLiveCoord)
-    ? haversineMiles(providerLiveCoord.latitude, providerLiveCoord.longitude, customerCoord.latitude, customerCoord.longitude)
-    : null;
-  const distance = liveDistanceMi != null ? `${liveDistanceMi.toFixed(1)} mi` : (order.distance || '—');
+  // Road miles as everywhere (straight line × 1.25, roadMilesBetween); before
+  // acceptance the exact spot is hidden, so the server's distance is shown.
+  const liveRoadMi = (customerCoord && providerLiveCoord) ? roadMilesBetween(providerLiveCoord, customerCoord) : null;
+  const distance = route ? `${route.miles} mi` : liveRoadMi != null ? `${liveRoadMi.toFixed(1)} mi` : (order.distance || '—');
+  const fromAddress = route ? route.from === 'address' : (liveRoadMi == null && order.distanceFrom === 'address');
+  const distanceLabel = fromAddress ? 'From your address' : 'Distance';
   const customerNote = order.orderContext?.customerNote || order.customerNote || null;
   const isTowing = isTowingService(order);
   const isCustomerVerified = !!order.customer?.phoneVerified;
@@ -170,7 +167,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
           <View style={styles.earningsDivider} />
           <EarningStat icon="car-sport-outline" value={driveTime} label="Drive time" />
           <View style={styles.earningsDivider} />
-          <EarningStat icon="map-outline" value={distance} label="Distance" />
+          <EarningStat icon="map-outline" value={distance} label={distanceLabel} />
         </View>
 
         {!!quote && <PriceBreakdown quote={quote} earnLabel={netLabel} />}
@@ -196,7 +193,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
 
         <View style={styles.vehicleInfoCard}>
           <View style={styles.requestVehicleIcon}>
-            <Ionicons name={icon} size={22} color="#0053AD" />
+            <ProblemIcon order={order} fallback={icon} size={22} color="#0053AD" />
           </View>
           <View style={styles.serviceInfo}>
             <Text style={styles.serviceType} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{displayVehicle}</Text>

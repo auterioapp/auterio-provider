@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import ProblemIcon from '../components/ProblemIcon';
 import { ActivityIndicator, Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Share, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -14,10 +15,11 @@ import { JobStepper } from './JobDetailScreen';
 import { useProvider } from '../ProviderContext';
 import styles from '../appStyles';
 import { fetchJson } from '../jobApiClient';
+import useDriveRoute from '../utils/useDriveRoute';
 import { pulseTabChange } from '../utils/haptics';
 import { API_URL, JOB_STEPS } from '../constants';
 import { getJobProgressIndex } from '../utils/jobUtils';
-import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getCustomerComplaintItems, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank } from '../utils/serviceUtils';
+import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getCustomerComplaintItems, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor } from '../utils/serviceUtils';
 import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData } from '../utils/estimateUtils';
 import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
@@ -45,15 +47,6 @@ function warrantyLine(warranty) {
     warranty.miles ? `${Number(warranty.miles).toLocaleString('en-US')}-mile` : null,
   ].filter(Boolean);
   return `${parts.join(' / ')} warranty on parts and labor`;
-}
-
-function haversineMiles(lat1, lng1, lat2, lng2) {
-  const R = 3958.8;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a = Math.sin(dLat / 2) ** 2
-    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
 function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel, refreshControl, providerLiveCoord, reachedRank = -1, backRef }) {
@@ -371,15 +364,15 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const providerMapCoord = (job.tracking?.providerLatitude != null && job.tracking?.providerLongitude != null)
     ? { latitude: Number(job.tracking.providerLatitude), longitude: Number(job.tracking.providerLongitude) }
     : providerLiveCoord;
-  const liveDistanceMi = (customerMapCoord && providerMapCoord)
-    ? haversineMiles(providerMapCoord.latitude, providerMapCoord.longitude, customerMapCoord.latitude, customerMapCoord.longitude)
-    : null;
-  // Road miles and drive time as on the request card (backend pricing.tripEstimate):
-  // the straight line × 1.25, at 40 mph.
-  const liveRoadMi = liveDistanceMi != null ? liveDistanceMi * 1.25 : null;
-  const liveEta = liveRoadMi != null
-    ? `~${Math.max(1, Math.round((liveRoadMi / 40) * 60))} min`
-    : null;
+  // Road miles and drive time as on the request card (utils roadMilesBetween,
+  // backend pricing.tripEstimate): the straight line × 1.25, at 40 mph.
+  // The real drive by road with traffic (server, Google Routes) while heading
+  // to the customer; the estimate until it answers or when it can't.
+  const headingOut = ['accepted', 'en_route'].includes(job.status);
+  const route = useDriveRoute(job.id, providerMapCoord, { enabled: headingOut });
+  const estimateMi = roadMilesBetween(providerMapCoord, customerMapCoord);
+  const liveRoadMi = route && headingOut ? route.miles : estimateMi;
+  const liveEta = route && headingOut ? `${route.minutes} min` : (estimateMi != null ? `~${driveMinutesFor(estimateMi)} min` : null);
   const mapPoints = [customerMapCoord, providerMapCoord].filter(Boolean);
   const jobMapRegion = mapPoints.length ? (() => {
     const lats = mapPoints.map(p => p.latitude);
@@ -2384,7 +2377,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         <View style={styles.vehicleInfoCard}>
           <View style={styles.requestVehicleIcon}>
-            <Ionicons name={job.service?.icon || job.icon || 'car-outline'} size={22} color="#0053AD" />
+            <ProblemIcon order={job} fallback={job.service?.icon || job.icon || 'car-outline'} size={22} color="#0053AD" />
           </View>
           <View style={styles.serviceInfo}>
             <Text style={styles.serviceType} numberOfLines={2}>{vehicleDisplayParts.main}{!!vehicleDisplayParts.suffix && <Text style={styles.serviceTypeSuffix}>{vehicleDisplayParts.suffix}</Text>}</Text>
@@ -2654,7 +2647,7 @@ function CustomerEstimatePreview({ job, estimate, onClose }) {
         <ScrollView style={styles.customerEstimateScroll} contentContainerStyle={styles.customerEstimateContent} showsVerticalScrollIndicator={false}>
           <View style={styles.customerEstimateHero}>
             <View style={styles.customerEstimateServiceIcon}>
-              <Ionicons name={serviceMeta.icon} size={24} color="#0053AD" />
+              <ProblemIcon order={job} fallback={serviceMeta.icon} size={24} color="#0053AD" />
             </View>
             <View style={styles.customerEstimateHeroInfo}>
               <Text style={styles.customerEstimateService} numberOfLines={1}>{serviceMeta.title}</Text>
@@ -2805,7 +2798,7 @@ function InvoicePreviewModal({ visible, onClose, job, vin, invoiceEstimate, invo
           <ScrollView style={styles.customerEstimateScroll} contentContainerStyle={styles.customerEstimateContent} showsVerticalScrollIndicator={false}>
             <View style={styles.customerEstimateHero}>
               <View style={styles.customerEstimateServiceIcon}>
-                <Ionicons name={serviceMeta.icon} size={24} color="#0053AD" />
+                <ProblemIcon order={job} fallback={serviceMeta.icon} size={24} color="#0053AD" />
               </View>
               <View style={styles.customerEstimateHeroInfo}>
                 <Text style={styles.customerEstimateService} numberOfLines={1}>{serviceMeta.title}</Text>

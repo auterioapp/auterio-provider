@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import ProblemIcon from '../components/ProblemIcon';
 import { Alert, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
-import { getServiceMeta, formatMoney, getServiceMode, getRequestDistance, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
+import { getServiceMeta, formatMoney, getServiceMode, getRequestDistanceLabel, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
 import { formatCurrency, getProviderEarnings, getTodayCompletedStats } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
 
@@ -353,7 +354,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
                   activeOpacity={0.84}
                 >
                   <View style={[styles.sheetRowIcon, { backgroundColor: ICON.primary + '18' }]}>
-                    <AppIcon name={meta.icon} size={20} color={ICON.primary} />
+                    <ProblemIcon order={order} fallback={meta.icon} size={20} color={ICON.primary} />
                   </View>
                   <View style={styles.sheetRowInfo}>
                     <Text style={styles.sheetRowTitle} numberOfLines={1}>{meta.title}</Text>
@@ -388,7 +389,7 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
   const serviceMode = isScheduledBooking ? 'shop' : getServiceMode(order);
   const mode = INCOMING_MODE[serviceMode] || INCOMING_MODE.mobile;
   const address = getCityState(order.pickup?.address) || 'Location pending';
-  const distance = getRequestDistance(order);
+  const distance = getRequestDistanceLabel(order);
   const vehicle = [order.vehicle?.year, order.vehicle?.make, order.vehicle?.model].filter(Boolean).join(' ');
   const isShop = serviceMode === 'shop';
 
@@ -416,7 +417,7 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
 
       <View style={styles.incomingBody}>
         <View style={[styles.incomingIcon, { backgroundColor: mode.color + '18' }]}>
-          <AppIcon name={serviceMeta.icon} size={25} color={mode.color} />
+          <ProblemIcon order={order} fallback={serviceMeta.icon} size={25} color={mode.color} />
         </View>
         <View style={styles.incomingInfo}>
           <Text style={styles.incomingTitle} numberOfLines={1}>{serviceMeta.title}</Text>
@@ -428,7 +429,7 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
           {!isShop && (
             <View style={styles.incomingMetaRow}>
               <AppIcon name="navigate-outline" size={15} color="#B7C1D7" />
-              <Text style={styles.incomingMeta}>{distance || '5.2 mi away'}</Text>
+              {!!distance && <Text style={styles.incomingMeta}>{distance}</Text>}
             </View>
           )}
         </View>

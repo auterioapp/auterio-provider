@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState } from 'react';
+import ProblemIcon from '../components/ProblemIcon';
 import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
@@ -213,7 +214,7 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
       </View>
       <View style={styles.jobCardMainRow}>
         <View style={[styles.jobCardAvatar, { backgroundColor: avatarBg }]}>
-          <AppIcon name={job.icon || job.service?.icon || 'construct-outline'} size={22} color={avatarColor} />
+          <ProblemIcon order={job} fallback={job.icon || job.service?.icon || 'construct-outline'} size={22} color={avatarColor} />
         </View>
         <View style={styles.jobCardBody}>
           <Text style={styles.jobCardTitle} numberOfLines={1}>{serviceType}</Text>
@@ -297,7 +298,7 @@ function ScheduledJobCard({ job, onOpen }) {
     <TouchableOpacity style={[styles.jobCard, { borderColor: avatarColor + '55' }]} onPress={() => onOpen(job)} activeOpacity={0.88}>
       <View style={styles.jobCardMainRow}>
         <View style={[styles.jobCardAvatar, { backgroundColor: avatarBg }]}>
-          <AppIcon name={job.icon || job.service?.icon || 'calendar-outline'} size={22} color={avatarColor} />
+          <ProblemIcon order={job} fallback={job.icon || job.service?.icon || 'calendar-outline'} size={22} color={avatarColor} />
         </View>
         <View style={styles.jobCardBody}>
           <Text style={styles.jobCardTitle} numberOfLines={1}>{serviceType}</Text>

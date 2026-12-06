@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import ProblemIcon from '../components/ProblemIcon';
 import { Alert, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { authorizedFetch } from '../apiClient';
@@ -887,7 +888,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
         {/* Vehicle + service card */}
         {shopStatus !== 'estimate' && <View style={s.vehicleInfoCard}>
           <View style={s.reqVehicleIcon}>
-            <Ionicons name={serviceMeta.icon} size={22} color="#008DDC" />
+            <ProblemIcon order={order} fallback={serviceMeta.icon} size={22} color="#008DDC" />
           </View>
           <View style={s.vehicleInfo}>
             <Text style={s.vehicleName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{displayVehicle}</Text>
@@ -1629,7 +1630,7 @@ function CustomerEstimatePreview({ order, estimate, onClose }) {
         <ScrollView style={s.customerEstimateScroll} contentContainerStyle={s.customerEstimateContent} showsVerticalScrollIndicator={false}>
           <View style={s.customerEstimateHero}>
             <View style={s.customerEstimateServiceIcon}>
-              <Ionicons name={serviceMeta.icon} size={24} color="#0053AD" />
+              <ProblemIcon order={order} fallback={serviceMeta.icon} size={24} color="#0053AD" />
             </View>
             <View style={s.customerEstimateHeroInfo}>
               <Text style={s.customerEstimateService} numberOfLines={1}>{serviceMeta.title}</Text>

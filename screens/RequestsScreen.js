@@ -1,9 +1,10 @@
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import ProblemIcon from '../components/ProblemIcon';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
-import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistance, getServiceMode, getCityState } from '../utils/serviceUtils';
+import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistanceLabel, getServiceMode, getCityState } from '../utils/serviceUtils';
 
 export default function RequestsScreen({ requests, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal }) {
   const scrollRef = useScrollToTop(scrollSignal);
@@ -99,7 +100,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
   const title = serviceMeta.title;
   const vehicle = getVehicleLabel(order);
   const location = getCityState(getRequestLocation(order));
-  const distance = getRequestDistance(order);
+  const distance = getRequestDistanceLabel(order);
   const serviceMode = getServiceMode(order);
   const mode = MODE_CONFIG[serviceMode] || MODE_CONFIG.mobile;
   const isScheduledPending = order.status === 'scheduled_pending';
@@ -123,7 +124,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
       )}
       <View style={[styles.requestCardTop, !isScheduled && styles.requestCardTopStripe]}>
         <View style={[styles.activeListIcon, !isScheduled && { borderColor: mode.bg, backgroundColor: mode.bg }]}>
-          <AppIcon name={icon} size={20} color={isScheduled ? '#008DDC' : mode.color} />
+          <ProblemIcon order={order} fallback={icon} size={20} color={isScheduled ? '#008DDC' : mode.color} />
         </View>
         <View style={styles.activeListInfo}>
           <View style={styles.statusRow}>

@@ -595,6 +595,28 @@ export function getRequestDistance(order) {
   return order.distance || order.orderContext?.distance || demo.distance || null;
 }
 
+// The distance with where it's measured from (server distanceFrom): "7 mi away"
+// from the phone's recent GPS, "7 mi from your address" when there's none.
+export function getRequestDistanceLabel(order) {
+  const distance = getRequestDistance(order);
+  if (!distance) return null;
+  return order.distanceFrom === 'address' ? `${distance} from your address` : `${distance} away`;
+}
+
+// Road miles between two points as the server counts them (pricing.roadMiles):
+// the straight line × 1.25, and the drive at 40 mph. One formula on every screen.
+const ROAD_FACTOR = 1.25;
+const DRIVE_MPH = 40;
+export function roadMilesBetween(a, b) {
+  if (!a || !b) return null;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 3958.8 * Math.asin(Math.sqrt(h)) * ROAD_FACTOR;
+}
+export const driveMinutesFor = (miles) => Math.max(1, Math.round((miles / DRIVE_MPH) * 60));
+
 // 'mobile' = provider goes to customer | 'shop' = customer brings car
 export function getServiceMode(order) {
   return (
