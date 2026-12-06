@@ -16,6 +16,7 @@ import { useProvider } from '../ProviderContext';
 import styles from '../appStyles';
 import { fetchJson } from '../jobApiClient';
 import useDriveRoute from '../utils/useDriveRoute';
+import { startEnRouteSharing } from '../backgroundLocation';
 import { pulseTabChange } from '../utils/haptics';
 import { API_URL, JOB_STEPS } from '../constants';
 import { getJobProgressIndex } from '../utils/jobUtils';
@@ -82,6 +83,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     };
     (async () => {
       try {
+        // A build with background location: the task shares it, app open or not.
+        if (await startEnRouteSharing(job.id)) return;
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted' || cancelled) return;
         const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });

@@ -41,7 +41,13 @@ module.exports = {
       [
         "expo-location",
         {
-          locationAlwaysAndWhenInUsePermission: "Auterio Pro uses your location to share your live position with the customer while you're en route.",
+          // On the way, the position goes to the customer even while the provider
+          // navigates in another app (backgroundLocation.js); it stops on arrival.
+          locationWhenInUsePermission: "PITWELL uses your location to show jobs near you and the drive to the customer.",
+          locationAlwaysAndWhenInUsePermission: "PITWELL shares your live position with the customer while you're on the way to them, also while you navigate in another app. Sharing stops when you arrive.",
+          isIosBackgroundLocationEnabled: true,
+          isAndroidBackgroundLocationEnabled: true,
+          isAndroidForegroundServiceEnabled: true,
         },
       ],
       [

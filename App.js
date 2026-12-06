@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
+import { stopEnRouteSharing } from './backgroundLocation';
 import * as Device from 'expo-device';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -219,6 +220,9 @@ function AppInner() {
   const [requests, setRequests] = useState([]);
   const [requestsLoaded, setRequestsLoaded] = useState(false);
   const [acceptedJobs, setAcceptedJobs] = useState([]);
+  // Background location (backgroundLocation.js) only while a job is on the way.
+  const anyJobOnTheWay = acceptedJobs.some(job => job.status === 'en_route');
+  useEffect(() => { if (!anyJobOnTheWay) stopEnRouteSharing(); }, [anyJobOnTheWay]);
   const [acceptedRequestIds, setAcceptedRequestIds] = useState([]);
   const dismissedRealIdsRef = useRef([]);
   const [acceptingId, setAcceptingId] = useState(null);
