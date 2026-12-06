@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
-import { ActivityIndicator, Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Share, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -186,18 +186,20 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [changeRequestName, setChangeRequestName] = useState('');
   const [changeRequestReason, setChangeRequestReason] = useState('');
   const [changeRequestAmount, setChangeRequestAmount] = useState('');
-  const [changeRequestEvidence, setChangeRequestEvidence] = useState('');
+  // The photo that shows why extra work is needed: { uri, saving | id | failed },
+  // uploaded as taken (POST /orders/:id/evidence-photos), sent with the request.
+  const [changeRequestPhoto, setChangeRequestPhoto] = useState(null);
+  // Labor or a part (with how many): the customer sees which, and Service Details groups them.
+  const [changeRequestType, setChangeRequestType] = useState('labor');
+  const [changeRequestQty, setChangeRequestQty] = useState('1');
   // Photos of the finished work: { uri, saving | saved | failed }, uploaded as taken
   // (POST /orders/:id/work-photos). Older workflows kept text labels; those are dropped.
   const [workPhotos, setWorkPhotos] = useState((workflow.workPhotos || []).filter(photo => photo && typeof photo === 'object'));
   // Empty until the provider writes them: the summary and the note go to the customer.
   const [workSummary, setWorkSummary] = useState(workflow.workSummary || '');
   const [workCustomerNote, setWorkCustomerNote] = useState(workflow.workCustomerNote || '');
-  const [diagnosisAnswers, setDiagnosisAnswers] = useState(workflow.diagnosisAnswers || {
-    jumpStart: 'started',
-    alternator: 'failed',
-    loadTest: 'weak',
-  });
+  // Empty until the provider checks: a preset answer would reach the customer as a result.
+  const [diagnosisAnswers, setDiagnosisAnswers] = useState(workflow.diagnosisAnswers || {});
   const [batteryVoltage, setBatteryVoltage] = useState(workflow.batteryVoltage || '');
   const [includeCallFee, setIncludeCallFee] = useState(true);
   const [providerTypeCached, setProviderTypeCached] = useState('mobile');
@@ -206,6 +208,36 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   useEffect(() => {
     if (workPhotos.length) onWorkflowChange?.({ workPhotos });
   }, [workPhotos]);
+  const takeEvidencePhoto = async () => {
+    try {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) {
+        Alert.alert('Camera access needed', 'Enable camera access in your device settings to add photos.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+      const asset = result.assets?.[0];
+      if (result.canceled || !asset?.uri) return;
+      const side = (asset.width || 0) >= (asset.height || 0) ? { width: 1200 } : { height: 1200 };
+      const small = await ImageManipulator.manipulateAsync(asset.uri, [{ resize: side }], {
+        compress: 0.6, format: ImageManipulator.SaveFormat.JPEG, base64: true,
+      });
+      setChangeRequestPhoto({ uri: small.uri, saving: true });
+      try {
+        const saved = await fetchJson(`${API_URL}/orders/${job.id}/evidence-photos`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image: small.base64 }),
+        });
+        setChangeRequestPhoto({ uri: small.uri, id: saved?.id });
+      } catch (uploadError) {
+        setChangeRequestPhoto({ uri: small.uri, failed: true });
+        Alert.alert('Photo not saved', uploadError?.message || 'Check your connection and take it again.');
+      }
+    } catch (error) {
+      console.log('Camera error:', error.message);
+    }
+  };
   const addWorkPhoto = async () => {
     try {
       const permission = await ImagePicker.requestCameraPermissionsAsync();
@@ -1086,7 +1118,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       setChangeRequestName('');
       setChangeRequestReason('');
       setChangeRequestAmount('');
-      setChangeRequestEvidence('');
+      setChangeRequestPhoto(null);
+      setChangeRequestType('labor');
+      setChangeRequestQty('1');
       setChangeRequestOpen(true);
     };
     const changeRequestParsedAmount = Number.parseFloat(String(changeRequestAmount || '').replace(',', '.'));
@@ -1094,7 +1128,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       && changeRequestReason.trim()
       && Number.isFinite(changeRequestParsedAmount)
       && changeRequestParsedAmount > 0
-      && changeRequestEvidence.trim();
+      && !!changeRequestPhoto?.id;
     const submitRequiredChangeRequest = () => {
       if (!canSubmitChangeRequest) return;
       pulseTabChange();
@@ -1104,8 +1138,10 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         status: 'pending',
         title: changeRequestName.trim(),
         description: changeRequestReason.trim(),
-        evidence: changeRequestEvidence.trim(),
+        evidencePhotoId: changeRequestPhoto?.id,
         amount: Math.round(changeRequestParsedAmount * 100) / 100,
+        type: changeRequestType,
+        ...(changeRequestType === 'part' ? { qty: Math.min(99, Math.max(1, parseInt(changeRequestQty, 10) || 1)) } : {}),
       };
       const previousApprovals = additionalApprovals;
       saveAdditionalApprovals([...additionalApprovals, nextItem]);
@@ -1281,12 +1317,28 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   </TouchableOpacity>
                 </View>
 
-                <Text style={styles.changeRequestLabel}>Work or part needed</Text>
+                {/* Labor or a part: one line each (work and a part together are two requests). */}
+                <View style={localStyles.typeRow}>
+                  {[['labor', 'Labor'], ['part', 'Part']].map(([value, label]) => (
+                    <TouchableOpacity
+                      key={value}
+                      style={[localStyles.typeBtn, changeRequestType === value && localStyles.typeBtnOn]}
+                      onPress={() => setChangeRequestType(value)}
+                      activeOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: changeRequestType === value }}
+                    >
+                      <Text style={[localStyles.typeText, changeRequestType === value && localStyles.typeTextOn]}>{label}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+
+                <Text style={styles.changeRequestLabel}>{changeRequestType === 'part' ? 'Part needed' : 'Work needed'}</Text>
                 <TextInput
                   style={styles.changeRequestInput}
                   value={changeRequestName}
                   onChangeText={setChangeRequestName}
-                  placeholder="Example: Battery terminal replacement"
+                  placeholder={changeRequestType === 'part' ? 'Example: Battery terminal' : 'Example: Battery cable replacement'}
                   placeholderTextColor="#5E646D"
                 />
 
@@ -1300,7 +1352,21 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   placeholderTextColor="#5E646D"
                 />
 
-                <Text style={styles.changeRequestLabel}>Price</Text>
+                {changeRequestType === 'part' && (
+                  <>
+                    <Text style={styles.changeRequestLabel}>Quantity</Text>
+                    <TextInput
+                      style={styles.changeRequestInput}
+                      value={changeRequestQty}
+                      onChangeText={(value) => setChangeRequestQty(value.replace(/[^0-9]/g, '').slice(0, 2))}
+                      placeholder="1"
+                      placeholderTextColor="#5E646D"
+                      keyboardType="number-pad"
+                    />
+                  </>
+                )}
+
+                <Text style={styles.changeRequestLabel}>{changeRequestType === 'part' ? 'Price (all of them)' : 'Price'}</Text>
                 <TextInput
                   style={styles.changeRequestInput}
                   value={changeRequestAmount}
@@ -1311,12 +1377,20 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 />
 
                 <Text style={styles.changeRequestLabel}>Evidence</Text>
-                <TouchableOpacity style={styles.changeRequestEvidenceBox} activeOpacity={0.84} onPress={() => setChangeRequestEvidence('Photo attached: damaged battery terminal')}>
-                  <Ionicons name={changeRequestEvidence ? 'checkmark-circle' : 'camera-outline'} size={20} color={changeRequestEvidence ? '#16A34A' : '#0053AD'} />
+                {/* A real photo (camera), saved on the server; the customer sees it with the request. */}
+                <TouchableOpacity style={styles.changeRequestEvidenceBox} activeOpacity={0.84} onPress={takeEvidencePhoto} disabled={!!changeRequestPhoto?.saving}>
+                  {changeRequestPhoto?.uri
+                    ? <Image source={{ uri: changeRequestPhoto.uri }} style={localStyles.evidenceThumb} />
+                    : <Ionicons name="camera-outline" size={20} color="#0053AD" />}
                   <View style={styles.changeRequestEvidenceTextWrap}>
-                    <Text style={styles.changeRequestEvidenceTitle}>{changeRequestEvidence ? 'Evidence attached' : 'Add required photo'}</Text>
-                    <Text style={styles.changeRequestEvidenceHint}>{changeRequestEvidence || 'Tap to attach a photo or note for the customer.'}</Text>
+                    <Text style={styles.changeRequestEvidenceTitle}>
+                      {changeRequestPhoto?.saving ? 'Saving photo…' : changeRequestPhoto?.id ? 'Photo attached' : changeRequestPhoto?.failed ? 'Photo not saved' : 'Add required photo'}
+                    </Text>
+                    <Text style={styles.changeRequestEvidenceHint}>
+                      {changeRequestPhoto?.id || changeRequestPhoto?.failed ? 'Tap to take it again.' : "Show the customer why it's needed."}
+                    </Text>
                   </View>
+                  {changeRequestPhoto?.saving && <ActivityIndicator size="small" color="#0053AD" />}
                 </TouchableOpacity>
 
                 <TouchableOpacity style={[styles.startInspectionBtn, !canSubmitChangeRequest && styles.startInspectionBtnDisabled]} activeOpacity={canSubmitChangeRequest ? 0.86 : 1} disabled={!canSubmitChangeRequest} onPress={submitRequiredChangeRequest}>
@@ -2886,3 +2960,13 @@ function InvoicePartyLine({ label, name, sub }) {
 }
 
 export default JobPopupScreen;
+
+// The Labor / Part switch of an extra-work request.
+const localStyles = StyleSheet.create({
+  typeRow: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: '#E9EDF2', marginBottom: 12 },
+  typeBtn: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  typeBtnOn: { backgroundColor: '#FFFFFF', shadowColor: '#001941', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  typeText: { color: '#5E646D', fontSize: 14, fontWeight: '700' },
+  typeTextOn: { color: '#0053AD' },
+  evidenceThumb: { width: 44, height: 44, borderRadius: 8, backgroundColor: '#E9EDF2' },
+});

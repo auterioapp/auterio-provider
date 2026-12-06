@@ -28,7 +28,7 @@ import JobDetailScreen from './screens/JobDetailScreen';
 import { getJobProgressIndex } from './utils/jobUtils';
 import { API_URL, TAB_BAR_PADDING, TAB_INDICATOR_EXTRA_WIDTH, TAB_INDICATOR_DROP_SCALE, TABS, ACTIVE_SHOP_STATUSES } from './constants';
 
-import { getServiceMeta, getRequestLocation, getBackendStatusFromWorkflowStage, jobStatusRank } from './utils/serviceUtils';
+import { getServiceMeta, getRequestLocation, getBackendStatusFromWorkflowStage, jobStatusRank, getDiagnosisSchema } from './utils/serviceUtils';
 import { loadPricing, savePricing, DEFAULT_PRICING } from './utils/pricingStore';
 import { loadTaxRate } from './utils/taxRate';
 import { setAuthFailureHandler as setApiAuthFailureHandler } from './apiClient';
@@ -112,6 +112,25 @@ const MOBILE_STAGE_FROM_STATUS = {
 // The step a swipe back leads to (JobPopupScreen goBack); steps without one
 // (waiting for the customer, working, completing) don't swipe.
 const JOB_PREVIOUS_STAGE = { route: 'accepted', arrived: 'route', diagnosis: 'arrived', estimate: 'diagnosis' };
+
+// The diagnosis as the customer reads it: each answered check as { label, value }
+// in words, and the measured value with its unit. Unanswered checks are left out.
+function diagnosisInWords(job, workflow) {
+  if (!job) return {};
+  const schema = getDiagnosisSchema(job) || {};
+  const answers = workflow.diagnosisAnswers || {};
+  const checks = (schema.checks || [])
+    .map(check => {
+      const option = (check.options || []).find(item => item.value === answers[check.key]);
+      return option ? { key: check.key, label: check.label, value: option.label } : null;
+    })
+    .filter(Boolean);
+  const reading = String(workflow.batteryVoltage || '').trim();
+  const metric = schema.metric && reading
+    ? { label: schema.metric.label, value: reading, unit: schema.metric.unit || '' }
+    : null;
+  return { checks, ...(metric ? { metric } : {}) };
+}
 
 function normalizeOrderToJob(order) {
   const serviceMeta = getServiceMeta(order);
@@ -1239,6 +1258,9 @@ function AppInner() {
           batteryVoltage: currentWorkflow.batteryVoltage || null,
           diagnosisNotes: currentWorkflow.diagnosisNotes || '',
           answers: currentWorkflow.diagnosisAnswers || {},
+          // The same results in words, for the customer's Service Details
+          // ("Battery condition: Weak", "Tire pressure: 105 PSI"): only what was checked.
+          ...diagnosisInWords(acceptedJobs.find(job => String(job.id) === String(jobId)), currentWorkflow),
         },
       };
     }
