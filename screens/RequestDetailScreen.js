@@ -180,7 +180,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
             <Text style={styles.verifiedTitle} numberOfLines={1}>{isCustomerVerified ? 'Verified Customer' : 'Customer'}</Text>
             {isCustomerVerified && (
               <View style={[styles.trustedLine, styles.verifiedTrustedLine]}>
-                <Ionicons name="shield-checkmark-outline" size={13} color="#0053AD" />
+                <Ionicons name="shield-checkmark-outline" size={15} color="#0053AD" />
                 <Text style={styles.verifiedTrusted} numberOfLines={1}>Verified & trusted</Text>
               </View>
             )}
@@ -199,7 +199,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
             <Text style={styles.serviceType} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>{displayVehicle}</Text>
             {hasVin && (
               <View style={[styles.trustedLine, styles.vehicleTrustedLine]}>
-                <Ionicons name="checkmark-circle-outline" size={13} color="#0053AD" />
+                <Ionicons name="checkmark-circle-outline" size={15} color="#0053AD" />
                 <Text style={styles.verifiedTrusted}>VIN on file</Text>
               </View>
             )}
@@ -373,9 +373,9 @@ const styles = StyleSheet.create({
   verifiedInfo: { flex: 1, minWidth: 0 },
   verifiedTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700', marginBottom: 3 },
   trustedLine: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  verifiedTrustedLine: { minHeight: 16 },
-  vehicleTrustedLine: { minHeight: 16 },
-  verifiedTrusted: { color: '#0053AD', fontSize: 10, lineHeight: 14, fontWeight: '700' },
+  verifiedTrustedLine: { minHeight: 18 },
+  vehicleTrustedLine: { minHeight: 18 },
+  verifiedTrusted: { color: '#0053AD', fontSize: 12, lineHeight: 16, fontWeight: '700' },
   // The customer and vehicle cards share one layout: same size, and the right
   // part set off by a thin line (lockedContact / vehicleMetaBox).
   lockedContact: { width: 110, minHeight: 44, borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 8, alignItems: 'center', justifyContent: 'center', gap: 3 },
