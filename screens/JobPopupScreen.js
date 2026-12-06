@@ -49,34 +49,54 @@ function warrantyLine(warranty) {
   return `${parts.join(' / ')} warranty on parts and labor`;
 }
 
+// How often the provider's position goes to the customer while on the way.
+const SEND_EVERY_MS = 5000;
+
 function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel, refreshControl, providerLiveCoord, reachedRank = -1, backRef }) {
   const { provider } = useProvider();
   const serviceMeta = getServiceMeta(job);
   const [routeOpen, setRouteOpen] = useState(workflow.stage === 'route');
 
-  // While en route, periodically push the provider's live GPS position to the
-  // backend (order.tracking.providerLatitude/Longitude) so the customer's app can
-  // compute a real distance-based ETA instead of a static dispatch estimate.
+  // While on the way, the provider's position goes to the server every 5 seconds
+  // or 20 meters (order.tracking.providerLatitude/Longitude/Heading): the customer
+  // watches them drive on the map and gets the ETA from the server's route.
+  // Foreground only for now (this screen open).
   useEffect(() => {
-    if (!routeOpen) return;
+    if (!routeOpen) return undefined;
     let cancelled = false;
-    const sendLocation = async () => {
+    let subscription = null;
+    let lastSent = 0;
+    const send = (coords) => {
+      const now = Date.now();
+      if (cancelled || now - lastSent < SEND_EVERY_MS) return;
+      lastSent = now;
+      onWorkflowChange?.({
+        stage: 'route',
+        providerLocation: {
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          // Degrees from north while moving; -1 / null when the phone can't tell.
+          ...(Number.isFinite(coords.heading) && coords.heading >= 0 ? { heading: coords.heading } : {}),
+        },
+      });
+    };
+    (async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status !== 'granted' || cancelled) return;
-        const position = await Location.getCurrentPositionAsync({});
+        const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+        send(first.coords);
         if (cancelled) return;
-        onWorkflowChange?.({
-          stage: 'route',
-          providerLocation: { latitude: position.coords.latitude, longitude: position.coords.longitude },
-        });
+        subscription = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.High, timeInterval: SEND_EVERY_MS, distanceInterval: 20 },
+          (position) => send(position.coords),
+        );
+        if (cancelled) subscription.remove();
       } catch (error) {
         console.log('Provider location send error:', error.message);
       }
-    };
-    sendLocation();
-    const interval = setInterval(sendLocation, 20000);
-    return () => { cancelled = true; clearInterval(interval); };
+    })();
+    return () => { cancelled = true; subscription?.remove(); };
   }, [routeOpen]);
   const [arrivedOpen, setArrivedOpen] = useState(workflow.stage === 'arrived');
   const [diagnosisOpen, setDiagnosisOpen] = useState(workflow.stage === 'diagnosis');
