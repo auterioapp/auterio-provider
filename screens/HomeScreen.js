@@ -11,6 +11,7 @@ import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats
 import { useProvider } from '../ProviderContext';
 import { bookingTimeLabel, searchTimeLeft, splitRequests } from '../utils/requestTime';
 import BlueWaveFill from '../components/BlueWaveFill';
+import OnlinePill from '../components/OnlinePill';
 
 const DEMO_INCOMING_REQUEST = {
   id: 'demo-request-001',
@@ -126,9 +127,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   const featuredRequest = nowRequests[0] || null;
   const hasRealRequests = requests.length > 0;
   const showDemoPromo = isDemo && !hasRealRequests && !showDemoRequest && !showDemoBooking;
-  const isLocked = !isDemo && verificationStatus !== 'verified';
+  // The same rule as Availability in Profile: a finished profile and a verified
+  // account before going online.
+  const needsSetup = !isDemo && !profileComplete;
+  const isLocked = !isDemo && (verificationStatus !== 'verified' || needsSetup);
   const status = isLocked
-    ? (verificationStatus === 'pending_review'
+    ? needsSetup
+      ? { icon: 'construct-outline', color: '#EA580C', text: 'Finish setting up your profile to go online.' }
+      : (verificationStatus === 'pending_review'
       ? { icon: 'time-outline', color: '#EA580C', text: "Account under review. You can go online once it's approved." }
       : { icon: 'lock-closed', color: '#5E646D', text: 'Upload your documents in Profile to go online.' })
     : online
@@ -149,25 +155,17 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       <View style={styles.header}>
         <View><Text style={[styles.title, styles.homeTitle]}>Dashboard</Text></View>
         <View style={styles.headerActions}>
-          {/* Whether requests come in: the whole pill switches it, green when online. */}
-          <TouchableOpacity
-            activeOpacity={0.8}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: online && !isLocked, disabled: isLocked }}
-            accessibilityLabel={isLocked ? 'Locked until your account is verified' : online ? 'Online, receiving requests' : 'Offline'}
-            onPress={isLocked ? () => Alert.alert(
+          {/* Whether requests come in (components/OnlinePill). */}
+          <OnlinePill
+            online={online}
+            locked={isLocked}
+            onPress={needsSetup ? () => onGoToProfile && onGoToProfile() : isLocked ? () => Alert.alert(
               'Account not verified',
               verificationStatus === 'pending_review'
-                ? 'Your account is under review. You can go online once it\'s approved.'
+                ? "Your account is under review. You can go online once it's approved."
                 : 'Upload your documents in Profile to activate your account and go online.'
             ) : () => setOnline(!online)}
-          >
-            <View style={[styles.onlinePill, online && !isLocked && styles.onlinePillActive, isLocked && styles.onlinePillLocked]}>
-              {isLocked && <AppIcon name="lock-closed" size={12} color={ICON.secondary} />}
-              <Text style={[styles.onlineText, online && !isLocked && styles.onlineTextActive]}>{isLocked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
-              <OnlineToggle on={online && !isLocked} disabled={isLocked} />
-            </View>
-          </TouchableOpacity>
+          />
           {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}
           <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84} onPress={onOpenNotifications} accessibilityLabel={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}>
             <AppIcon name="notifications-outline" size={19} color="#001941" />
@@ -515,19 +513,6 @@ function Tile({ title, value, icon, tint, valueColor = '#001941', onPress }) {
   );
 }
 
-// The pill's switch: grey and left when offline, green and right when online.
-function OnlineToggle({ on, disabled }) {
-  const x = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(x, { toValue: on ? 1 : 0, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [on, x]);
-  return (
-    <View style={[styles.toggleTrack, on && styles.toggleTrackOn, disabled && styles.toggleTrackOff]}>
-      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }) }] }]} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#020C1A' },
   homeContainer: { backgroundColor: '#FBFCFE' },
@@ -559,15 +544,6 @@ const styles = StyleSheet.create({
   softBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  onlinePill: { height: 30, borderRadius: 15, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E1E6ED', flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 10, paddingRight: 4 },
-  onlinePillActive: { backgroundColor: '#E9F8EF', borderColor: '#B8E6C8' },
-  onlinePillLocked: { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' },
-  onlineText: { color: '#5E646D', fontSize: 12, fontWeight: '700' },
-  onlineTextActive: { color: '#15803D' },
-  toggleTrack: { width: 30, height: 20, borderRadius: 10, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
-  toggleTrackOn: { backgroundColor: '#16A34A' },
-  toggleTrackOff: { opacity: 0.5 },
-  toggleThumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
   bellBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -5, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },

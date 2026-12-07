@@ -8,6 +8,7 @@ import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import ReviewsScreen from './ReviewsScreen';
 import ServicesScreen from './ServicesScreen';
+import OnlinePill from '../components/OnlinePill';
 import ServiceRadiusScreen from './ServiceRadiusScreen';
 import TrustComplianceScreen from './TrustComplianceScreen';
 import AppSettingsScreen from './AppSettingsScreen';
@@ -430,19 +431,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                 : online ? 'You are visible for new requests' : 'You are not receiving requests'}
             </Text>
           </View>
-          <View style={styles.profileStatusToggle}>
-            <Text style={[styles.profileStatusText, online && canGoOnline && styles.profileStatusTextOnline]}>
-              {canGoOnline ? (online ? 'Online' : 'Offline') : 'Locked'}
-            </Text>
-            <Switch
-              value={online && canGoOnline}
-              onValueChange={handleSetOnline}
-              disabled={!canGoOnline}
-              trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
-              thumbColor={online && canGoOnline ? '#FFFFFF' : '#5E646D'}
-              style={styles.profileOnlineSwitch}
-            />
-          </View>
+          {/* The same pill as on Home (components/OnlinePill). */}
+          <OnlinePill online={online} locked={!canGoOnline} onPress={() => handleSetOnline(!online)} />
         </View>
 
         {menuSections.map(section => (

@@ -63,21 +63,13 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
   const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [modalVisible, setModalVisible] = useState(visible);
-  const [allowScheduling, setAllowScheduling] = useState(false);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
 
   useEffect(() => {
     if (visible) {
       loadAppointments();
-      loadPricing().then(p => setAllowScheduling(p.allowScheduling ?? false));
     }
   }, [visible]);
-
-  const changeAllowScheduling = async (val) => {
-    setAllowScheduling(val);
-    const current = await loadPricing();
-    await savePricing({ ...current, allowScheduling: val });
-  };
 
   useEffect(() => {
     if (visible) {
@@ -160,21 +152,6 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
             <Ionicons name="chevron-forward" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
-
-        {providerType === 'both' && (
-          <View style={styles.schedulingRow}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.schedulingLabel}>Allow Scheduling</Text>
-              <Text style={styles.schedulingSublabel}>Offer customers a scheduled appointment option</Text>
-            </View>
-            <Switch
-              value={allowScheduling}
-              onValueChange={changeAllowScheduling}
-              trackColor={{ false: '#E6E8EB', true: '#7C3AED' }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
-        )}
 
         {/* Day strip */}
         <View style={styles.dayStrip}>

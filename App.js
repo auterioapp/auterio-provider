@@ -698,7 +698,8 @@ function AppInner() {
     }
     setProviderType(pt);
     providerTypeRef.current = pt;
-    const scheduling = pt === 'shop' ? true : pt === 'mobile' ? false : (pricing.allowScheduling ?? false);
+    // A shop takes bookings, so Shop and Mobile & Shop do; Mobile doesn't. (No separate switch.)
+    const scheduling = pt === 'shop' || pt === 'both';
     setAllowScheduling(scheduling);
   }, [isDemo, provider.id, updateProvider]);
 
@@ -724,7 +725,7 @@ function AppInner() {
         const pt = p.providerType || 'mobile';
         setProviderType(pt);
         providerTypeRef.current = pt;
-        const scheduling = pt === 'shop' ? true : pt === 'mobile' ? false : (p.allowScheduling ?? false);
+        const scheduling = pt === 'shop' || pt === 'both';
         setAllowScheduling(scheduling);
       });
     }

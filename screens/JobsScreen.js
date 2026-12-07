@@ -146,11 +146,6 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
           tabs={tabs}
           activeKey={activeTab}
           onChange={setActiveTab}
-          // A little smaller than the default tabs.
-          tabBarStyle={styles.jobsTabBar}
-          tabStyle={styles.jobsTab}
-          tabTextStyle={styles.jobsTabText}
-          indicatorStyle={styles.jobsTabIndicator}
           pagerStyle={styles.jobsSwipePager}
           pageStyle={styles.jobsSwipePage}
         >
@@ -385,10 +380,6 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 11 },
   searchBox: { flex: 1, height: 40, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10 },
   searchInput: { flex: 1, color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '500', paddingVertical: 0 },
-  jobsTabBar: { height: 38, borderRadius: 12, marginBottom: 12 },
-  jobsTab: { height: 30, borderRadius: 9 },
-  jobsTabText: { fontSize: 13 },
-  jobsTabIndicator: { borderRadius: 9 },
   jobsSwipePager: { minHeight: 640 },
   jobsSwipePage: { minHeight: 640 },
   jobsSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
