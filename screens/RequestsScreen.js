@@ -78,14 +78,11 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
       {showBookings ? (
         <SwipePager
           tabs={[
-            { key: 'now', label: `Now (${nowRequests.length})` },
-            { key: 'bookings', label: `Bookings (${bookings.length})` },
+            { key: 'now', label: 'Now', count: nowRequests.length },
+            { key: 'bookings', label: 'Bookings', count: bookings.length },
           ]}
           activeKey={filter === 'bookings' ? 'bookings' : 'now'}
           onChange={onFilterChange}
-          tabBarStyle={styles.requestTabs}
-          tabStyle={styles.requestTab}
-          tabTextStyle={styles.requestTabText}
           pagerStyle={styles.requestsSwipePager}
           pageStyle={styles.requestsSwipePage}
         >
@@ -256,9 +253,6 @@ const styles = StyleSheet.create({
   requestsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FBFCFE' },
   requestsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   requestsTitle: { color: '#001941', fontSize: 30, lineHeight: 36, fontWeight: '800' },
-  requestTabs: { height: 42, flexDirection: 'row', borderRadius: 21, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#ECEEF0', padding: 3, marginBottom: 12 },
-  requestTab: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  requestTabText: { color: '#5E646D', fontSize: 14, fontWeight: '600' },
   requestsSwipePager: { minHeight: 520 },
   requestsSwipePage: { minHeight: 520 },
   requestList: { gap: 12 },

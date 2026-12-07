@@ -59,17 +59,19 @@ const ratingLabel = (average) => {
 };
 
 // Shapes GET /profiles/:id/reviews into what the demo data already looks like.
+// Reviews are anonymous (backend services/reviews.anonymousReviews): no name,
+// and only the month, so the provider can't tell whose a review is.
 function toScreenData(payload) {
   const distribution = [5, 4, 3, 2, 1].map(stars => ({ stars, count: payload.distribution?.[stars] || 0 }));
   return {
     rating: { average: payload.average ?? 0, total: payload.count || 0, label: ratingLabel(payload.average || 0), distribution },
     reviews: (payload.reviews || []).map((review, index) => ({
       id: review.id,
-      name: review.name,
-      date: new Date(review.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+      name: 'Verified customer',
+      date: review.month ? new Date(review.month).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '',
       rating: review.rating,
-      text: review.comment || review.tags.join(' · '),
-      initials: review.name.split(' ').map(part => part[0]).join('').slice(0, 2).toUpperCase(),
+      text: review.comment || (review.tags || []).join(' · '),
+      anonymous: true,
       avatarColor: AVATAR_COLORS[index % AVATAR_COLORS.length],
     })),
   };
@@ -171,7 +173,9 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
               <View key={review.id} style={[styles.reviewItem, index > 0 && styles.reviewItemBorder]}>
                 <View style={styles.reviewTop}>
                   <View style={[styles.avatar, { backgroundColor: review.avatarColor }]}>
-                    <Text style={styles.avatarText}>{review.initials}</Text>
+                    {review.anonymous
+                      ? <Ionicons name="person" size={18} color="#FFFFFF" />
+                      : <Text style={styles.avatarText}>{review.initials}</Text>}
                   </View>
                   <View style={styles.reviewMeta}>
                     <Text style={styles.reviewName}>{review.name}</Text>

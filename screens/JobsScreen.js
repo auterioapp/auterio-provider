@@ -44,9 +44,9 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
     .sort((a, b) => new Date(finishedAt(b) || 0) - new Date(finishedAt(a) || 0));
 
   const tabs = [
-    { key: 'active', label: 'Active', icon: 'time-outline', color: '#008DDC', count: activeJobsList.length },
-    ...(hasAppointments ? [{ key: 'scheduled', label: 'Scheduled', icon: 'calendar-outline', color: '#008DDC', count: scheduledJobsList.length }] : []),
-    { key: 'completed', label: 'Completed', icon: 'checkmark-circle', color: '#16A34A', count: completedJobs.length },
+    { key: 'active', label: 'Active', color: '#008DDC', count: activeJobsList.length },
+    ...(hasAppointments ? [{ key: 'scheduled', label: 'Scheduled', color: '#008DDC', count: scheduledJobsList.length }] : []),
+    { key: 'completed', label: 'Completed', color: '#16A34A', count: completedJobs.length },
   ];
 
   // Completed, by day (newest first), with what the provider earned that day.
@@ -146,11 +146,6 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
           tabs={tabs}
           activeKey={activeTab}
           onChange={setActiveTab}
-          tabBarStyle={styles.jobsTabs}
-          tabStyle={styles.jobsTab}
-          tabTextStyle={styles.jobsTabText}
-          activeTextStyle={styles.jobsTabTextActive}
-          indicatorStyle={styles.jobsTabIndicator}
           pagerStyle={styles.jobsSwipePager}
           pageStyle={styles.jobsSwipePage}
         >
@@ -401,11 +396,6 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 11 },
   searchBox: { flex: 1, height: 40, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10 },
   searchInput: { flex: 1, color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '500', paddingVertical: 0 },
-  jobsTabs: { height: 40, borderRadius: 10, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', padding: 2, marginBottom: 12, position: 'relative', overflow: 'hidden' },
-  jobsTab: { flex: 1, height: 34, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, zIndex: 1 },
-  jobsTabText: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
-  jobsTabTextActive: { color: '#001941' },
-  jobsTabIndicator: { borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0' },
   jobsSwipePager: { minHeight: 640 },
   jobsSwipePage: { minHeight: 640 },
   jobsSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },

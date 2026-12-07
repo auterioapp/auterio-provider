@@ -13,6 +13,7 @@ import { MAP_PROVIDER } from '../components/mapProvider';
 import { RequestInfoRow } from './RequestDetailScreen';
 import { JobStepper } from './JobDetailScreen';
 import { useProvider } from '../ProviderContext';
+import { invoiceFromOrder, paymentBadge } from '../utils/invoiceData';
 import styles from '../appStyles';
 import { fetchJson } from '../jobApiClient';
 import useDriveRoute from '../utils/useDriveRoute';
@@ -21,7 +22,7 @@ import { pulseTabChange } from '../utils/haptics';
 import { API_URL, JOB_STEPS } from '../constants';
 import { getJobProgressIndex } from '../utils/jobUtils';
 import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getCustomerComplaintItems, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor } from '../utils/serviceUtils';
-import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData } from '../utils/estimateUtils';
+import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData, getProviderEarnings } from '../utils/estimateUtils';
 import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import OrderPhotos from '../components/OrderPhotos';
@@ -153,6 +154,13 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       .catch(() => setCustomerStats(null))
       .finally(() => setCustomerStatsLoading(false));
   };
+  // A finished job shows whether the customer came back to this provider, so
+  // their history with them is loaded with it.
+  useEffect(() => {
+    const customerId = job.customer?.id;
+    if (job.status !== 'completed' || !customerId) return;
+    fetchJson(`${API_URL}/orders/customer-stats/${customerId}`).then(setCustomerStats).catch(() => {});
+  }, [job.status, job.customer?.id]);
   const closeCustomerProfile = (velocity = 1200) => {
     Animated.spring(cpPanX, {
       toValue: Dimensions.get('window').width,
@@ -2086,13 +2094,17 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailContent} refreshControl={refreshControl}>
 
-          {/* Completed badge + title */}
-          <View style={styles.detailCompletedBadge}>
-            <Ionicons name="checkmark-circle" size={15} color="#16A34A" />
-            <Text style={styles.detailCompletedBadgeText}>Completed</Text>
+          {/* The job and Completed beside it, then when and its number (as the customer's order). */}
+          <View style={styles.detailTitleRow}>
+            <Text style={[styles.detailTitle, styles.detailTitleText]} numberOfLines={2}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
+            <View style={styles.detailCompletedBadge}>
+              <Ionicons name="checkmark-circle" size={18} color="#16A34A" />
+              <Text style={styles.detailCompletedBadgeText}>Completed</Text>
+            </View>
           </View>
-          <Text style={styles.detailTitle}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
-          <Text style={styles.detailSubtitle}>{completedDate ? dateLabel(completedDate) : 'Recently completed'}{'  ·  Order #'}{job.number || '00000'}</Text>
+          <Text style={styles.detailSubtitle}>
+            {[completedDate && `${dateLabel(completedDate)}, ${timeLabel(completedDate)}`, job.number && `Order #${job.number}`].filter(Boolean).join('  ·  ') || 'Recently completed'}
+          </Text>
 
           {/* Customer card */}
           <View style={styles.detailProviderCard}>
@@ -2101,21 +2113,30 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <Text style={styles.detailProviderInitials}>{job.customer?.initials || 'CU'}</Text>
               </View>
               <View style={{ flex: 1 }}>
-                <View style={styles.detailProviderNameRow}>
-                  <Text style={styles.detailProviderName}>{job.customer?.name || 'Customer'}</Text>
-                  <View style={styles.detailProviderReturningPill}>
-                    <Ionicons name="bag-outline" size={11} color="#16A34A" />
-                    <Text style={styles.detailProviderReturningText}>Returning</Text>
-                  </View>
-                </View>
-                <View style={styles.detailProviderBadgeRow}>
-                  <View style={styles.detailProviderVerifiedPill}>
-                    <Ionicons name="shield-checkmark-outline" size={11} color="#008DDC" />
-                    <Text style={styles.detailProviderVerifiedText}>Verified</Text>
-                  </View>
-                  <Ionicons name="star" size={11} color="#FFC107" />
-                  <Text style={styles.detailProviderRatingValue}>4.9</Text>
-                </View>
+                <Text style={styles.detailProviderName} numberOfLines={1}>{job.customer?.name || 'Customer'}</Text>
+                {/* Only what's true: a confirmed phone, and whether they came back to you
+                    (this job counts among the completed ones, so "returning" is more than one). */}
+                {(() => {
+                  const jobsWithYou = Number(customerStats?.completedJobs) || 0;
+                  const returning = jobsWithYou > 1;
+                  if (!job.customer?.phoneVerified && !returning) return null;
+                  return (
+                    <View style={styles.detailProviderBadgeRow}>
+                      {returning && (
+                        <View style={styles.detailProviderReturningPill}>
+                          <Ionicons name="repeat" size={12} color="#16A34A" />
+                          <Text style={styles.detailProviderReturningText}>Returning · {jobsWithYou} jobs with you</Text>
+                        </View>
+                      )}
+                      {!!job.customer?.phoneVerified && (
+                        <View style={styles.detailProviderVerifiedPill}>
+                          <Ionicons name="shield-checkmark-outline" size={12} color="#008DDC" />
+                          <Text style={styles.detailProviderVerifiedText}>Verified</Text>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })()}
               </View>
               <View style={styles.detailProviderActions}>
                 <TouchableOpacity style={styles.detailProviderBtn} onPress={openCustomerProfile}>
@@ -2123,29 +2144,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   <Text style={styles.detailProviderBtnText}>View Profile</Text>
                 </TouchableOpacity>
               </View>
-            </View>
-          </View>
-
-          {/* Payment card */}
-          <View style={styles.detailPriceCard}>
-            <View style={styles.detailPriceTop}>
-              {/* The card can fail at completion: then the job is unpaid, not "paid". */}
-              <Text style={styles.detailPriceLabel}>{job.payment?.status === 'payment_failed' ? 'Total Due' : 'Total Paid'}</Text>
-              <View style={[styles.detailPaidBadge, job.payment?.status === 'payment_failed' && styles.unpaidBadge]}>
-                <Ionicons name={job.payment?.status === 'payment_failed' ? 'alert-circle' : 'checkmark-circle'} size={13} color={job.payment?.status === 'payment_failed' ? '#DC2626' : '#16A34A'} />
-                <Text style={[styles.detailPaidText, job.payment?.status === 'payment_failed' && styles.unpaidText]}>{job.payment?.status === 'payment_failed' ? 'UNPAID' : 'PAID'}</Text>
-              </View>
-            </View>
-            <Text style={styles.detailPriceValue}>{formatCurrency(completedFinalTotal)}</Text>
-            <View style={styles.detailPaymentRow}>
-              <View style={styles.detailPaymentLeft}>
-                <Text style={styles.detailPaymentMethod}>{completedPaymentMethod}</Text>
-              </View>
-              <TouchableOpacity style={styles.detailInvoiceLink} onPress={() => setCompletedInvoicePreviewOpen(true)}>
-                <Ionicons name="document-text-outline" size={14} color="#0053AD" />
-                <Text style={styles.detailInvoiceLinkText}>View Invoice</Text>
-                <Ionicons name="chevron-forward" size={13} color="#0053AD" />
-              </TouchableOpacity>
             </View>
           </View>
 
@@ -2157,9 +2155,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <Text style={styles.detailGridTitle}>Vehicle</Text>
               </View>
               <Text style={styles.detailGridMain}>{vehicleDisplayParts.main}{!!vehicleDisplayParts.suffix && <Text style={styles.serviceTypeSuffix}>{vehicleDisplayParts.suffix}</Text>}</Text>
+              {/* The mileage when it was given (nothing otherwise), and the VIN if known. */}
+              {Number(job.vehicle?.mileage) > 0 && <Text style={styles.detailGridSub}>{`${Number(job.vehicle.mileage).toLocaleString()} mi`}</Text>}
               {hasVin && (
                 <View style={styles.detailVinPill}>
-                  <Text style={styles.detailVinPillText}>VIN {vin}</Text>
+                  <Text style={styles.detailVinPillText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>VIN {vin}</Text>
                 </View>
               )}
             </View>
@@ -2168,7 +2168,16 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <Ionicons name="location-outline" size={15} color="#5E646D" />
                 <Text style={styles.detailGridTitle}>Service Location</Text>
               </View>
-              <Text style={styles.detailGridMain} numberOfLines={2}>{address}</Text>
+              {/* The street, then the city (as on the customer's order). */}
+              {(() => {
+                const parts = String(address || '').split(',').map(part => part.trim()).filter(Boolean);
+                return (
+                  <>
+                    <Text style={styles.detailGridMain} numberOfLines={2}>{parts[0] || address}</Text>
+                    {parts.length > 1 && <Text style={styles.detailGridSub} numberOfLines={2}>{parts.slice(1).join(', ')}</Text>}
+                  </>
+                );
+              })()}
             </View>
           </View>
 
@@ -2200,27 +2209,75 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             );
           })()}
 
-          {/* Price breakdown */}
-          <View style={styles.detailBreakdownCard}>
-            <Text style={styles.detailBreakdownTitle}>Price Breakdown</Text>
-            <View style={styles.detailBreakdownRow}>
-              <Text style={styles.detailBreakdownLabel}>Service Call</Text>
-              <Text style={styles.detailBreakdownValue}>$45.00</Text>
-            </View>
-            <View style={styles.detailBreakdownRow}>
-              <Text style={styles.detailBreakdownLabel}>Labor</Text>
-              <Text style={styles.detailBreakdownValue}>$20.00</Text>
-            </View>
-            <View style={styles.detailBreakdownRow}>
-              <Text style={styles.detailBreakdownLabel}>Tax</Text>
-              <Text style={styles.detailBreakdownValue}>$0.00</Text>
-            </View>
-            <View style={styles.detailBreakdownDivider} />
-            <View style={styles.detailBreakdownRow}>
-              <Text style={styles.detailBreakdownTotal}>Total</Text>
-              <Text style={styles.detailBreakdownTotalValue}>{formatCurrency(completedFinalTotal)}</Text>
-            </View>
-          </View>
+          {/* Payment Summary: the same lines as the customer's (utils/invoiceData, so
+              they add up to the total), then what the platform keeps and what the
+              provider earned, and whether it has been paid out. */}
+          {(() => {
+            const invoice = invoiceFromOrder(job);
+            const badge = paymentBadge(job);
+            const itemsOf = (title) => invoice?.sections.find(section => section.title === title)?.items || [];
+            const sum = (items) => (items.length ? Math.round(items.reduce((acc, item) => acc + Number(item.amount || 0), 0) * 100) / 100 : null);
+            const added = itemsOf('Additional Work');
+            const fees = itemsOf('Fees');
+            const rows = [
+              ['Labor', sum([...itemsOf('Labor'), ...itemsOf('Recommended Labor'), ...added.filter(item => item.type !== 'part')])],
+              ['Parts', sum([...itemsOf('Parts & Materials'), ...itemsOf('Recommended Parts'), ...added.filter(item => item.type === 'part')])],
+              ...fees.map(fee => [String(fee.label || 'Fee').replace(/\s*\(included\)$/i, ''), fee.included ? 'Included' : Number(fee.amount) || 0]),
+              ['Tax', invoice?.subtotal ? invoice.tax : null],
+            ].filter(([label, value]) => value != null || label === 'Labor');
+            const total = Number(invoice?.total ?? completedFinalTotal) || 0;
+            const counted = rows.reduce((acc, [, value]) => acc + (typeof value === 'number' ? value : 0), 0);
+            const difference = Math.round((total - counted) * 100) / 100;
+            if (Math.abs(difference) >= 0.01) rows.splice(rows.length - 1, 0, [invoice?.minimumCharge ? 'Minimum charge' : 'Other', difference]);
+            const earnings = getProviderEarnings(job, workflow, job.additionalApprovals, null, provider?.commissionRate);
+            const payout = job.payment?.payoutStatus === 'transferred'
+              ? { text: 'Paid out', color: '#16A34A', icon: 'checkmark-circle' }
+              : job.payment?.payoutStatus === 'failed'
+                ? { text: 'Payout failed', color: '#DC2626', icon: 'alert-circle' }
+                : { text: 'Payout pending', color: '#5E646D', icon: 'time-outline' };
+            const unpaid = badge.tone === 'unpaid';
+            return (
+              <View style={styles.detailBreakdownCard}>
+                <View style={styles.detailBreakdownHead}>
+                  <Text style={styles.detailBreakdownTitle}>Payment Summary</Text>
+                  <TouchableOpacity style={styles.detailInvoiceLink} onPress={() => setCompletedInvoicePreviewOpen(true)} activeOpacity={0.7} accessibilityRole="button">
+                    <Text style={styles.detailInvoiceLinkText}>View invoice</Text>
+                    <Ionicons name="chevron-forward" size={13} color="#0053AD" />
+                  </TouchableOpacity>
+                </View>
+                {rows.map(([label, value]) => (
+                  <View key={label} style={styles.detailBreakdownRow}>
+                    <Text style={styles.detailBreakdownLabel}>{label}</Text>
+                    <Text style={styles.detailBreakdownValue}>{typeof value === 'string' ? value : value != null ? formatCurrency(value) : '—'}</Text>
+                  </View>
+                ))}
+                <View style={styles.detailBreakdownDivider} />
+                <View style={styles.detailBreakdownRow}>
+                  <Text style={styles.detailBreakdownTotal}>{badge.totalLabel}</Text>
+                  <Text style={[styles.detailBreakdownTotalValue, unpaid && { color: '#DC2626' }]}>{formatCurrency(total)}</Text>
+                </View>
+                <Text style={styles.detailPaidWith}>{unpaid ? "The customer's card was declined" : completedPaymentMethod}</Text>
+
+                {/* What the provider gets. */}
+                <View style={styles.detailEarnBox}>
+                  <View style={styles.detailBreakdownRow}>
+                    <Text style={styles.detailBreakdownLabel}>Platform fee ({Math.round((earnings.commissionRate || 0) * 100)}%{earnings.partsTotal > 0 ? ', not on parts' : ''})</Text>
+                    <Text style={styles.detailBreakdownValue}>−{formatCurrency(earnings.commission)}</Text>
+                  </View>
+                  <View style={[styles.detailBreakdownRow, { marginBottom: 0 }]}>
+                    <Text style={styles.detailEarnLabel}>You earned</Text>
+                    <Text style={styles.detailEarnValue}>{formatCurrency(earnings.netEarnings)}</Text>
+                  </View>
+                  {!unpaid && (
+                    <View style={styles.detailPayoutRow}>
+                      <Ionicons name={payout.icon} size={14} color={payout.color} />
+                      <Text style={[styles.detailPayoutText, { color: payout.color }]}>{payout.text}</Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+            );
+          })()}
 
         </ScrollView>
 
