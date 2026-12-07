@@ -1669,7 +1669,7 @@ function AppInner() {
               completedOrders={completedOrders}
               scheduledJobs={todayScheduledJobs}
               onOpenRequest={setSelectedRequest}
-              onViewAll={() => setActiveScreen('requests')}
+              onViewAll={() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'requests')))}
               allowScheduling={allowScheduling}
               onAccept={acceptOrder}
               onDecline={dismissRequest}

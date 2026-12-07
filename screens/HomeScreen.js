@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
-import { Alert, Animated, Easing, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Easing, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
@@ -109,20 +111,21 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   const todayStats = getTodayCompletedStats(completedOrders, provider?.commissionRate);
   const recentActivity = isDemo ? [] : [...completedOrders]
     .sort((a, b) => new Date(b.completedAt || b.updatedAt || 0) - new Date(a.completedAt || a.updatedAt || 0))
-    .slice(0, 5)
+    .slice(0, 3)
     .map(order => {
       const meta = getServiceMeta(order);
       const amount = getProviderEarnings(order, null, order.additionalApprovals, null, provider?.commissionRate).netEarnings;
+      // The service and its icon, the vehicle and when, and what the provider earned.
+      const vehicle = [order.vehicle?.year, order.vehicle?.make, order.vehicle?.model].filter(Boolean).join(' ');
       return {
         key: order.id || order._id,
-        icon: 'checkmark-circle',
-        color: '#16A34A',
-        title: 'Job completed',
-        meta: `${meta.title} · ${formatActivityDate(order.completedAt || order.updatedAt)}`,
-        value: formatCurrency(amount),
+        order,
+        fallbackIcon: meta.icon,
+        title: meta.title,
+        meta: [vehicle, formatActivityDate(order.completedAt || order.updatedAt)].filter(Boolean).join(' · '),
+        value: `+${formatCurrency(amount)}`,
       };
     });
-  const [showAllRequests, setShowAllRequests] = useState(false);
   const [showDemoRequest, setShowDemoRequest] = useState(true);
   const [showDemoBooking, setShowDemoBooking] = useState(true);
   const featuredRequest = requests[0] || null;
@@ -130,10 +133,25 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   const hasRealRequests = requests.length > 0;
   const showDemoPromo = isDemo && !hasRealRequests && !showDemoRequest && !showDemoBooking;
   const isLocked = !isDemo && verificationStatus !== 'verified';
+  const status = isLocked
+    ? (verificationStatus === 'pending_review'
+      ? { icon: 'time-outline', color: '#EA580C', text: "Account under review. You can go online once it's approved." }
+      : { icon: 'lock-closed', color: '#5E646D', text: 'Upload your documents in Profile to go online.' })
+    : online
+      ? { icon: 'checkmark-circle', color: '#16A34A', text: "You're online and ready for requests" }
+      : { icon: 'moon-outline', color: '#EA580C', text: "You're offline. You won't get new requests." };
 
   return (
     <>
     <ScrollView ref={scrollRef} style={[styles.container, styles.homeContainer]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+      {/* PITWELL with PROVIDER under the word, as on Welcome. */}
+      <View style={styles.logoBlock} accessible accessibilityLabel="PITWELL Provider">
+        <Image source={require('../assets/brand/pitwell_light.png')} style={styles.logo} resizeMode="contain" />
+        <View style={styles.logoSub}>
+          {'PROVIDER'.split('').map((letter, i) => <Text key={i} style={styles.logoSubLetter}>{letter}</Text>)}
+        </View>
+      </View>
+
       <View style={styles.header}>
         <View><Text style={[styles.title, styles.homeTitle]}>Dashboard</Text></View>
         <View style={styles.headerActions}>
@@ -151,9 +169,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             ) : () => setOnline(!online)}
           >
             <View style={[styles.onlinePill, online && !isLocked && styles.onlinePillActive, isLocked && styles.onlinePillLocked]}>
-              {isLocked
-                ? <AppIcon name="lock-closed" size={14} color={ICON.secondary} />
-                : <View style={[styles.onlineDot, online && styles.onlineDotActive]} />}
+              {isLocked && <AppIcon name="lock-closed" size={13} color={ICON.secondary} />}
               <Text style={[styles.onlineText, online && !isLocked && styles.onlineTextActive]}>{isLocked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
               <OnlineToggle on={online && !isLocked} disabled={isLocked} />
             </View>
@@ -166,14 +182,10 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         </View>
       </View>
 
-
-      <Text style={styles.subGreeting}>Here's what's happening with your business today.</Text>
-
-      <View style={styles.metricsGrid}>
-        <Metric title="Today's Revenue" value={isDemo ? '$1,240.00' : formatCurrency(todayStats.total)} meta={isDemo ? '12% vs yesterday' : (todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet')} icon="cash-outline" color="#001941" onPress={onGoToEarnings} />
-        <Metric title="Active Jobs" value={String(activeJobs)} meta="View ongoing jobs" icon="time-outline" color="#008DDC" onPress={() => onGoToJobs && onGoToJobs('active')} />
-        <Metric title="Pending Requests" value={String(pendingCount)} meta="View new requests" icon="receipt-outline" color="#001941" />
-        <Metric title="Jobs Completed" value={isDemo ? '8' : String(todayStats.count)} meta={isDemo ? '2 vs yesterday' : (todayStats.count ? 'Today' : 'No jobs yet')} icon="checkmark-circle" color="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
+      {/* What the switch means right now. */}
+      <View style={styles.statusLine}>
+        <AppIcon name={status.icon} size={18} color={status.color} />
+        <Text style={styles.statusText}>{status.text}</Text>
       </View>
 
       {!profileComplete && !isDemo && <ProfileSetupBanner onGoToProfile={onGoToProfile} />}
@@ -190,7 +202,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             allowScheduling={allowScheduling}
           />
           {extraCount > 0 && (
-            <TouchableOpacity style={styles.viewAllBtn} onPress={() => setShowAllRequests(true)} activeOpacity={0.84}>
+            <TouchableOpacity style={styles.viewAllBtn} onPress={onViewAll} activeOpacity={0.84}>
               <Text style={styles.viewAllText}>View all requests</Text>
               <View style={styles.viewAllBadge}><Text style={styles.viewAllBadgeText}>{requests.length}</Text></View>
             </TouchableOpacity>
@@ -258,10 +270,34 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         </>
       )}
 
+      {/* Today's revenue: what the provider earned today, the first thing they look for. */}
+      <TouchableOpacity style={styles.revenueCard} activeOpacity={0.9} onPress={onGoToEarnings}>
+        <RevenueFill />
+        <View style={styles.revenueBody}>
+          <Text style={styles.revenueLabel}>Today's Revenue</Text>
+          <Text style={styles.revenueValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {isDemo ? '$1,240.00' : formatCurrency(todayStats.total)}
+          </Text>
+          <Text style={styles.revenueMeta}>
+            {isDemo ? '8 jobs today' : todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet today'}
+          </Text>
+        </View>
+        <View style={styles.revenueIcon}>
+          <CoinsIcon size={26} color="#FFFFFF" />
+        </View>
+      </TouchableOpacity>
+
+      <View style={styles.tiles}>
+        <Tile title="New Requests" value={pendingCount} icon="file-document-plus-outline" tint="#0053AD" onPress={onViewAll} />
+        <Tile title="Active Jobs" value={activeJobs} icon="car-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
+        <Tile title="Completed" value={isDemo ? 8 : todayStats.count} icon="check-bold" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
+      </View>
+
+      {/* Bookings are for shops (and "both"); a mobile-only provider has none. */}
+      {(isDemo || allowScheduling || scheduledJobs.length > 0) && (
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Today's Schedule</Text>
-          {isDemo && <Text style={styles.linkText}>View all</Text>}
         </View>
         {isDemo ? DEMO_SCHEDULE.map((item, index) => (
           <View key={item.time} style={[styles.scheduleRow, index < DEMO_SCHEDULE.length - 1 && styles.rowBorder]}>
@@ -293,10 +329,23 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             <Text style={styles.emptyStateText}>No scheduled jobs yet</Text>
           </View>
         )}
+        <TouchableOpacity style={styles.softBtn} activeOpacity={0.85} onPress={() => onGoToJobs && onGoToJobs('scheduled')}>
+          <Text style={styles.softBtnText}>View Schedule</Text>
+          <AppIcon name="chevron-forward" size={16} color="#0053AD" />
+        </TouchableOpacity>
       </View>
+      )}
 
       <View style={styles.sectionCard}>
-        <Text style={[styles.sectionTitle, { marginBottom: 12 }]}>Recent Activity</Text>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Recent Activity</Text>
+          {recentActivity.length > 0 && (
+            <TouchableOpacity style={styles.linkRow} activeOpacity={0.7} onPress={() => onGoToJobs && onGoToJobs('completed')}>
+              <Text style={styles.linkText}>View All</Text>
+              <AppIcon name="chevron-forward" size={15} color="#0053AD" />
+            </TouchableOpacity>
+          )}
+        </View>
         {isDemo ? DEMO_ACTIVITY.map((item, index) => (
           <View key={item.title} style={[styles.activityRow, index > 0 && styles.activityRowDivider]}>
             <View style={[styles.activityIcon, { backgroundColor: item.color + '20' }]}>
@@ -310,14 +359,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           </View>
         )) : recentActivity.length ? recentActivity.map((item, index) => (
           <View key={item.key} style={[styles.activityRow, index > 0 && styles.activityRowDivider]}>
-            <View style={[styles.activityIcon, { backgroundColor: item.color + '20' }]}>
-              <AppIcon name={item.icon} size={18} color={item.color} />
+            <View style={[styles.activityIcon, { backgroundColor: ICON.primary + '18' }]}>
+              <ProblemIcon order={item.order} fallback={item.fallbackIcon} size={20} color={ICON.primary} />
             </View>
             <View style={styles.activityInfo}>
-              <Text style={styles.activityTitle}>{item.title}</Text>
-              <Text style={styles.activityMeta}>{item.meta}</Text>
+              <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
+              <Text style={styles.activityMeta} numberOfLines={1}>{item.meta}</Text>
             </View>
-            <Text style={styles.activityValue}>{item.value}</Text>
+            <Text style={[styles.activityValue, styles.activityEarned]}>{item.value}</Text>
           </View>
         )) : (
           <View style={styles.emptyState}>
@@ -328,49 +377,6 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       </View>
     </ScrollView>
 
-      <Modal visible={showAllRequests} transparent animationType="slide" onRequestClose={() => setShowAllRequests(false)}>
-        <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setShowAllRequests(false)} />
-        <View style={styles.sheetContainer}>
-          <View style={styles.sheetHandle} />
-          <View style={styles.sheetHeader}>
-            <Text style={styles.sheetTitle}>All Requests</Text>
-            <View style={styles.viewAllBadge}><Text style={styles.viewAllBadgeText}>{requests.length}</Text></View>
-            <TouchableOpacity onPress={() => setShowAllRequests(false)} style={styles.sheetClose}>
-              <AppIcon name="close" size={20} color="#5E646D" />
-            </TouchableOpacity>
-          </View>
-          <ScrollView style={styles.sheetScroll} showsVerticalScrollIndicator={false}>
-            {requests.map((order, i) => {
-              const meta = getServiceMeta(order);
-              const vehicle = [order.vehicle?.year, order.vehicle?.make, order.vehicle?.model].filter(Boolean).join(' ');
-              const addr = getCityState(order.pickup?.address) || 'Location pending';
-              return (
-                <TouchableOpacity
-                  key={order.id || order._id || i}
-                  style={[styles.sheetRow, i > 0 && styles.sheetRowBorder]}
-                  onPress={() => { setShowAllRequests(false); onOpenRequest && onOpenRequest(order); }}
-                  activeOpacity={0.84}
-                >
-                  <View style={[styles.sheetRowIcon, { backgroundColor: ICON.primary + '18' }]}>
-                    <ProblemIcon order={order} fallback={meta.icon} size={20} color={ICON.primary} />
-                  </View>
-                  <View style={styles.sheetRowInfo}>
-                    <Text style={styles.sheetRowTitle} numberOfLines={1}>{meta.title}</Text>
-                    {!!vehicle && <Text style={styles.sheetRowSub} numberOfLines={1}>{vehicle}</Text>}
-                    <Text style={styles.sheetRowAddr} numberOfLines={1}>{addr}</Text>
-                  </View>
-                  <View style={styles.sheetRowRight}>
-                    <Text style={styles.sheetRowPrice}>{formatMoney(order)}</Text>
-                    <Text style={styles.sheetRowEta}>{order.eta || ''}</Text>
-                  </View>
-                  <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />
-                </TouchableOpacity>
-              );
-            })}
-            <View style={{ height: 32 }} />
-          </ScrollView>
-        </View>
-      </Modal>
     </>
   );
 }
@@ -381,6 +387,38 @@ const INCOMING_MODE = {
   shop:   { color: '#008DDC', borderColor: 'rgba(0,141,220,0.35)',  icon: 'business-outline', label: 'Shop',    sub: 'Drop off',       locIcon: 'storefront-outline' },
 };
 
+// An open request is shown to providers for SEARCH_WINDOW_MS from the start of
+// the search (or the customer's retry), then the server takes it down (backend
+// jobs/orderTimeoutJob.js NO_PROVIDERS_AFTER_MS).
+const SEARCH_WINDOW_MS = 10 * 60_000;
+const SOON_MS = 2 * 60_000;
+
+// "Just now" for the first minute, then "7 min left"; the last two minutes in orange.
+function searchTimeLeft(order, now = Date.now()) {
+  const started = [order.tracking?.searchStartedAt, order.payment?.authorizedAt, order.createdAt]
+    .map(value => (value ? new Date(value).getTime() : NaN))
+    .find(Number.isFinite);
+  if (!Number.isFinite(started)) return { text: '', soon: false };
+  const elapsed = now - started;
+  if (elapsed < 60_000) return { text: 'Just now', soon: false };
+  const left = SEARCH_WINDOW_MS - elapsed;
+  if (left <= 60_000) return { text: '<1 min left', soon: true };
+  return { text: `${Math.ceil(left / 60_000)} min left`, soon: left <= SOON_MS };
+}
+
+// A booking: when it is ("Tomorrow, 10:00 AM").
+function bookingTimeLabel(order) {
+  if (!order.scheduledAt) return order.scheduledSlotLabel || '';
+  const at = new Date(order.scheduledAt);
+  if (Number.isNaN(at.getTime())) return order.scheduledSlotLabel || '';
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const today = new Date();
+  const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
+  if (at.toDateString() === today.toDateString()) return `Today, ${time}`;
+  if (at.toDateString() === tomorrow.toDateString()) return `Tomorrow, ${time}`;
+  return `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
+}
+
 function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowScheduling }) {
   const serviceMeta = getServiceMeta(order);
   const isScheduledBooking = order.status === 'scheduled_pending' || order.isScheduledRequest || !!order.scheduledAt;
@@ -390,6 +428,14 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
   const distance = getRequestDistanceLabel(order);
   const vehicle = [order.vehicle?.year, order.vehicle?.make, order.vehicle?.model].filter(Boolean).join(' ');
   const isShop = serviceMode === 'shop';
+  // The time left ticks on its own.
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (isScheduledBooking) return undefined;
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, [isScheduledBooking]);
+  const timeLabel = isScheduledBooking ? { text: bookingTimeLabel(order), soon: false } : searchTimeLeft(order, now);
 
   return (
     <TouchableOpacity
@@ -408,8 +454,8 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
           <Text style={styles.incomingLabel}>{isScheduledBooking ? 'Booking Request' : 'New Request'}</Text>
         </View>
         <View style={styles.liveWrap}>
-          <Text style={styles.justNow}>Just now</Text>
-          <AppIcon name="radio-outline" size={18} color={mode.color} />
+          {!!timeLabel.text && <Text style={[styles.justNow, timeLabel.soon && styles.timeSoon]}>{timeLabel.text}</Text>}
+          <AppIcon name={isScheduledBooking ? 'calendar-outline' : 'radio-outline'} size={18} color={timeLabel.soon ? '#EA580C' : mode.color} />
         </View>
       </View>
 
@@ -447,6 +493,59 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
   );
 }
 
+// The revenue card's Royal Blue fill with a lighter wave across it.
+function RevenueFill() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 60">
+      <Defs>
+        <LinearGradient id="rev" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#0067D1" />
+          <Stop offset="1" stopColor="#003A8C" />
+        </LinearGradient>
+        <LinearGradient id="revWave" x1="0" y1="0" x2="1" y2="0">
+          <Stop offset="0" stopColor="#4FB3F0" stopOpacity="0" />
+          <Stop offset="1" stopColor="#4FB3F0" stopOpacity="0.45" />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100" height="60" fill="url(#rev)" />
+      <Path d="M40 60 C 60 52, 78 40, 100 22 L 100 60 Z" fill="url(#revWave)" />
+      <Path d="M30 60 C 55 55, 80 46, 100 34" stroke="#7CCBF5" strokeOpacity="0.5" strokeWidth="0.6" fill="none" />
+    </Svg>
+  );
+}
+
+// Coins (a stack and one in front), drawn in white on the revenue card.
+function CoinsIcon({ size = 24, color = '#FFFFFF' }) {
+  const stroke = { stroke: color, strokeWidth: 1.7, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' };
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      {/* The stack, back right */}
+      <Ellipse cx="15" cy="5" rx="6" ry="2.4" {...stroke} />
+      <Path d="M9 5v3.2c0 1.3 2.7 2.4 6 2.4s6-1.1 6-2.4V5" {...stroke} />
+      <Path d="M9 8.2v3.2c0 1.3 2.7 2.4 6 2.4s6-1.1 6-2.4V8.2" {...stroke} />
+      <Path d="M21 11.4v3.2c0 1.3-2.7 2.4-6 2.4" {...stroke} />
+      {/* One in front, left */}
+      <Ellipse cx="9" cy="13" rx="6" ry="2.4" {...stroke} />
+      <Path d="M3 13v3.2c0 1.3 2.7 2.4 6 2.4s6-1.1 6-2.4V13" {...stroke} />
+      <Path d="M3 16.2v3.2c0 1.3 2.7 2.4 6 2.4s6-1.1 6-2.4v-3.2" {...stroke} />
+    </Svg>
+  );
+}
+
+// A count with its icon (New Requests, Active Jobs, Completed), drawn as in the
+// Home design: a document with a plus, a car from the front, a bold check.
+function Tile({ title, value, icon, tint, valueColor = '#001941', onPress }) {
+  return (
+    <TouchableOpacity style={styles.tile} activeOpacity={0.85} onPress={onPress}>
+      <View style={[styles.tileIcon, { backgroundColor: tint + '1A' }]}>
+        <MaterialCommunityIcons name={icon} size={17} color={tint} />
+      </View>
+      <Text style={styles.tileTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
+      <Text style={[styles.tileValue, { color: valueColor }]}>{Number(value) || 0}</Text>
+    </TouchableOpacity>
+  );
+}
+
 // The pill's switch: grey and left when offline, green and right when online.
 function OnlineToggle({ on, disabled }) {
   const x = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -455,60 +554,54 @@ function OnlineToggle({ on, disabled }) {
   }, [on, x]);
   return (
     <View style={[styles.toggleTrack, on && styles.toggleTrackOn, disabled && styles.toggleTrackOff]}>
-      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }) }] }]} />
+      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 12] }) }] }]} />
     </View>
-  );
-}
-
-function Metric({ title, value, meta, icon, color, compact, onPress }) {
-  const CardComponent = onPress ? TouchableOpacity : View;
-  return (
-    <CardComponent style={[styles.metricCard, compact && styles.metricCardCompact]} onPress={onPress} activeOpacity={onPress ? 0.84 : 1}>
-      <View style={styles.metricTop}>
-        <Text style={styles.metricTitle}>{title}</Text>
-        <View style={[styles.metricIcon, { backgroundColor: ICON.primary + '1A' }]}>
-          <AppIcon name={icon} size={16} color={ICON.primary} />
-        </View>
-      </View>
-      <Text style={[styles.metricValue, { color }]} numberOfLines={1}>{value}</Text>
-      <Text style={styles.metricMeta}>{meta}</Text>
-    </CardComponent>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#020C1A' },
-  homeContainer: { backgroundColor: '#FFFFFF' },
+  homeContainer: { backgroundColor: '#FBFCFE' },
   homeTitle: { color: '#001941' },
-  content: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112 },
-  header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
-  title: { color: '#fff', fontSize: 26, lineHeight: 31, fontWeight: '700' },
+  content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 112 },
+  header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  title: { color: '#fff', fontSize: 30, lineHeight: 36, fontWeight: '800' },
+  // PITWELL logo (3000 × 512); PROVIDER spread under the word (28%–98% of the width).
+  logoBlock: { width: 150, marginBottom: 14 },
+  logo: { width: 150, height: 26 },
+  logoSub: { marginLeft: 44, width: 100, marginTop: 1, flexDirection: 'row', justifyContent: 'space-between' },
+  logoSubLetter: { color: '#008DDC', fontSize: 10, fontWeight: '800' },
+  statusLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
+  statusText: { flex: 1, color: '#5E646D', fontSize: 14, lineHeight: 19, fontWeight: '500' },
+  revenueCard: { borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10, backgroundColor: '#0053AD', shadowColor: '#0053AD', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  revenueBody: { flex: 1, minWidth: 0 },
+  revenueLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', opacity: 0.95 },
+  revenueValue: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, fontWeight: '800', marginTop: 2 },
+  revenueMeta: { color: '#D6E8FB', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  revenueIcon: { width: 46, height: 46, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
+  tiles: { flexDirection: 'row', gap: 8, marginBottom: 12 },
+  tile: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingHorizontal: 10, paddingVertical: 9, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  tileIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
+  tileTitle: { color: '#001941', fontSize: 12, fontWeight: '700' },
+  tileValue: { fontSize: 21, lineHeight: 26, fontWeight: '800', marginTop: 2 },
+  softBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#EAF2FC', borderRadius: 12, paddingVertical: 12, marginTop: 6 },
+  softBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  onlinePill: { height: 40, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E1E6ED', flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 10, paddingRight: 5 },
+  onlinePill: { height: 34, borderRadius: 17, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E1E6ED', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 11, paddingRight: 4 },
   onlinePillActive: { backgroundColor: '#E9F8EF', borderColor: '#B8E6C8' },
   onlinePillLocked: { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' },
-  onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#9AA3AE' },
-  onlineDotActive: { backgroundColor: '#16A34A' },
-  onlineText: { color: '#5E646D', fontSize: 14, fontWeight: '700' },
+  onlineText: { color: '#5E646D', fontSize: 13, fontWeight: '700' },
   onlineTextActive: { color: '#15803D' },
-  toggleTrack: { width: 38, height: 24, borderRadius: 12, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
+  toggleTrack: { width: 34, height: 22, borderRadius: 11, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
   toggleTrackOn: { backgroundColor: '#16A34A' },
   toggleTrackOff: { opacity: 0.5 },
-  toggleThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  bellBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
+  toggleThumb: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  bellBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -5, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   greeting: { color: '#fff', fontSize: 19, lineHeight: 24, fontWeight: '700', marginBottom: 4 },
-  subGreeting: { color: '#5E646D', fontSize: 14, lineHeight: 19, fontWeight: '500', marginBottom: 12 },
-  metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  metricCard: { width: '48.75%', minHeight: 78, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', padding: 9 },
-  metricCardCompact: { minHeight: 84 },
-  metricTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  metricTitle: { color: '#001941', fontSize: 11, lineHeight: 15, fontWeight: '600', flex: 1 },
-  metricIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  metricValue: { fontSize: 20, lineHeight: 24, fontWeight: '800', marginBottom: 1 },
-  metricMeta: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '600' },
-  incomingCard: { borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1.6, padding: 12, paddingLeft: 15, marginBottom: 10, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4, overflow: 'hidden' },
+  incomingCard: { borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1.6, padding: 12, paddingLeft: 15, marginBottom: 10, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4, overflow: 'hidden' },
   incomingStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
   incomingModeText: { fontSize: 11, fontWeight: '700' },
   incomingBtnRow: { flexDirection: 'row', marginHorizontal: -12, marginTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(0,83,173,0.15)' },
@@ -525,6 +618,7 @@ const styles = StyleSheet.create({
   incomingLabel: { color: '#001941', fontSize: 14, fontWeight: '700' },
   liveWrap: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   justNow: { color: '#5E646D', fontSize: 12, fontWeight: '700' },
+  timeSoon: { color: '#EA580C' },
   incomingBody: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   incomingIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   incomingInfo: { flex: 1, minWidth: 0 },
@@ -542,23 +636,6 @@ const styles = StyleSheet.create({
   viewAllText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   viewAllBadge: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   viewAllBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
-  sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheetContainer: { backgroundColor: '#FFFFFF', borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 10, maxHeight: '80%' },
-  sheetHandle: { width: 36, height: 4, borderRadius: 2, backgroundColor: '#DEE0E3', alignSelf: 'center', marginBottom: 12 },
-  sheetHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
-  sheetTitle: { flex: 1, color: '#001941', fontSize: 17, fontWeight: '700' },
-  sheetClose: { padding: 4 },
-  sheetScroll: { paddingHorizontal: 16 },
-  sheetRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
-  sheetRowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  sheetRowIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  sheetRowInfo: { flex: 1, minWidth: 0 },
-  sheetRowTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
-  sheetRowSub: { color: '#5E646D', fontSize: 12, marginTop: 1 },
-  sheetRowAddr: { color: '#5E646D', fontSize: 11, marginTop: 2 },
-  sheetRowRight: { alignItems: 'flex-end', gap: 2 },
-  sheetRowPrice: { color: '#001941', fontSize: 14, fontWeight: '800' },
-  sheetRowEta: { color: '#5E646D', fontSize: 11 },
   demoPromoWrap: { gap: 8, marginBottom: 10 },
   demoPromoHeading: { color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginLeft: 2, marginBottom: 2 },
   demoPromoCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF7F0', borderRadius: 10, borderWidth: 1.5, borderColor: '#FDCBA6', paddingHorizontal: 14, paddingVertical: 13 },
@@ -569,10 +646,10 @@ const styles = StyleSheet.create({
   demoPromoSub: { color: '#9CA3AF', fontSize: 12, fontWeight: '500' },
   dismissDemoBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 6, marginBottom: 4, marginTop: -4 },
   dismissDemoText: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
-  sectionCard: { borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', padding: 12, marginBottom: 11 },
+  sectionCard: { borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EEF1F5', padding: 16, marginBottom: 12, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  sectionTitle: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '700' },
-  linkText: { color: '#0053AD', fontSize: 13, fontWeight: '800' },
+  sectionTitle: { color: '#001941', fontSize: 18, lineHeight: 23, fontWeight: '800' },
+  linkText: { color: '#0053AD', fontSize: 14, fontWeight: '700' },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
   timeText: { width: 78, color: '#001941', fontSize: 14, fontWeight: '600' },
   timelineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#0053AD' },
@@ -588,6 +665,7 @@ const styles = StyleSheet.create({
   activityTitle: { color: '#001941', fontSize: 13, fontWeight: '600' },
   activityMeta: { color: '#5E646D', fontSize: 11, marginTop: 3 },
   activityValue: { color: '#001941', fontSize: 13, fontWeight: '700' },
+  activityEarned: { color: '#16A34A', fontSize: 14 },
   emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 20, gap: 8 },
   emptyStateText: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   setupBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#EFF6FF', borderRadius: 10, borderWidth: 1, borderColor: '#BFDBFE', paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12 },
