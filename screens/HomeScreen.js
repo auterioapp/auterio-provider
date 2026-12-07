@@ -10,6 +10,7 @@ import { getServiceMeta, formatMoney, getServiceMode, getRequestDistanceLabel, g
 import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats, isPaidCancellation } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
 import { bookingTimeLabel, searchTimeLeft, splitRequests } from '../utils/requestTime';
+import BlueWaveFill from '../components/BlueWaveFill';
 
 const DEMO_INCOMING_REQUEST = {
   id: 'demo-request-001',
@@ -286,7 +287,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
 
       {/* Today's revenue: what the provider earned today, the first thing they look for. */}
       <TouchableOpacity style={styles.revenueCard} activeOpacity={0.9} onPress={onGoToEarnings}>
-        <RevenueFill />
+        <BlueWaveFill />
         <View style={styles.revenueBody}>
           <Text style={styles.revenueLabel}>Today's Revenue</Text>
           <Text style={styles.revenueValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
@@ -296,7 +297,18 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             {isDemo ? '8 jobs today' : todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet today'}
           </Text>
         </View>
+        {/* The coins on their own gradient square, over the wave (as in the design). */}
         <View style={styles.revenueIcon}>
+          <Svg style={StyleSheet.absoluteFill} viewBox="0 0 10 10" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="revIcon" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#66A6EE" />
+                <Stop offset="0.45" stopColor="#2F86E8" />
+                <Stop offset="1" stopColor="#0756BB" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="10" height="10" fill="url(#revIcon)" />
+          </Svg>
           <CoinsIcon size={26} color="#FFFFFF" />
         </View>
       </TouchableOpacity>
@@ -475,27 +487,6 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
   );
 }
 
-// The revenue card's Royal Blue fill with a lighter wave across it.
-function RevenueFill() {
-  return (
-    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 60">
-      <Defs>
-        <LinearGradient id="rev" x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor="#0067D1" />
-          <Stop offset="1" stopColor="#003A8C" />
-        </LinearGradient>
-        <LinearGradient id="revWave" x1="0" y1="0" x2="1" y2="0">
-          <Stop offset="0" stopColor="#4FB3F0" stopOpacity="0" />
-          <Stop offset="1" stopColor="#4FB3F0" stopOpacity="0.45" />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100" height="60" fill="url(#rev)" />
-      <Path d="M40 60 C 60 52, 78 40, 100 22 L 100 60 Z" fill="url(#revWave)" />
-      <Path d="M30 60 C 55 55, 80 46, 100 34" stroke="#7CCBF5" strokeOpacity="0.5" strokeWidth="0.6" fill="none" />
-    </Svg>
-  );
-}
-
 // Coins (a stack and one in front), drawn in white on the revenue card.
 function CoinsIcon({ size = 24, color = '#FFFFFF' }) {
   const stroke = { stroke: color, strokeWidth: 1.7, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -560,7 +551,7 @@ const styles = StyleSheet.create({
   revenueLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', opacity: 0.95 },
   revenueValue: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, fontWeight: '800', marginTop: 2 },
   revenueMeta: { color: '#D6E8FB', fontSize: 12, fontWeight: '600', marginTop: 2 },
-  revenueIcon: { width: 46, height: 46, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
+  revenueIcon: { width: 46, height: 46, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
   tiles: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   tile: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingHorizontal: 10, paddingVertical: 9, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   tileIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },

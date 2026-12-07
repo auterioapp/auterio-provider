@@ -1714,7 +1714,14 @@ function AppInner() {
             <JobsScreen jobs={providerJobs} jobWorkflows={jobWorkflows} onOpen={setSelectedJob} refreshControl={refreshControl} scrollSignal={screenResetNonce} providerType={providerType} isDemo={isDemo} initialTabSignal={jobsInitialTab} />
           </View>
           <View style={activeScreen !== 'earnings' ? styles.screenHidden : styles.screenVisible}>
-            <EarningsScreen refreshControl={refreshControl} scrollSignal={screenResetNonce} isDemo={isDemo} completedOrders={completedOrders} />
+            <EarningsScreen
+              refreshControl={refreshControl}
+              scrollSignal={screenResetNonce}
+              isDemo={isDemo}
+              completedOrders={completedOrders}
+              onOpenJob={setSelectedJob}
+              onViewAllJobs={() => { setJobsInitialTab({ tab: 'completed', nonce: Date.now() }); selectTabAt(TABS.findIndex(t => t.key === 'jobs')); }}
+            />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
             <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />

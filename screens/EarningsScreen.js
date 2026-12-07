@@ -1,13 +1,16 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
-import EarningsPayoutScreen from './EarningsPayoutScreen';
-import RevenueBreakdownScreen, { DATA_BY_PERIOD } from './RevenueBreakdownScreen';
+import PayoutHistoryScreen from './PayoutHistoryScreen';
+import PayoutBalanceCard from '../components/PayoutBalanceCard';
+import EarningsChart from '../components/EarningsChart';
+import RevenueBreakdownScreen from './RevenueBreakdownScreen';
 import { finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
 import { getServiceMeta } from '../utils/serviceUtils';
 import { useProvider } from '../ProviderContext';
+import ProblemIcon from '../components/ProblemIcon';
 
 const EARN_PERIODS = ['Today', 'This Week', 'This Month'];
 
@@ -59,74 +62,141 @@ const CHART_DATA = {
   },
 };
 
-function buildRealData(completedOrders, commissionRate) {
-  const now = new Date();
+// What the provider earned (after the platform fee, a paid cancellation's fee
+// included), by period, for the chart: Today in 3-hour blocks from 6 AM, This
+// Week by day from Monday, This Month in 5-day parts. activeIndex: "now".
+// When a period starts (Monday for the week, as payouts and the chart).
+function periodStart(name, now = new Date()) {
+  const start = new Date(now); start.setHours(0, 0, 0, 0);
+  if (name === 'This Week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  if (name === 'This Month') start.setDate(1);
+  return start;
+}
+
+// Pure: the payouts sent in a period (not failed or cancelled), in dollars.
+function paidOutIn(payouts, name, now = new Date()) {
+  const start = periodStart(name, now);
+  return (payouts || [])
+    .filter(p => !['failed', 'canceled'].includes(p.status) && new Date(p.createdAt) >= start)
+    .reduce((acc, p) => acc + (Number(p.amount) || 0), 0);
+}
+
+function buildRealData(completedOrders, commissionRate, now = new Date()) {
+  const earnedOf = (o) => getProviderEarnings(o, null, o.additionalApprovals, null, commissionRate).netEarnings;
   const startOfToday = new Date(now); startOfToday.setHours(0, 0, 0, 0);
-  const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - now.getDay()); startOfWeek.setHours(0, 0, 0, 0);
+  const startOfWeek = new Date(startOfToday); startOfWeek.setDate(startOfToday.getDate() - ((startOfToday.getDay() + 6) % 7)); // Monday
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const monthName = now.toLocaleDateString('en-US', { month: 'short' });
 
-  const filterByPeriod = (orders, start) =>
-    orders.filter(o => new Date(finishedAt(o)) >= start);
+  const periods = {
+    Today: { start: startOfToday, labels: ['6A', '9A', '12P', '3P', '6P', '9P'], index: (d) => Math.max(0, Math.min(5, Math.floor((d.getHours() - 6) / 3))) },
+    'This Week': { start: startOfWeek, labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], index: (d) => (d.getDay() + 6) % 7 },
+    'This Month': {
+      start: startOfMonth,
+      labels: Array.from({ length: Math.ceil(daysInMonth / 5) > 6 ? 6 : Math.ceil(daysInMonth / 5) }, (_, i) => (i === 0 ? `${monthName} 1` : String(i * 5 + 1))),
+      index: (d) => Math.min(5, Math.floor((d.getDate() - 1) / 5)),
+    },
+  };
 
-  const sumTotal = (orders) =>
-    orders.reduce((acc, o) => acc + getProviderEarnings(o, null, o.additionalApprovals, null, commissionRate).netEarnings, 0);
-
-  const todayOrders = filterByPeriod(completedOrders, startOfToday);
-  const weekOrders = filterByPeriod(completedOrders, startOfWeek);
-  const monthOrders = filterByPeriod(completedOrders, startOfMonth);
-
-  const fmt = (n) => n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n.toFixed(0)}`;
-
+  const fmt = (n) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n.toFixed(0)}`);
   const makeKpis = (orders, total) => [
     { label: 'Completed Jobs', value: String(orders.length), icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
     { label: 'Avg Ticket', value: orders.length ? formatCurrency(total / orders.length) : '$0.00', icon: 'ticket-outline', color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
     { label: 'Total Earned', value: fmt(total), icon: 'cash-outline', color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
   ];
 
-  return {
-    Today:       { total: formatCurrency(sumTotal(todayOrders)),  trend: `${todayOrders.length} jobs today`,      trendUp: todayOrders.length > 0,  kpis: makeKpis(todayOrders,  sumTotal(todayOrders)),  values: [0,0,0,0,0,0,0], labels: ['9AM','10AM','11AM','12PM','1PM','2PM','3PM'], chartMax: 1, axisLabels: ['—','—','—','$0'], activeLabel: '' },
-    'This Week': { total: formatCurrency(sumTotal(weekOrders)),   trend: `${weekOrders.length} jobs this week`,   trendUp: weekOrders.length > 0,   kpis: makeKpis(weekOrders,   sumTotal(weekOrders)),   values: [0,0,0,0,0,0,0], labels: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],  chartMax: 1, axisLabels: ['—','—','—','$0'], activeLabel: '' },
-    'This Month': { total: formatCurrency(sumTotal(monthOrders)), trend: `${monthOrders.length} jobs this month`, trendUp: monthOrders.length > 0,  kpis: makeKpis(monthOrders,  sumTotal(monthOrders)),  values: [0,0,0,0,0,0,0], labels: ['Jun 1','5','9','13','17','21','25'],         chartMax: 1, axisLabels: ['—','—','—','$0'], activeLabel: '' },
-  };
+  const result = {};
+  for (const [name, period] of Object.entries(periods)) {
+    const values = period.labels.map(() => 0);
+    const orders = completedOrders.filter(o => {
+      const at = new Date(finishedAt(o));
+      return at >= period.start && at <= now;
+    });
+    for (const o of orders) {
+      const slot = period.index(new Date(finishedAt(o)));
+      if (slot >= 0 && slot < values.length) values[slot] += earnedOf(o);
+    }
+    const rounded = values.map(v => Math.round(v * 100) / 100);
+    const total = rounded.reduce((acc, v) => acc + v, 0);
+    result[name] = {
+      values: rounded,
+      labels: period.labels,
+      activeIndex: period.index(now),
+      total: formatCurrency(total),
+      trend: `${orders.length} job${orders.length === 1 ? '' : 's'}`,
+      trendUp: orders.length > 0,
+      kpis: makeKpis(orders, total),
+    };
+  }
+  return result;
 }
 
-export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = true, completedOrders = [] }) {
+export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = true, completedOrders = [], onOpenJob, onViewAllJobs }) {
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
-  const [payoutsOpen, setPayoutsOpen] = useState(false);
   const [revenueOpen, setRevenueOpen] = useState(false);
   const [period, setPeriod] = useState('This Week');
+  // Stripe's balance and payouts (from the balance card above): what was paid out in the period.
+  const [payoutInfo, setPayoutInfo] = useState(null);
+  const [payoutHistoryOpen, setPayoutHistoryOpen] = useState(false);
   const [showPeriodDrop, setShowPeriodDrop] = useState(false);
 
-  const lifetimeEarned = completedOrders.reduce((acc, o) => acc + getProviderEarnings(o, null, o.additionalApprovals, null, provider?.commissionRate).netEarnings, 0);
   const activeData = isDemo ? CHART_DATA : buildRealData(completedOrders, provider?.commissionRate);
   const chartData = activeData[period] || activeData['This Week'];
+  // The third figure: what went out to the bank or card in the period (Stripe
+  // payouts on their way or arrived), instead of repeating the total above.
+  // As the design: blue icons on light blue squares.
+  const BLUE = '#0053AD';
+  const BLUE_BG = 'rgba(0,83,173,0.10)';
+  const figures = isDemo ? chartData.kpis : [
+    { label: 'Jobs', value: chartData.kpis[0].value, icon: 'briefcase-outline', color: BLUE, bg: BLUE_BG },
+    { label: 'Avg. per job', value: chartData.kpis[1].value, icon: 'stats-chart', color: BLUE, bg: BLUE_BG },
+    { label: 'Paid out', value: formatCurrency(paidOutIn(payoutInfo?.payouts, period)), icon: 'wallet-outline', color: BLUE, bg: BLUE_BG },
+  ];
 
-  const periodRevData = DATA_BY_PERIOD[period] || DATA_BY_PERIOD['This Week'];
-  const METRIC_ICONS = ['construct-outline', 'settings-outline', 'car-outline', 'gift-outline'];
-  const METRIC_COLORS = [['#16A34A', 'rgba(22,163,74,0.10)'], ['#008DDC', 'rgba(0,141,220,0.10)'], ['#7C3AED', 'rgba(124,58,237,0.10)'], ['#F97316', 'rgba(249,115,22,0.10)']];
-  const revenueCards = isDemo
-    ? periodRevData.slice(0, 4).map((seg, i) => ({
-        title: seg.label,
-        value: formatCurrency(seg.amount),
-        meta: `${seg.pct}% of revenue`,
-        icon: METRIC_ICONS[i],
-        color: METRIC_COLORS[i][0],
-        bg: METRIC_COLORS[i][1],
-      }))
-    : [];
 
   const transactions = isDemo ? [
     { icon: 'car-outline', title: 'Toyota Camry - Jump Start', meta: 'Today, 10:30 AM', amount: '+$85.00' },
     { icon: 'disc-outline', title: 'Honda Accord - Tire Change', meta: 'Today, 12:15 PM', amount: '+$140.00' },
     { icon: 'settings-outline', title: 'BMW X5 - Diagnostics', meta: 'Today, 2:00 PM', amount: '+$220.00' },
     { icon: 'car-sport-outline', title: 'Ford F-150 - Towing', meta: 'Yesterday, 4:45 PM', amount: '+$310.00' },
-  ] : completedOrders.slice(0, 10).map(o => ({
-    icon: 'briefcase-outline',
-    title: `${o.vehicle?.make || ''} ${o.vehicle?.model || ''} - ${getServiceMeta(o).title}`.trim(),
-    meta: `${isPaidCancellation(o) ? 'Cancelled · service call fee · ' : ''}${new Date(finishedAt(o)).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`,
-    amount: `+${formatCurrency(getProviderEarnings(o, null, o.additionalApprovals, null, provider?.commissionRate).netEarnings)}`,
-  }));
+  ] : [...completedOrders]
+    .sort((x, y) => new Date(finishedAt(y) || 0) - new Date(finishedAt(x) || 0))
+    .slice(0, 5)
+    .map(o => {
+      const at = new Date(finishedAt(o));
+      const vehicle = [o.vehicle?.make, o.vehicle?.model].filter(Boolean).join(' ');
+      return {
+        order: o,
+        title: [vehicle, getServiceMeta(o).title].filter(Boolean).join(' - '),
+        meta: at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        amount: `+${formatCurrency(getProviderEarnings(o, null, o.additionalApprovals, null, provider?.commissionRate).netEarnings)}`,
+        cancelled: isPaidCancellation(o),
+      };
+    });
+
+  // Stripe's payouts (from the balance card): the latest three, what kind, when
+  // they arrive or arrived, and how they stand.
+  const PAYOUT_STATUS = {
+    paid: { text: 'Paid', color: '#16A34A' },
+    in_transit: { text: 'In transit', color: '#0053AD' },
+    pending: { text: 'Pending', color: '#5E646D' },
+    failed: { text: 'Failed', color: '#DC2626' },
+    canceled: { text: 'Cancelled', color: '#5E646D' },
+  };
+  const realPayouts = (payoutInfo?.payouts || []).slice(0, 3).map(p => {
+    const arrives = new Date(p.arrivalDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    const status = PAYOUT_STATUS[p.status] || PAYOUT_STATUS.pending;
+    return {
+      id: p.id,
+      instant: p.method === 'instant',
+      date: p.method === 'instant' ? 'Instant cash out' : 'Weekly payout',
+      meta: `${p.status === 'paid' ? 'Arrived' : 'Arrives'} ${arrives}`,
+      amount: formatCurrency(p.amount),
+      status,
+    };
+  });
 
   const payouts = [
     { date: 'Jun 18, 2024', meta: 'Bank Deposit', amount: '$1,750.00' },
@@ -141,17 +211,23 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
         <Text style={styles.earningsTitle}>Earnings</Text>
       </View>
 
+      {/* Available and pending, the next weekly payout, and Cash out (components/PayoutBalanceCard). */}
+      {!isDemo && <PayoutBalanceCard refreshSignal={scrollSignal} onInfo={setPayoutInfo} />}
+
       <View style={styles.earningsChartWrapper}>
-        <TouchableOpacity style={styles.earningsChartCard} activeOpacity={0.92} onPress={() => setRevenueOpen(true)}>
+        <View style={styles.earningsChartCard}>
           <View style={styles.earningsChartTop}>
-            <View>
-              <Text style={styles.earningsChartLabel}>{period}</Text>
+            {/* As the design: the block's name, then what was earned in the period
+                (chosen on the right). They open Revenue Breakdown; the bars below
+                choose a day. */}
+            <TouchableOpacity activeOpacity={0.7} onPress={() => setRevenueOpen(true)} accessibilityRole="button" accessibilityLabel="See breakdown">
+              <Text style={styles.earningsOverviewTitle}>Earnings overview</Text>
               <Text style={styles.earningsChartValue}>{chartData.total}</Text>
               <View style={styles.earningsTrendRow}>
-                <AppIcon name={chartData.trendUp ? 'caret-up' : 'caret-down'} size={10} color="#16A34A" />
-                <Text style={styles.earningsTrendText}>{chartData.trend}</Text>
+                <Text style={styles.earningsBreakdownLink}>See breakdown</Text>
+                <AppIcon name="chevron-forward" size={13} color="#0053AD" />
               </View>
-            </View>
+            </TouchableOpacity>
             <TouchableOpacity
               style={styles.earningsPeriodBtn}
               activeOpacity={0.84}
@@ -161,30 +237,27 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
               <AppIcon name={showPeriodDrop ? 'chevron-up' : 'chevron-down'} size={13} color="#001941" />
             </TouchableOpacity>
           </View>
-          <View style={styles.earningsChartArea}>
-            {chartData.axisLabels.map((label, i) => (
-              <View key={`axis-${i}`} style={styles.earningsChartGridRow}>
-                <Text style={styles.earningsChartAxis}>{label}</Text>
-                <View style={styles.earningsChartGridLine} />
+          {/* The bars by day (hour blocks, parts of the month), as in the design. */}
+          <EarningsChart values={chartData.values} labels={chartData.labels} activeIndex={chartData.activeIndex ?? -1} />
+          {/* The period's figures, inside the card under the chart (as the design). */}
+          <View style={[styles.earningsKpiCard, styles.earningsKpiInCard]}>
+            {/* Three equal columns, each centred, with thin lines between them. */}
+            {figures.map((item, index) => (
+              <Fragment key={item.label}>
+              {index > 0 && <View style={styles.earningsKpiLine} />}
+              <View style={styles.earningsKpiItem}>
+                <View style={[styles.earningsKpiIcon, { backgroundColor: item.bg }]}>
+                  <AppIcon name={item.icon} size={14} color={item.color} />
+                </View>
+                <View style={styles.earningsKpiText}>
+                  <Text style={styles.earningsKpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{item.value}</Text>
+                  <Text style={styles.earningsKpiLabel} numberOfLines={2}>{item.label}</Text>
+                </View>
               </View>
-            ))}
-            <View style={styles.earningsBarsLayer}>
-              {chartData.values.map((value, index) => {
-                const height = value > 0 ? Math.max(4, Math.round((value / chartData.chartMax) * 61)) : 0;
-                return (
-                  <View key={`${chartData.labels[index]}-${index}`} style={styles.earningsBarColumn}>
-                    {height > 0 && <View style={[styles.earningsBarFill, { height }]} />}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-          <View style={styles.earningsDaysRow}>
-            {chartData.labels.map((label, i) => (
-              <Text key={`day-${i}`} style={[styles.earningsDayText, label === chartData.activeLabel && styles.earningsDayActive]}>{label}</Text>
+              </Fragment>
             ))}
           </View>
-        </TouchableOpacity>
+        </View>
 
         {showPeriodDrop && (
           <View style={styles.chartPeriodDropdown}>
@@ -202,149 +275,123 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
         )}
       </View>
 
-      <View style={styles.earningsMetricGrid}>
-        <View style={styles.earningsMetricRow}>
-          {revenueCards.slice(0, 2).map(card => <EarningsMetric key={card.title} {...card} />)}
-        </View>
-        <View style={styles.earningsMetricRow}>
-          {revenueCards.slice(2, 4).map(card => <EarningsMetric key={card.title} {...card} />)}
-        </View>
-      </View>
-
-      <View style={styles.earningsKpiCard}>
-        {chartData.kpis.map((item, index) => (
-          <View key={item.label} style={[styles.earningsKpiItem, index > 0 && styles.earningsKpiDivider]}>
-            <View style={[styles.earningsKpiIcon, { backgroundColor: item.bg }]}>
-              <AppIcon name={item.icon} size={15} color={item.color} />
-            </View>
-            <View style={styles.earningsKpiText}>
-              <Text style={styles.earningsKpiValue}>{item.value}</Text>
-              <Text style={styles.earningsKpiLabel}>{item.label}</Text>
-            </View>
-          </View>
-        ))}
-      </View>
-
-      <View style={styles.balanceCard}>
-        <View style={styles.balanceTextBlock}>
-          <View style={styles.balanceTitleRow}>
-            <Text style={styles.balanceLabel}>Total Earned</Text>
-            <AppIcon name="information-circle-outline" size={14} color="#5E646D" />
-          </View>
-          <Text style={styles.balanceAmount}>{isDemo ? '$2,180.00' : formatCurrency(lifetimeEarned)}</Text>
-          <Text style={styles.balanceMeta}>{isDemo ? 'Will be paid out on Jun 25' : (lifetimeEarned > 0 ? 'From all completed jobs' : 'No completed jobs yet')}</Text>
-        </View>
-        <View style={styles.balanceActionBlock}>
-          <TouchableOpacity style={styles.withdrawBtn} activeOpacity={0.86} onPress={() => setPayoutsOpen(true)}>
-            <Text style={styles.withdrawText}>Withdraw</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
 
-<EarningsListSection title="Recent Transactions">
+      {/* (Total earned and Withdraw gave way to the balance card above.) */}
+
+<EarningsListSection title="Recent transactions" onViewAll={isDemo ? undefined : onViewAllJobs}>
         {transactions.length > 0
-          ? transactions.map(item => <EarningsTransaction key={item.title + item.meta} {...item} />)
+          ? transactions.map((item, i) => (
+            <EarningsTransaction
+              key={item.title + item.meta}
+              {...item}
+              first={i === 0}
+              // A cancelled job has nothing to open (as in Jobs).
+              onPress={!isDemo && !item.cancelled && onOpenJob ? () => onOpenJob(item.order) : undefined}
+            />
+          ))
           : <View style={styles.emptyTransactions}><AppIcon name="receipt-outline" size={22} color={ICON.muted} /><Text style={styles.emptyTransactionsText}>No completed jobs yet</Text></View>
         }
       </EarningsListSection>
 
-      <EarningsListSection title="Payout History">
+      <EarningsListSection title="Payout history" onViewAll={!isDemo && realPayouts.length ? () => setPayoutHistoryOpen(true) : undefined}>
         {isDemo
-          ? payouts.map(item => <PayoutRow key={item.date} {...item} />)
-          : <View style={styles.emptyTransactions}><AppIcon name="wallet-outline" size={22} color={ICON.muted} /><Text style={styles.emptyTransactionsText}>No payouts yet</Text></View>
+          ? payouts.map((item, i) => <PayoutRow key={item.date} {...item} first={i === 0} />)
+          : realPayouts.length
+            ? realPayouts.map((item, i) => <PayoutRow key={item.id} {...item} first={i === 0} />)
+            : <View style={styles.emptyTransactions}><AppIcon name="wallet-outline" size={22} color={ICON.muted} /><Text style={styles.emptyTransactionsText}>No payouts yet</Text></View>
         }
       </EarningsListSection>
 
     </ScrollView>
-      <EarningsPayoutScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemo} completedOrders={completedOrders} />
+      <PayoutHistoryScreen visible={payoutHistoryOpen} onClose={() => setPayoutHistoryOpen(false)} payouts={payoutInfo?.payouts || []} />
       <RevenueBreakdownScreen visible={revenueOpen} onClose={() => setRevenueOpen(false)} isDemo={isDemo} completedOrders={completedOrders} />
     </View>
   );
 }
 
-function EarningsMetric({ title, value, meta, icon, color, bg }) {
-  return (
-    <View style={styles.earningsMetricCard}>
-      <View style={[styles.earningsMetricIcon, { backgroundColor: bg }]}>
-        <AppIcon name={icon} size={16} color={color} />
-      </View>
-      <View style={styles.earningsMetricText}>
-        <Text style={styles.earningsMetricTitle}>{title}</Text>
-        <Text style={styles.earningsMetricValue}>{value}</Text>
-        <Text style={styles.earningsMetricMeta}>{meta}</Text>
-      </View>
-    </View>
-  );
-}
 
-function EarningsListSection({ title, children }) {
+// A list as in the design: its name and View all above, the rows in a white card.
+function EarningsListSection({ title, onViewAll, children }) {
   return (
-    <View style={styles.earningsListCard}>
+    <View style={styles.earningsListBlock}>
       <View style={styles.earningsListHeader}>
         <Text style={styles.earningsListTitle}>{title}</Text>
-        <TouchableOpacity activeOpacity={0.8}>
-          <Text style={styles.earningsViewAll}>View all</Text>
-        </TouchableOpacity>
+        {!!onViewAll && (
+          <TouchableOpacity activeOpacity={0.7} onPress={onViewAll} style={styles.earningsViewAllRow}>
+            <Text style={styles.earningsViewAll}>View all</Text>
+            <AppIcon name="chevron-forward" size={14} color="#0053AD" />
+          </TouchableOpacity>
+        )}
       </View>
-      {children}
+      <View style={styles.earningsListCard}>{children}</View>
     </View>
   );
 }
 
-function EarningsTransaction({ icon, title, meta, amount }) {
+// A job in Recent transactions: its problem, the vehicle and the service, when,
+// Completed (or a paid cancellation), and what the provider earned. Opens the job.
+function EarningsTransaction({ order, title, meta, amount, cancelled, first, onPress }) {
+  const Row = onPress ? TouchableOpacity : View;
   return (
-    <TouchableOpacity style={styles.earningsTransactionRow} activeOpacity={0.84}>
+    <Row style={[styles.earningsTransactionRow, !first && styles.earningsTransactionBorder]} activeOpacity={0.84} onPress={onPress}>
       <View style={styles.earningsTransactionIcon}>
-        <AppIcon name={icon} size={17} color={ICON.primary} />
+        <ProblemIcon order={order} fallback="construct-outline" size={17} color="#0053AD" />
       </View>
       <View style={styles.earningsTransactionInfo}>
-        <Text style={styles.earningsTransactionTitle} numberOfLines={1}>{title}</Text>
-        <Text style={styles.earningsTransactionMeta}>{meta}</Text>
+        <Text style={styles.earningsTransactionTitle} numberOfLines={2}>{title}</Text>
+        {/* Just the date (a paid cancellation says so). */}
+        <Text style={styles.earningsTransactionMeta} numberOfLines={1}>{cancelled ? `${meta} · Cancelled, call fee` : meta}</Text>
       </View>
       <Text style={styles.earningsTransactionAmount}>{amount}</Text>
-      <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />
-    </TouchableOpacity>
+      {!!onPress && <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />}
+    </Row>
   );
 }
 
-function PayoutRow({ date, meta, amount }) {
+// A payout, as a transaction row: weekly or instant, when it arrives, the amount
+// and where it stands (Paid, In transit, Failed).
+function PayoutRow({ date, meta, amount, status, instant, first }) {
   return (
-    <TouchableOpacity style={styles.earningsTransactionRow} activeOpacity={0.84}>
+    <View style={[styles.earningsTransactionRow, !first && styles.earningsTransactionBorder]}>
       <View style={styles.earningsTransactionIcon}>
-        <AppIcon name="wallet-outline" size={17} color={ICON.primary} />
+        <AppIcon name={instant ? 'flash-outline' : 'wallet-outline'} size={17} color={ICON.primary} />
       </View>
       <View style={styles.earningsTransactionInfo}>
-        <Text style={styles.earningsTransactionTitle}>{date}</Text>
-        <Text style={styles.earningsTransactionMeta}>{meta}</Text>
+        <Text style={styles.earningsTransactionTitle} numberOfLines={1}>{date}</Text>
+        <Text style={styles.earningsTransactionMeta} numberOfLines={1}>{meta}</Text>
       </View>
-      <Text style={styles.earningsTransactionAmount}>{amount}</Text>
-      <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />
-    </TouchableOpacity>
+      <View style={styles.payoutAside}>
+        <Text style={[styles.earningsTransactionAmount, styles.payoutAmount]}>{amount}</Text>
+        {!!status && <Text style={[styles.payoutStatus, { color: status.color }]}>{status.text}</Text>}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#FBFCFE' },
   flex1: { flex: 1 },
-  earningsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
+  earningsContent: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 112, backgroundColor: '#FBFCFE' },
   emptyTransactions: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 16, paddingHorizontal: 4 },
   emptyTransactionsText: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   earningsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 },
-  earningsTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
+  earningsTitle: { color: '#001941', fontSize: 30, lineHeight: 36, fontWeight: '800' },
   earningsChartWrapper: { position: 'relative', zIndex: 20, marginBottom: 8 },
-  earningsChartCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', padding: 10 },
+  earningsChartCard: { borderRadius: 16, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', padding: 14, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   chartPeriodDropdown: { position: 'absolute', top: 48, right: 10, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 8, minWidth: 130, zIndex: 30 },
   chartPeriodOption: { paddingHorizontal: 16, paddingVertical: 12 },
-  chartPeriodOptionActive: { backgroundColor: '#FFF3E8' },
+  chartPeriodOptionActive: { backgroundColor: '#EAF2FC' },
   chartPeriodOptionText: { color: '#374151', fontSize: 14, fontWeight: '500' },
   chartPeriodOptionTextActive: { color: '#0053AD', fontWeight: '700' },
   earningsChartTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 3 },
   earningsChartLabel: { color: '#5E646D', fontSize: 12, lineHeight: 15, fontWeight: '700' },
-  earningsChartValue: { color: '#001941', fontSize: 21, lineHeight: 25, fontWeight: '800', marginTop: 0 },
+  earningsOverviewTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  earningsChartValue: { color: '#001941', fontSize: 19, lineHeight: 24, fontWeight: '600', marginTop: 3 },
   earningsTrendRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
   earningsTrendText: { color: '#16A34A', fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  earningsPeriodBtn: { height: 29, borderRadius: 15, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9 },
+  earningsBreakdownLink: { color: '#0053AD', fontSize: 12, lineHeight: 16, fontWeight: '700' },
+  earningsPeriodBtn: { height: 28, borderRadius: 14, borderWidth: 1, borderColor: '#E1E4E8', backgroundColor: '#FFFFFF', flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 9 },
   earningsPeriodText: { color: '#001941', fontSize: 11, lineHeight: 14, fontWeight: '700' },
   earningsChartArea: { height: 82, justifyContent: 'space-between', marginTop: 1, paddingLeft: 1 },
   earningsChartGridRow: { height: 16, flexDirection: 'row', alignItems: 'center', gap: 7 },
@@ -356,42 +403,32 @@ const styles = StyleSheet.create({
   earningsDaysRow: { marginLeft: 42, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 1, marginTop: 3 },
   earningsDayText: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '700' },
   earningsDayActive: { color: '#0053AD' },
-  earningsMetricGrid: { gap: 8, marginBottom: 7 },
-  earningsMetricRow: { flexDirection: 'row', gap: 8 },
-  earningsMetricCard: { flex: 1, minHeight: 54, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', gap: 7, padding: 8 },
-  earningsMetricIcon: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  earningsMetricText: { flex: 1, minWidth: 0 },
-  earningsMetricTitle: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '600' },
-  earningsMetricValue: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '800', marginTop: 0 },
-  earningsMetricMeta: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '600', marginTop: 0 },
   earningsKpiCard: { minHeight: 50, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
-  earningsKpiItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7 },
-  earningsKpiDivider: { borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 9 },
-  earningsKpiIcon: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  earningsKpiText: { flex: 1, minWidth: 0 },
-  earningsKpiValue: { color: '#001941', fontSize: 13, lineHeight: 16, fontWeight: '800' },
-  earningsKpiLabel: { color: '#5E646D', fontSize: 8, lineHeight: 11, fontWeight: '600', marginTop: 1 },
-  balanceCard: { minHeight: 68, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: 10, marginBottom: 8 },
-  balanceTextBlock: { flex: 1, minWidth: 0 },
-  balanceTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  balanceLabel: { color: '#001941', fontSize: 11, lineHeight: 14, fontWeight: '700' },
-  balanceAmount: { color: '#0053AD', fontSize: 16, lineHeight: 20, fontWeight: '800', marginTop: 1 },
-  balanceMeta: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '600', marginTop: 1 },
-  balanceActionBlock: { width: 106, alignItems: 'stretch', gap: 4, flexShrink: 0 },
-  withdrawBtn: { height: 40, borderRadius: 10, backgroundColor: '#001941', alignItems: 'center', justifyContent: 'center', flexShrink: 0, paddingHorizontal: 10 },
-  withdrawText: { color: '#FFFFFF', fontSize: 13, lineHeight: 16, fontWeight: '700' },
+  earningsKpiInCard: { marginTop: 14, marginBottom: 0, marginHorizontal: 0, borderWidth: 0, backgroundColor: '#F4F7FB', borderRadius: 12, shadowOpacity: 0, elevation: 0, paddingVertical: 12 },
+  earningsKpiItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
+  earningsKpiLine: { width: 1, alignSelf: 'stretch', marginVertical: 2, backgroundColor: '#E1E4E8' },
+  earningsKpiIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  earningsKpiText: { flexShrink: 1, minWidth: 0 },
+  earningsKpiValue: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  earningsKpiLabel: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '500', marginTop: 1 },
   breakdownBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 },
   breakdownBtnText: { color: '#001941', fontSize: 14, fontWeight: '700' },
   nextPayoutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   nextPayoutText: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600' },
-  earningsListCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', paddingHorizontal: 12, paddingTop: 12, marginBottom: 10 },
-  earningsListHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 5 },
-  earningsListTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700' },
-  earningsViewAll: { color: '#0053AD', fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  earningsTransactionRow: { minHeight: 58, borderTopWidth: 1, borderTopColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9 },
-  earningsTransactionIcon: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  earningsListBlock: { marginBottom: 16 },
+  earningsListCard: { borderRadius: 16, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', paddingHorizontal: 14, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  earningsListHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, paddingHorizontal: 2 },
+  earningsListTitle: { color: '#001941', fontSize: 17, lineHeight: 22, fontWeight: '800' },
+  earningsViewAllRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  payoutAside: { alignItems: 'flex-end', flexShrink: 0 },
+  payoutAmount: { color: '#001941' },
+  payoutStatus: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+  earningsTransactionBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
+  earningsViewAll: { color: '#0053AD', fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  earningsTransactionRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  earningsTransactionIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#EAF2FC', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   earningsTransactionInfo: { flex: 1, minWidth: 0 },
-  earningsTransactionTitle: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '700' },
-  earningsTransactionMeta: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600', marginTop: 2 },
-  earningsTransactionAmount: { color: '#16A34A', fontSize: 12, lineHeight: 16, fontWeight: '800', flexShrink: 0 },
+  earningsTransactionTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '700' },
+  earningsTransactionMeta: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 3 },
+  earningsTransactionAmount: { color: '#16A34A', fontSize: 13, lineHeight: 17, fontWeight: '800', flexShrink: 0 },
 });
