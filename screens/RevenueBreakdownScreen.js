@@ -3,6 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { estimateTaxRate } from '../utils/taxRate';
+import { finishedAt, isPaidCancellation } from '../utils/estimateUtils';
 
 const PERIODS = ['Today', 'This Week', 'This Month', 'This Year'];
 
@@ -112,8 +113,10 @@ function buildRealSegments(completedOrders, period) {
   const since = PERIOD_START[period]();
   const totals = { labor: 0, parts: 0, fees: 0, extra: 0, tax: 0 };
   completedOrders
-    .filter(o => new Date(o.completedAt || o.updatedAt || o.createdAt) >= since)
+    .filter(o => new Date(finishedAt(o)) >= since)
     .forEach(o => {
+      // Cancelled after setting off: only the service call fee was paid.
+      if (isPaidCancellation(o)) { totals.fees += Number(o.payment.finalTotal) || 0; return; }
       const ctx = o.orderContext || {};
       const estimate = ctx.estimateApprovedAt ? ctx.estimate : null;
       if (estimate) {

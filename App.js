@@ -26,6 +26,7 @@ import { getServiceMode } from './utils/serviceUtils';
 import JobsScreen from './screens/JobsScreen';
 import JobDetailScreen from './screens/JobDetailScreen';
 import { getJobProgressIndex } from './utils/jobUtils';
+import { isPaidCancellation } from './utils/estimateUtils';
 import { API_URL, TAB_BAR_PADDING, TAB_INDICATOR_EXTRA_WIDTH, TAB_INDICATOR_DROP_SCALE, TABS, ACTIVE_SHOP_STATUSES } from './constants';
 
 import { getServiceMeta, getRequestLocation, getBackendStatusFromWorkflowStage, jobStatusRank, getDiagnosisSchema } from './utils/serviceUtils';
@@ -370,7 +371,8 @@ function AppInner() {
       const active = data.filter(o =>
         ['awaiting_customer', 'accepted', 'confirmed', 'scheduled', 'en_route', 'arrived', 'inspection', 'estimate_sent', 'estimate_approved', 'in_progress'].includes(o.status)
       );
-      const done = data.filter(o => o.status === 'completed');
+      // Done: completed, and cancelled after setting off with the service call fee paid.
+      const done = data.filter(o => o.status === 'completed' || isPaidCancellation(o));
       setAcceptedJobs(active.map(o => normalizeOrderToJob(o)));
       setAcceptedRequestIds(active.map(o => String(o.id || o._id)));
       setCompletedOrders(done.map(o => normalizeOrderToJob(o)));

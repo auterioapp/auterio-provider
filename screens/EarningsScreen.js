@@ -5,7 +5,7 @@ import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import EarningsPayoutScreen from './EarningsPayoutScreen';
 import RevenueBreakdownScreen, { DATA_BY_PERIOD } from './RevenueBreakdownScreen';
-import { formatCurrency, getProviderEarnings } from '../utils/estimateUtils';
+import { finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
 import { getServiceMeta } from '../utils/serviceUtils';
 import { useProvider } from '../ProviderContext';
 
@@ -66,7 +66,7 @@ function buildRealData(completedOrders, commissionRate) {
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
   const filterByPeriod = (orders, start) =>
-    orders.filter(o => new Date(o.completedAt || o.updatedAt || o.createdAt) >= start);
+    orders.filter(o => new Date(finishedAt(o)) >= start);
 
   const sumTotal = (orders) =>
     orders.reduce((acc, o) => acc + getProviderEarnings(o, null, o.additionalApprovals, null, commissionRate).netEarnings, 0);
@@ -124,7 +124,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
   ] : completedOrders.slice(0, 10).map(o => ({
     icon: 'briefcase-outline',
     title: `${o.vehicle?.make || ''} ${o.vehicle?.model || ''} - ${getServiceMeta(o).title}`.trim(),
-    meta: new Date(o.completedAt || o.updatedAt || o.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
+    meta: `${isPaidCancellation(o) ? 'Cancelled · service call fee · ' : ''}${new Date(finishedAt(o)).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`,
     amount: `+${formatCurrency(getProviderEarnings(o, null, o.additionalApprovals, null, provider?.commissionRate).netEarnings)}`,
   }));
 

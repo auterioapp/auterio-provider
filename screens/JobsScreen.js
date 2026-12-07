@@ -7,7 +7,7 @@ import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
 import { getJobStatusMeta, getJobProgressIndex, getWorkflowJobStatus } from '../utils/jobUtils';
 import { getServiceMode, getVehicleTypeLabel } from '../utils/serviceUtils';
-import { formatCurrency, getProviderEarnings } from '../utils/estimateUtils';
+import { finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
 import { JOB_STEPS, ACTIVE_SHOP_STATUSES } from '../constants';
 import CalendarScreen from './CalendarScreen';
 import { useProvider } from '../ProviderContext';
@@ -35,9 +35,12 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
     || (job.customer?.name || '').toLowerCase().includes(q)
     || (job.pickup?.address || '').toLowerCase().includes(q)
     || String(job.number || '').includes(q);
-  const activeJobsList = jobsWithStatus.filter(job => job.displayStatus !== 'completed' && job.displayStatus !== 'scheduled' && job.displayStatus !== 'confirmed' && job.displayStatus !== 'proposed' && job.displayStatus !== 'cancelled' && job.displayStatus !== 'declined' && matchesSearch(job));
+  const activeJobsList = jobsWithStatus.filter(job => !isPaidCancellation(job) && job.displayStatus !== 'completed' && job.displayStatus !== 'scheduled' && job.displayStatus !== 'confirmed' && job.displayStatus !== 'proposed' && job.displayStatus !== 'cancelled' && job.displayStatus !== 'declined' && matchesSearch(job));
   const scheduledJobsList = jobsWithStatus.filter(job => (job.displayStatus === 'scheduled' || job.displayStatus === 'confirmed' || job.displayStatus === 'proposed') && matchesSearch(job));
-  const completedJobs = jobsWithStatus.filter(job => job.displayStatus === 'completed' && matchesSearch(job));
+  // Completed, and cancelled by the customer after setting off (the service call fee is paid), newest first.
+  const completedJobs = jobsWithStatus
+    .filter(job => (job.displayStatus === 'completed' || isPaidCancellation(job)) && matchesSearch(job))
+    .sort((a, b) => new Date(finishedAt(b) || 0) - new Date(finishedAt(a) || 0));
 
   const tabs = [
     { key: 'active', label: 'Active', icon: 'time-outline', color: '#008DDC', count: activeJobsList.length },
@@ -182,11 +185,14 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
   const isShopJob = getServiceMode(job) === 'shop';
   const cardAccent = isShopJob ? '#008DDC' : '#0053AD';
 
-  const rawBadgeLabel = isShopJob && job.shopStatus
+  const paidCancel = isPaidCancellation(job);
+  const rawBadgeLabel = paidCancel ? 'Cancelled by customer' : isShopJob && job.shopStatus
     ? (SHOP_STATUS_BADGE[job.shopStatus]?.label || statusTitle(status))
     : (completed ? 'COMPLETED' : meta.label);
   const badgeLabel = rawBadgeLabel.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-  const badgeColor = completed
+  const badgeColor = paidCancel
+    ? '#5E646D'
+    : completed
     ? '#16A34A'
     : isShopJob && job.shopStatus
       ? (SHOP_STATUS_BADGE[job.shopStatus]?.color || cardAccent)
@@ -199,11 +205,12 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
     ? getProviderEarnings(job, workflow, job.additionalApprovals, null, provider?.commissionRate).netEarnings
     : (job.payment?.total ?? job.payment?.totalHeld ?? job.payment?.priceMin ?? 0);
   const priceLabel = payout ? formatCurrency(payout) : 'TBD';
-  const avatarBg = completed ? '#EAF7EE' : (isShopJob ? '#EFF6FF' : '#E6EEF7');
-  const avatarColor = completed ? '#22C55E' : cardAccent;
+  const avatarBg = paidCancel ? '#F1F3F6' : completed ? '#EAF7EE' : (isShopJob ? '#EFF6FF' : '#E6EEF7');
+  const avatarColor = paidCancel ? '#5E646D' : completed ? '#22C55E' : cardAccent;
 
   return (
-    <TouchableOpacity style={[styles.jobCard, { borderColor: cardAccent + '55' }]} onPress={() => onOpen(job)} activeOpacity={0.88}>
+    // A cancelled job has nothing to open: what happened is all on the card.
+    <TouchableOpacity style={[styles.jobCard, { borderColor: (paidCancel ? '#5E646D' : cardAccent) + '55' }]} onPress={paidCancel ? undefined : () => onOpen(job)} activeOpacity={paidCancel ? 1 : 0.88}>
       <View style={styles.jobCardBadgeRow}>
         <View style={[styles.jobCardBadgePill, { backgroundColor: cardAccent + '18', borderColor: cardAccent + '44' }]}>
           <Text style={[styles.jobCardBadgeText, { color: cardAccent }]}>{isShopJob ? 'In-Shop' : 'Mobile'}</Text>
@@ -226,6 +233,12 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
             <AppIcon name="person-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{customerName}</Text>
           </View>
+          {paidCancel && (
+            <View style={styles.jobCardMetaRow}>
+              <AppIcon name="cash-outline" size={12} color="#16A34A" />
+              <Text style={[styles.jobCardMetaText, { color: '#16A34A' }]} numberOfLines={1}>Service call fee paid</Text>
+            </View>
+          )}
         </View>
         <View style={styles.jobCardAside}>
           <Text style={styles.jobCardPrice} numberOfLines={1}>{priceLabel}</Text>

@@ -7,7 +7,7 @@ import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-nati
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import { getServiceMeta, formatMoney, getServiceMode, getRequestDistanceLabel, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
-import { formatCurrency, getProviderEarnings, getTodayCompletedStats } from '../utils/estimateUtils';
+import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats, isPaidCancellation } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
 
 const DEMO_INCOMING_REQUEST = {
@@ -110,7 +110,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   const scrollRef = useScrollToTop(scrollSignal);
   const todayStats = getTodayCompletedStats(completedOrders, provider?.commissionRate);
   const recentActivity = isDemo ? [] : [...completedOrders]
-    .sort((a, b) => new Date(b.completedAt || b.updatedAt || 0) - new Date(a.completedAt || a.updatedAt || 0))
+    .sort((a, b) => new Date(finishedAt(b) || 0) - new Date(finishedAt(a) || 0))
     .slice(0, 3)
     .map(order => {
       const meta = getServiceMeta(order);
@@ -122,7 +122,8 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         order,
         fallbackIcon: meta.icon,
         title: meta.title,
-        meta: [vehicle, formatActivityDate(order.completedAt || order.updatedAt)].filter(Boolean).join(' · '),
+        // A cancellation after setting off: what was paid is the service call fee.
+        meta: [isPaidCancellation(order) ? 'Cancelled by customer' : vehicle, formatActivityDate(finishedAt(order))].filter(Boolean).join(' · '),
         value: `+${formatCurrency(amount)}`,
       };
     });

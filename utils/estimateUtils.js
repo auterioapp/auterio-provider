@@ -44,7 +44,24 @@ export function getInvoiceData(job, workflow, additionalApprovals, fallbackEstim
 // `commissionRate` comes from the provider's own account (falls back to the
 // app-wide default here) so a future per-provider or global override on the
 // backend takes effect without any app code changing.
+// The customer cancelled after the provider set off: no work, but the service
+// call fee was charged (backend services/payments.cancellationFee) and the
+// provider is paid their share of it.
+export const isPaidCancellation = (job) => job?.status === 'cancelled'
+  && job?.payment?.status === 'paid'
+  && Number(job?.payment?.finalTotal) > 0;
+
+// When a finished job ended: completed, or cancelled.
+export const finishedAt = (job) => job?.completedAt || job?.cancelledAt || job?.updatedAt || job?.createdAt;
+
 export function getProviderEarnings(job, workflow, additionalApprovals, fallbackEstimate, commissionRate) {
+  if (isPaidCancellation(job)) {
+    const fee = Math.round(Number(job.payment.finalTotal) * 100) / 100;
+    const rate = commissionRate ?? 0.15;
+    const commission = job.payment?.platformFee ?? Math.round(fee * rate * 100) / 100;
+    const netEarnings = job.payment?.providerPayout ?? Math.round((fee - commission) * 100) / 100;
+    return { finalTotal: fee, partsTotal: 0, commissionBase: fee, commissionRate: rate, commission, netEarnings, cancelled: true };
+  }
   const data = getInvoiceData(job, workflow, additionalApprovals, fallbackEstimate);
   const { invoiceEstimate, finalTotal, approveOptional } = data;
   const partsTotal = sumAmounts(invoiceEstimate.parts || [])
@@ -60,9 +77,10 @@ export function getProviderEarnings(job, workflow, additionalApprovals, fallback
 export function getTodayCompletedStats(completedOrders = [], commissionRate) {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
-  const todayOrders = completedOrders.filter(o => new Date(o.completedAt || o.updatedAt || o.createdAt) >= startOfToday);
+  const todayOrders = completedOrders.filter(o => new Date(finishedAt(o)) >= startOfToday);
   const total = todayOrders.reduce((acc, o) => acc + getProviderEarnings(o, null, o.additionalApprovals, null, commissionRate).netEarnings, 0);
-  return { count: todayOrders.length, total };
+  // Jobs done today; a paid cancellation adds its fee to the money, not to the count.
+  return { count: todayOrders.filter(o => !isPaidCancellation(o)).length, total };
 }
 
 export function formatCurrency(value) {

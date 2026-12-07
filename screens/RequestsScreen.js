@@ -24,10 +24,6 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
     >
       <View style={styles.requestsHeader}>
         <Text style={styles.requestsTitle}>Requests</Text>
-        <TouchableOpacity style={styles.filterButton} activeOpacity={0.8}>
-          <Text style={styles.filterText}>Filter</Text>
-          <AppIcon name="filter-outline" size={20} color="#001941" />
-        </TouchableOpacity>
       </View>
 
       <View>
@@ -224,8 +220,6 @@ const styles = StyleSheet.create({
   requestsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
   requestsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   requestsTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
-  filterButton: { height: 36, borderRadius: 18, borderWidth: 1, borderColor: '#E6E8EB', backgroundColor: '#F5F6F7', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 12 },
-  filterText: { color: '#001941', fontSize: 13, fontWeight: '700' },
   requestTabs: { height: 42, flexDirection: 'row', borderRadius: 21, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#ECEEF0', padding: 3, marginBottom: 12 },
   requestTab: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   requestTabText: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
