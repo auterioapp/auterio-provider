@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
-import { ActivityIndicator, Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -15,6 +15,8 @@ import { JobStepper } from './JobDetailScreen';
 import { useProvider } from '../ProviderContext';
 import { invoiceFromOrder, paymentBadge } from '../utils/invoiceData';
 import ServiceTimeline from '../components/ServiceTimeline';
+import InvoiceModal from '../components/InvoiceModal';
+import { shareInvoicePdf } from '../components/invoicePdf';
 import styles from '../appStyles';
 import { fetchJson } from '../jobApiClient';
 import useDriveRoute from '../utils/useDriveRoute';
@@ -2066,14 +2068,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const timeLabel = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const dateLabel = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const warranty = job.orderContext?.serviceDetails?.warranty;
-    const shareInvoice = async () => {
-      setJobActionsOpen(false);
-      try {
-        await Share.share({
-          message: `Invoice ${completedInvoiceNumber} · ${job.service?.issueName || job.service?.type || 'Service'} · ${formatCurrency(completedFinalTotal)}`,
-        });
-      } catch { }
-    };
 
     return (
       <View style={styles.detailScreen}>
@@ -2294,21 +2288,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
         </Modal>
 
-        {/* Invoice overlay */}
-        <InvoicePreviewModal
-          visible={completedInvoicePreviewOpen}
-          onClose={() => setCompletedInvoicePreviewOpen(false)}
-          job={job}
-          vin={vin}
-          invoiceEstimate={completedInvoiceEstimate}
-          invoiceNumber={completedInvoiceNumber}
-          invoiceSubtotal={completedInvoiceSubtotal}
-          invoiceTax={completedInvoiceTax}
-          finalTotal={completedFinalTotal}
-          paymentMethod={completedPaymentMethod}
-          approvedRequiredChanges={completedApprovedRequiredChanges}
-          approveOptional={completedApproveOptional}
-        />
+        {/* The invoice as the customer sees it: the document, with Download PDF
+            (components/InvoiceModal, the same as the customer app's). */}
+        <InvoiceModal visible={completedInvoicePreviewOpen} order={job} onClose={() => setCompletedInvoicePreviewOpen(false)} />
 
         {/* Customer Profile overlay */}
         <Modal visible={customerProfileOpen} transparent animationType="none" onRequestClose={() => closeCustomerProfile()} onShow={() => {
@@ -2425,19 +2407,10 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         <Modal visible={jobActionsOpen} transparent animationType="fade" onRequestClose={() => setJobActionsOpen(false)}>
           <TouchableOpacity style={styles.jaBackdropFill} activeOpacity={1} onPress={() => setJobActionsOpen(false)}>
             <View style={styles.jaMenu}>
-              <TouchableOpacity style={styles.jaMenuRow} activeOpacity={0.7} onPress={shareInvoice}>
-                <Ionicons name="arrow-up-outline" size={17} color="#7C3AED" />
-                <Text style={styles.jaMenuRowText}>Share invoice</Text>
-              </TouchableOpacity>
-              <View style={styles.jaMenuDivider} />
-              <TouchableOpacity style={styles.jaMenuRow} activeOpacity={0.7} onPress={() => setJobActionsOpen(false)}>
-                <Ionicons name="document-outline" size={17} color="#DC2626" />
-                <Text style={styles.jaMenuRowText}>Export PDF</Text>
-              </TouchableOpacity>
-              <View style={styles.jaMenuDivider} />
-              <TouchableOpacity style={styles.jaMenuRow} activeOpacity={0.7} onPress={() => setJobActionsOpen(false)}>
-                <Ionicons name="flag-outline" size={17} color="#DC2626" />
-                <Text style={styles.jaMenuRowText}>Report issue</Text>
+              {/* The invoice as a PDF (save, mail, print), as the customer's Download Invoice. */}
+              <TouchableOpacity style={styles.jaMenuRow} activeOpacity={0.7} onPress={() => { setJobActionsOpen(false); shareInvoicePdf(job); }}>
+                <Ionicons name="download-outline" size={17} color="#0053AD" />
+                <Text style={styles.jaMenuRowText}>Download invoice (PDF)</Text>
               </TouchableOpacity>
             </View>
           </TouchableOpacity>

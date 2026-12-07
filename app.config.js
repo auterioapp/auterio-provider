@@ -38,6 +38,9 @@ module.exports = {
       "expo-status-bar",
       "expo-secure-store",
       "expo-font",
+      // The invoice as a PDF (components/invoicePdf.js): its fonts and logo, and the share sheet.
+      "expo-asset",
+      "expo-sharing",
       [
         "expo-location",
         {
