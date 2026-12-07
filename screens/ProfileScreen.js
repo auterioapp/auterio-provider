@@ -9,6 +9,7 @@ import useScrollToTop from '../hooks/useScrollToTop';
 import ReviewsScreen from './ReviewsScreen';
 import ServicesScreen from './ServicesScreen';
 import OnlinePill from '../components/OnlinePill';
+import ComingSoonScreen from './ComingSoonScreen';
 import ServiceRadiusScreen from './ServiceRadiusScreen';
 import TrustComplianceScreen from './TrustComplianceScreen';
 import AppSettingsScreen from './AppSettingsScreen';
@@ -27,6 +28,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const scrollRef = useScrollToTop(scrollSignal);
   const [reviewsOpen, setReviewsOpen] = useState(false);
   const [servicesOpen, setServicesOpen] = useState(false);
+  const [comingSoon, setComingSoon] = useState(null);
   const [radiusOpen, setRadiusOpen] = useState(false);
   const [trustOpen, setTrustOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -192,20 +194,21 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           iconColor: ICON.primary,
           required: !hasHours,
         },
-        {
+        // Appointments are for a shop (Shop, Mobile & Shop); a mobile-only provider has none.
+        ...(providerType === 'mobile' ? [] : [{
           id: 'calendar',
           title: 'Calendar',
           subtitle: 'View and manage appointments',
           icon: 'calendar-outline',
           iconBg: '#F3EEFF',
           iconColor: ICON.primary,
-        },
+        }]),
         {
           id: 'radius',
           title: 'Location',
-          subtitle: providerType === 'shop' || providerType === 'both'
-            ? (profileData?.address || 'Shop address not set')
-            : 'Set your address and service area',
+          // The address once it's set (a mobile provider's too), else what to do.
+          subtitle: profileData?.address
+            || (providerType === 'shop' || providerType === 'both' ? 'Shop address not set' : 'Set your address and service area'),
           icon: 'location-outline',
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
@@ -454,8 +457,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                       item.id === 'settings'    ? () => setSettingsOpen(true) :
                       item.id === 'pricing'     ? () => setPricingOpen(true) :
                       item.id === 'calendar'    ? () => setCalendarOpen(true) :
-                      item.id === 'privacy'     ? () => Linking.openURL('https://auterio.com/privacy') :
-                      item.id === 'terms'       ? () => Linking.openURL('https://auterio.com/terms') :
+                      // Not ready yet: a temporary page (screens/ComingSoonScreen).
+                      ['support', 'performance', 'privacy', 'terms'].includes(item.id) ? () => setComingSoon(item.id) :
                       undefined
                     }
                   />
@@ -482,11 +485,12 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         </TouchableOpacity>
 
         {/* Version */}
-        <Text style={styles.versionText}>AuterioPro v{Constants.expoConfig?.version || '1.0.0'}</Text>
+        <Text style={styles.versionText}>PITWELL Provider v{Constants.expoConfig?.version || '1.0.0'}</Text>
 
 
       </ScrollView>
 
+      <ComingSoonScreen page={comingSoon} onClose={() => setComingSoon(null)} />
       <AccountInfoScreen
         visible={accountInfoOpen}
         onClose={() => setAccountInfoOpen(false)}
@@ -550,8 +554,10 @@ function MenuItem({ item, onPress }) {
       activeOpacity={0.84}
       onPress={onPress || (() => Alert.alert(item.title, 'This feature is coming soon.'))}
     >
-      <View style={[styles.menuIcon, { backgroundColor: item.iconBg }]}>
-        <AppIcon name={item.icon} size={19} color={item.iconColor} />
+      {/* One light blue for every item, as on Home and Earnings; orange only for a
+          required step that isn't done. */}
+      <View style={[styles.menuIcon, { backgroundColor: item.required ? '#FFF1E2' : '#EAF2FC' }]}>
+        <AppIcon name={item.icon} size={19} color={item.required ? '#D97706' : '#0053AD'} />
       </View>
       <View style={styles.menuInfo}>
         <View style={styles.menuTitleRow}>

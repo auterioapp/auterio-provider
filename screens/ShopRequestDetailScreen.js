@@ -1680,7 +1680,7 @@ function CustomerEstimatePreview({ order, estimate, onClose }) {
           </View>
           <View style={s.customerPreviewOnlyNote}>
             <Ionicons name="eye-outline" size={15} color="#5E646D" />
-            <Text style={s.customerPreviewOnlyText}>Preview only. Customer approval happens in the Auterio app.</Text>
+            <Text style={s.customerPreviewOnlyText}>Preview only. Customer approval happens in the PITWELL app.</Text>
           </View>
         </ScrollView>
       </View>
