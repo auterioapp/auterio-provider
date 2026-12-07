@@ -178,19 +178,6 @@ function dayHeading(date) {
   return at.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
-// When a job ended: "Today, 3:40 PM", "Yesterday, 9:05 AM", "Dec 3, 2:10 PM".
-function finishedLabel(date) {
-  const at = new Date(date);
-  if (Number.isNaN(at.getTime())) return '';
-  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  const today = new Date();
-  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
-  if (at.toDateString() === today.toDateString()) return `Today, ${time}`;
-  if (at.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
-  const sameYear = at.getFullYear() === today.getFullYear();
-  return `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })}, ${time}`;
-}
-
 // What an empty tab says (or that the search found nothing).
 const EMPTY_JOBS = {
   active: { icon: 'time-outline', title: 'No active jobs', text: 'Jobs you accept show up here until they are done.' },
@@ -271,14 +258,11 @@ function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
             <AppIcon name="car-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{vehicle}</Text>
           </View>
-          <View style={styles.jobCardMetaRow}>
-            <AppIcon name="person-outline" size={12} color="#5E646D" />
-            <Text style={styles.jobCardMetaText} numberOfLines={1}>{customerName}</Text>
-          </View>
+          {/* The customer is in the job itself. */}
           {completed && !!finishedAt(job) && (
             <View style={styles.jobCardMetaRow}>
-              <AppIcon name="time-outline" size={12} color="#5E646D" />
-              <Text style={styles.jobCardMetaText} numberOfLines={1}>{timeOnly ? new Date(finishedAt(job)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : finishedLabel(finishedAt(job))}</Text>
+              <AppIcon name="calendar-outline" size={12} color="#5E646D" />
+              <Text style={styles.jobCardMetaText} numberOfLines={1}>{new Date(finishedAt(job)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text>
             </View>
           )}
           {paidCancel && (

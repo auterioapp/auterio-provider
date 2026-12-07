@@ -1274,7 +1274,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
             <View style={styles.workContactInfo}>
               <Text style={styles.workContactName} numberOfLines={1}>{job.customer?.name || 'Customer'}</Text>
-              <Text style={styles.workContactMeta}>Verified & trusted</Text>
+              {!!job.customer?.phoneVerified && <Text style={styles.workContactMeta}>Verified phone</Text>}
             </View>
             <View style={styles.workContactActions}>
               <TouchableOpacity style={styles.workContactBtn} activeOpacity={0.84} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
@@ -2047,8 +2047,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
   const cancelJob = () => {
     Alert.alert(
-      'Cancel Order?',
-      'The customer will be notified that this job was cancelled.',
+      'Cancel this job?',
+      "The customer is told right away and has to request help again. You won't be paid for it, and cancelling often lowers how many requests you get.",
       [
         { text: 'Keep Job', style: 'cancel' },
         { text: 'Cancel Order', style: 'destructive', onPress: () => onCancel?.(job) },
@@ -2076,7 +2076,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <TouchableOpacity style={styles.detailBackBtn} onPress={onBack} activeOpacity={0.8}>
             <Ionicons name="chevron-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.detailNavTitle}>Order Details</Text>
+          {/* The order's number under the title. */}
+          <View style={styles.detailNavCenter}>
+            <Text style={styles.detailNavTitle}>Order Details</Text>
+            {!!job.number && <Text style={styles.detailNavSub}>#{job.number}</Text>}
+          </View>
           <TouchableOpacity style={styles.detailBackBtn} onPress={() => setJobActionsOpen(true)}>
             <Ionicons name="ellipsis-horizontal" size={20} color="#001941" />
           </TouchableOpacity>
@@ -2085,16 +2089,14 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailContent} refreshControl={refreshControl}>
 
           {/* The job and Completed beside it, then when and its number (as the customer's order). */}
-          <View style={styles.detailTitleRow}>
-            <Text style={[styles.detailTitle, styles.detailTitleText]} numberOfLines={2}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
-            <View style={styles.detailCompletedBadge}>
-              <Ionicons name="checkmark-circle" size={18} color="#16A34A" />
-              <Text style={styles.detailCompletedBadgeText}>Completed</Text>
+          <Text style={[styles.detailTitle, styles.detailTitleAlone]} numberOfLines={2}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
+          <View style={styles.detailStatusRow}>
+            <View style={styles.detailStatusPill}>
+              <Ionicons name="checkmark-circle" size={14} color="#16A34A" />
+              <Text style={styles.detailStatusPillText}>Completed</Text>
             </View>
+            {!!completedDate && <Text style={styles.detailStatusDate}>{dateLabel(completedDate)}</Text>}
           </View>
-          <Text style={styles.detailSubtitle}>
-            {[completedDate && `${dateLabel(completedDate)}, ${timeLabel(completedDate)}`, job.number && `Order #${job.number}`].filter(Boolean).join('  ·  ') || 'Recently completed'}
-          </Text>
 
           {/* Customer card */}
           <View style={styles.detailProviderCard}>
@@ -2119,9 +2121,10 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                         </View>
                       )}
                       {!!job.customer?.phoneVerified && (
-                        <View style={styles.detailProviderVerifiedPill}>
+                        // As in Customer Profile (View Profile).
+                        <View style={[styles.cpVerifiedPill, styles.cpVerifiedOnCard]}>
                           <Ionicons name="shield-checkmark-outline" size={12} color="#008DDC" />
-                          <Text style={styles.detailProviderVerifiedText}>Verified</Text>
+                          <Text style={[styles.cpVerifiedText, styles.cpVerifiedTextOnCard]}>Verified</Text>
                         </View>
                       )}
                     </View>
@@ -2443,10 +2446,13 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={styles.customerNameRatingRow}>
               <Text style={styles.customerPopupName} numberOfLines={1}>{job.customer?.name || 'Customer'}</Text>
             </View>
-            <View style={styles.customerTrustedLine}>
-              <Ionicons name="shield-checkmark-outline" size={13} color="#0053AD" />
-              <Text style={styles.customerTrustedText}>Verified & trusted</Text>
-            </View>
+            {/* Only what's true: a confirmed phone. */}
+            {!!job.customer?.phoneVerified && (
+              <View style={styles.customerTrustedLine}>
+                <Ionicons name="shield-checkmark-outline" size={13} color="#0053AD" />
+                <Text style={styles.customerTrustedText}>Verified phone</Text>
+              </View>
+            )}
           </View>
           <View style={styles.customerPopupActions}>
             <TouchableOpacity style={styles.customerPopupActionBtn} activeOpacity={0.82} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
@@ -2479,34 +2485,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
         </View>
 
-        {isCompleted ? (
-          <View style={styles.completedSummaryCard}>
-            {!!jobDuration && (
-              <View style={styles.completedSummaryRow}>
-                <View style={[styles.completedSummaryIcon, { backgroundColor: '#008DDC18' }]}>
-                  <Ionicons name="time-outline" size={18} color="#008DDC" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.completedSummaryLabel}>Time on Job</Text>
-                  <Text style={styles.completedSummaryValue}>{jobDuration}</Text>
-                </View>
-              </View>
-            )}
-            <TouchableOpacity style={[styles.completedSummaryRow, !!jobDuration && styles.completedSummaryRowBorder]} activeOpacity={0.84} onPress={() => { setCompletedInvoicePreviewOpen(true); }}>
-              <View style={[styles.completedSummaryIcon, { backgroundColor: '#7C3AED18' }]}>
-                <Ionicons name="document-text-outline" size={18} color="#7C3AED" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.completedSummaryLabel}>Invoice</Text>
-                <Text style={styles.completedSummaryValue}>{workflow?.invoiceNumber || job.invoiceNumber || `INV-${job.number || '00000'}`}</Text>
-              </View>
-              <View style={[styles.completedInvoicePaid, job.payment?.status === 'payment_failed' && styles.unpaidBadge]}>
-                <Text style={[styles.completedInvoicePaidText, job.payment?.status === 'payment_failed' && styles.unpaidText]}>{job.payment?.status === 'payment_failed' ? 'UNPAID' : 'PAID'}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color="#C4C9D1" style={{ marginLeft: 4 }} />
-            </TouchableOpacity>
-          </View>
-        ) : (
+        {/* Where the customer is, and the drive (a finished job has its own screen). */}
           <View style={styles.mapPreview}>
             {jobMapRegion ? (
               <MapView
@@ -2538,15 +2517,12 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <Text style={styles.mapPlaceholderText}>Map unavailable</Text>
               </View>
             )}
-            <View style={styles.mapBubble}><Text style={styles.mapBubbleTime}>{liveEta || job.eta || '—'}</Text><Text style={styles.mapBubbleText}>on route</Text></View>
+            <View style={styles.mapBubble}><Text style={styles.mapBubbleTime}>{liveEta || job.eta || '—'}</Text><Text style={styles.mapBubbleText}>{reachedRank >= jobStatusRank('en_route') ? 'on route' : 'away'}</Text></View>
           </View>
-        )}
 
-        {!isCompleted && (
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={currentStepIndex} />
-          </View>
-        )}
+        <View style={styles.jobProgressCard}>
+          <JobStepper steps={JOB_STEPS} currentIndex={currentStepIndex} />
+        </View>
 
         <View style={styles.requestBriefCard}>
           <Text style={styles.jobDetailHeading}>Job Details</Text>
@@ -2621,21 +2597,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         )}
       </ScrollView>
 
-
-      <InvoicePreviewModal
-        visible={completedInvoicePreviewOpen}
-        onClose={() => setCompletedInvoicePreviewOpen(false)}
-        job={job}
-        vin={vin}
-        invoiceEstimate={completedInvoiceEstimate}
-        invoiceNumber={completedInvoiceNumber}
-        invoiceSubtotal={completedInvoiceSubtotal}
-        invoiceTax={completedInvoiceTax}
-        finalTotal={completedFinalTotal}
-        paymentMethod={completedPaymentMethod}
-        approvedRequiredChanges={completedApprovedRequiredChanges}
-        approveOptional={completedApproveOptional}
-      />
     </View>
   );
 }

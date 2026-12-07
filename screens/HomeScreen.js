@@ -45,16 +45,6 @@ const DEMO_SCHEDULE = [
   { time: '2:00 PM', title: 'Diagnostics', vehicle: 'BMW X5', eta: 'In 3h 45m' },
 ];
 
-function formatActivityDate(dateStr) {
-  const d = new Date(dateStr);
-  const now = new Date();
-  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  if (d.toDateString() === now.toDateString()) return `Today, ${time}`;
-  const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-}
-
 function getRelativeTimeLabel(targetDate) {
   const diffMs = new Date(targetDate).getTime() - Date.now();
   if (diffMs <= 0) return 'Now';
@@ -125,7 +115,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         fallbackIcon: meta.icon,
         title: meta.title,
         // A cancellation after setting off: what was paid is the service call fee.
-        meta: [isPaidCancellation(order) ? 'Cancelled by customer' : vehicle, formatActivityDate(finishedAt(order))].filter(Boolean).join(' · '),
+        meta: [isPaidCancellation(order) ? 'Cancelled by customer' : vehicle, new Date(finishedAt(order)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · '),
         value: `+${formatCurrency(amount)}`,
       };
     });
@@ -173,14 +163,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             ) : () => setOnline(!online)}
           >
             <View style={[styles.onlinePill, online && !isLocked && styles.onlinePillActive, isLocked && styles.onlinePillLocked]}>
-              {isLocked && <AppIcon name="lock-closed" size={13} color={ICON.secondary} />}
+              {isLocked && <AppIcon name="lock-closed" size={12} color={ICON.secondary} />}
               <Text style={[styles.onlineText, online && !isLocked && styles.onlineTextActive]}>{isLocked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
               <OnlineToggle on={online && !isLocked} disabled={isLocked} />
             </View>
           </TouchableOpacity>
           {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}
           <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84} onPress={onOpenNotifications} accessibilityLabel={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}>
-            <AppIcon name="notifications-outline" size={22} color="#001941" />
+            <AppIcon name="notifications-outline" size={19} color="#001941" />
             {!!unreadNotifications && <View style={styles.badge}><Text style={styles.badgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View>}
           </TouchableOpacity>
         </View>
@@ -313,10 +303,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         </View>
       </TouchableOpacity>
 
+      {/* As the figures on Earnings: one card, three equal columns with thin lines
+          between them, the number first; each opens its place. */}
       <View style={styles.tiles}>
-        <Tile title="New Requests" value={pendingCount} icon="file-document-plus-outline" tint="#0053AD" onPress={onViewAll} />
-        <Tile title="Active Jobs" value={activeJobs} icon="car-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
-        <Tile title="Completed" value={isDemo ? 8 : todayStats.count} icon="check-bold" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
+        <Tile title="New requests" value={pendingCount} icon="file-document-plus-outline" tint="#0053AD" onPress={() => onViewAll && onViewAll()} />
+        <View style={styles.tileLine} />
+        <Tile title="Active jobs" value={activeJobs} icon="car-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
+        <View style={styles.tileLine} />
+        <Tile title="Done today" value={isDemo ? 8 : todayStats.count} icon="check-bold" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
       </View>
 
       {/* Bookings are for shops (and "both"); a mobile-only provider has none. */}
@@ -368,7 +362,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           {recentActivity.length > 0 && (
             <TouchableOpacity style={styles.linkRow} activeOpacity={0.7} onPress={() => onGoToJobs && onGoToJobs('completed')}>
               <Text style={styles.linkText}>View All</Text>
-              <AppIcon name="chevron-forward" size={15} color="#0053AD" />
+              <AppIcon name="chevron-forward" size={14} color="#0053AD" />
             </TouchableOpacity>
           )}
         </View>
@@ -509,12 +503,14 @@ function CoinsIcon({ size = 24, color = '#FFFFFF' }) {
 // Home design: a document with a plus, a car from the front, a bold check.
 function Tile({ title, value, icon, tint, valueColor = '#001941', onPress }) {
   return (
-    <TouchableOpacity style={styles.tile} activeOpacity={0.85} onPress={onPress}>
+    <TouchableOpacity style={styles.tile} activeOpacity={0.7} onPress={onPress}>
       <View style={[styles.tileIcon, { backgroundColor: tint + '1A' }]}>
-        <MaterialCommunityIcons name={icon} size={17} color={tint} />
+        <MaterialCommunityIcons name={icon} size={14} color={tint} />
       </View>
-      <Text style={styles.tileTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</Text>
-      <Text style={[styles.tileValue, { color: valueColor }]}>{Number(value) || 0}</Text>
+      <View style={styles.tileText}>
+        <Text style={[styles.tileValue, { color: valueColor }]}>{Number(value) || 0}</Text>
+        <Text style={styles.tileTitle} numberOfLines={2}>{title}</Text>
+      </View>
     </TouchableOpacity>
   );
 }
@@ -527,7 +523,7 @@ function OnlineToggle({ on, disabled }) {
   }, [on, x]);
   return (
     <View style={[styles.toggleTrack, on && styles.toggleTrackOn, disabled && styles.toggleTrackOff]}>
-      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 12] }) }] }]} />
+      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }) }] }]} />
     </View>
   );
 }
@@ -538,12 +534,12 @@ const styles = StyleSheet.create({
   homeTitle: { color: '#001941' },
   content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 112 },
   header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  title: { color: '#fff', fontSize: 30, lineHeight: 36, fontWeight: '800' },
+  title: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: '800' },
   // PITWELL logo (3000 × 512); PROVIDER spread under the word (28%–98% of the width).
-  logoBlock: { width: 150, marginBottom: 14 },
-  logo: { width: 150, height: 26 },
-  logoSub: { marginLeft: 44, width: 100, marginTop: 1, flexDirection: 'row', justifyContent: 'space-between' },
-  logoSubLetter: { color: '#008DDC', fontSize: 10, fontWeight: '800' },
+  logoBlock: { width: 128, marginBottom: 12 },
+  logo: { width: 128, height: 22 },
+  logoSub: { marginLeft: 38, width: 85, marginTop: 1, flexDirection: 'row', justifyContent: 'space-between' },
+  logoSubLetter: { color: '#008DDC', fontSize: 9, fontWeight: '800' },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
   statusText: { flex: 1, color: '#5E646D', fontSize: 14, lineHeight: 19, fontWeight: '500' },
   revenueCard: { borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10, backgroundColor: '#0053AD', shadowColor: '#0053AD', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
@@ -552,25 +548,27 @@ const styles = StyleSheet.create({
   revenueValue: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, fontWeight: '800', marginTop: 2 },
   revenueMeta: { color: '#D6E8FB', fontSize: 12, fontWeight: '600', marginTop: 2 },
   revenueIcon: { width: 46, height: 46, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
-  tiles: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  tile: { flex: 1, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingHorizontal: 10, paddingVertical: 9, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  tileIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  tileTitle: { color: '#001941', fontSize: 12, fontWeight: '700' },
-  tileValue: { fontSize: 21, lineHeight: 26, fontWeight: '800', marginTop: 2 },
+  tiles: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingVertical: 12, paddingHorizontal: 6, marginBottom: 12, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  tileLine: { width: 1, alignSelf: 'stretch', marginVertical: 2, backgroundColor: '#E1E4E8' },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4 },
+  tileText: { flexShrink: 1, minWidth: 0 },
+  tileIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  tileTitle: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '500', marginTop: 1 },
+  tileValue: { fontSize: 15, lineHeight: 19, fontWeight: '800' },
   softBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#EAF2FC', borderRadius: 12, paddingVertical: 12, marginTop: 6 },
   softBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  onlinePill: { height: 34, borderRadius: 17, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E1E6ED', flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 11, paddingRight: 4 },
+  onlinePill: { height: 30, borderRadius: 15, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E1E6ED', flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 10, paddingRight: 4 },
   onlinePillActive: { backgroundColor: '#E9F8EF', borderColor: '#B8E6C8' },
   onlinePillLocked: { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' },
-  onlineText: { color: '#5E646D', fontSize: 13, fontWeight: '700' },
+  onlineText: { color: '#5E646D', fontSize: 12, fontWeight: '700' },
   onlineTextActive: { color: '#15803D' },
-  toggleTrack: { width: 34, height: 22, borderRadius: 11, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
+  toggleTrack: { width: 30, height: 20, borderRadius: 10, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
   toggleTrackOn: { backgroundColor: '#16A34A' },
   toggleTrackOff: { opacity: 0.5 },
-  toggleThumb: { width: 16, height: 16, borderRadius: 8, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
-  bellBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
+  toggleThumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  bellBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -5, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   greeting: { color: '#fff', fontSize: 19, lineHeight: 24, fontWeight: '700', marginBottom: 4 },
@@ -624,8 +622,9 @@ const styles = StyleSheet.create({
   dismissDemoText: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
   sectionCard: { borderRadius: 16, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#EEF1F5', padding: 16, marginBottom: 12, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  sectionTitle: { color: '#001941', fontSize: 18, lineHeight: 23, fontWeight: '800' },
-  linkText: { color: '#0053AD', fontSize: 14, fontWeight: '700' },
+  // As the list titles on Earnings.
+  sectionTitle: { color: '#001941', fontSize: 16, lineHeight: 21, fontWeight: '700' },
+  linkText: { color: '#0053AD', fontSize: 13, fontWeight: '600' },
   rowBorder: { borderBottomWidth: 1, borderBottomColor: '#E1E4E8' },
   timeText: { width: 78, color: '#001941', fontSize: 14, fontWeight: '600' },
   timelineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#0053AD' },
