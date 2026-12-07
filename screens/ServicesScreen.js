@@ -175,7 +175,9 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       loadPricing(),
       isDemoAccount ? Promise.resolve(null) : authorizedFetch(`${API_URL}/profiles/${provider.id}`).then(r => r.ok ? r.json() : null).catch(() => null),
     ]).then(([pricing, data]) => {
-      const type = pricing.providerType || 'mobile';
+      // The server's business type first: the phone's copy can be out of date, and
+      // saving with the wrong one would drop the shop (or mobile) services.
+      const type = data?.type || pricing.providerType || 'mobile';
       setProviderType(type);
 
       // No response (offline/demo) — keep whatever's already on screen rather
@@ -185,8 +187,12 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       setVehicleClasses(new Set(savedClasses.length ? savedClasses : ALL_VEHICLE_CLASS_IDS));
       const saved = new Set(data.services || []);
 
+      // Saved by title ('Towing'), by category ('Brakes', 'Brakes (Mobile)'), or as
+      // an older code (the demo provider's 'towing', 'brake_pads'; a code counts as
+      // its service, or its category on-site and in the shop, as on the server,
+      // services/serviceMatch.js).
       const newMobileIds = new Set(
-        MOBILE_SERVICES.filter(s => saved.has(s.title)).map(s => s.id)
+        MOBILE_SERVICES.filter(s => saved.has(s.title) || saved.has(s.id)).map(s => s.id)
       );
       // Mobile and shop can each enable the same repair category independently —
       // "Brakes (Mobile)" and "Brakes" are saved as distinct tags so a provider who
@@ -194,14 +200,16 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       const newMobileCatIds = new Set();
       const newShopIds = new Set();
       SHOP_CATEGORIES.forEach(cat => {
-        if (saved.has(`${cat.label} (Mobile)`)) cat.services.forEach(s => newMobileCatIds.add(s.id));
-        if (saved.has(cat.label)) cat.services.forEach(s => newShopIds.add(s.id));
+        const coded = cat.services.some(s => saved.has(s.id));
+        if (saved.has(`${cat.label} (Mobile)`) || coded) cat.services.forEach(s => newMobileCatIds.add(s.id));
+        if (saved.has(cat.label) || coded) cat.services.forEach(s => newShopIds.add(s.id));
       });
 
       setMobileEnabled(newMobileIds);
       setMobileCatEnabled(newMobileCatIds);
       setShopEnabled(newShopIds);
-      if (saved.size) pushToApi(newMobileIds, newMobileCatIds, newShopIds, type);
+      // Nothing is saved just by opening the screen: only a change the provider
+      // makes goes to the server (opening it once wiped services it didn't recognise).
     });
 
     AsyncStorage.getItem('@warranty_policy').then(val => {
