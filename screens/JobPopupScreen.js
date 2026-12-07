@@ -14,6 +14,7 @@ import { RequestInfoRow } from './RequestDetailScreen';
 import { JobStepper } from './JobDetailScreen';
 import { useProvider } from '../ProviderContext';
 import { invoiceFromOrder, paymentBadge } from '../utils/invoiceData';
+import ServiceTimeline from '../components/ServiceTimeline';
 import styles from '../appStyles';
 import { fetchJson } from '../jobApiClient';
 import useDriveRoute from '../utils/useDriveRoute';
@@ -2064,12 +2065,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       ? new Date(job.completedAt) : null;
     const timeLabel = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const dateLabel = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const durationLabel = job.orderContext?.serviceDetails?.duration || workflow?.workDuration || jobDuration;
-    // How many work photos were saved (older orders kept a list of labels).
-    const photos = job.orderContext?.serviceDetails?.photos;
-    const completedPhotoCount = Array.isArray(photos) ? photos.length : Number(photos) || 0;
     const warranty = job.orderContext?.serviceDetails?.warranty;
-    const servicesPerformed = completedInvoiceEstimate.labor.map(item => item.label);
     const shareInvoice = async () => {
       setJobActionsOpen(false);
       try {
@@ -2292,48 +2288,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <View style={{ width: 40 }} />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sdContent}>
-
-              {servicesPerformed.length > 0 && <>
-                <Text style={styles.sdSectionTitle}>Services Performed</Text>
-                <View style={styles.sdCard}>
-                  {servicesPerformed.map((s, i) => (
-                    <View key={i} style={[styles.sdRow, i > 0 && styles.sdRowBorder]}>
-                      <Ionicons name="checkmark-circle" size={15} color="#16A34A" />
-                      <Text style={styles.sdRowText}>{s}</Text>
-                    </View>
-                  ))}
-                </View>
-              </>}
-
-              <Text style={styles.sdSectionTitle}>Time</Text>
-              <View style={styles.sdCard}>
-                <View style={styles.sdRow}>
-                  <Ionicons name="time-outline" size={15} color="#5E646D" />
-                  <Text style={styles.sdRowLabel}>Service Duration</Text>
-                  <Text style={styles.sdRowValue}>{durationLabel || '—'}</Text>
-                </View>
-                <View style={[styles.sdRow, styles.sdRowBorder]}>
-                  <Ionicons name="calendar-outline" size={15} color="#5E646D" />
-                  <Text style={styles.sdRowLabel}>Date & Time</Text>
-                  <Text style={styles.sdRowValue}>
-                    {completedDate ? dateLabel(completedDate) : ''}{completedDate ? `  ·  ${timeLabel(completedDate)}` : ''}
-                  </Text>
-                </View>
-              </View>
-
-              {customerNote !== 'No note provided' && !!customerNote && <>
-                <Text style={styles.sdSectionTitle}>Provider Notes</Text>
-                <View style={styles.sdCard}>
-                  <Text style={styles.sdNotesText}>{customerNote}</Text>
-                </View>
-              </>}
-
-              <OrderPhotos orderId={job.id} kind="work" title="Photos after the work" />
-
-              {!servicesPerformed.length && !completedPhotoCount && (customerNote === 'No note provided' || !customerNote) && (
-                <Text style={{ color: '#5E646D', fontSize: 13, textAlign: 'center', marginTop: 40 }}>No service details available</Text>
-              )}
-
+              {/* The job step by step, as the customer sees it (components/ServiceTimeline). */}
+              <ServiceTimeline job={job} />
             </ScrollView>
           </View>
         </Modal>
