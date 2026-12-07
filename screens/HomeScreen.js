@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
-import { Alert, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Easing, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
@@ -103,7 +103,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
   );
 }
 
-export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, payoutsEnabled = true, onGoToProfile, onGoToEarnings, onGoToJobs }) {
+export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, payoutsEnabled = true, onGoToProfile, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const todayStats = getTodayCompletedStats(completedOrders, provider?.commissionRate);
@@ -137,38 +137,36 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       <View style={styles.header}>
         <View><Text style={[styles.title, styles.homeTitle]}>Dashboard</Text></View>
         <View style={styles.headerActions}>
+          {/* Whether requests come in: the whole pill switches it, green when online. */}
           <TouchableOpacity
-            activeOpacity={isLocked ? 0.6 : 1}
+            activeOpacity={0.8}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: online && !isLocked, disabled: isLocked }}
+            accessibilityLabel={isLocked ? 'Locked until your account is verified' : online ? 'Online, receiving requests' : 'Offline'}
             onPress={isLocked ? () => Alert.alert(
               'Account not verified',
               verificationStatus === 'pending_review'
                 ? 'Your account is under review. You can go online once it\'s approved.'
                 : 'Upload your documents in Profile to activate your account and go online.'
-            ) : undefined}
+            ) : () => setOnline(!online)}
           >
             <View style={[styles.onlinePill, online && !isLocked && styles.onlinePillActive, isLocked && styles.onlinePillLocked]}>
               {isLocked
-                ? <AppIcon name="lock-closed" size={12} color={ICON.secondary} style={{ marginRight: 4 }} />
-                : null}
+                ? <AppIcon name="lock-closed" size={14} color={ICON.secondary} />
+                : <View style={[styles.onlineDot, online && styles.onlineDotActive]} />}
               <Text style={[styles.onlineText, online && !isLocked && styles.onlineTextActive]}>{isLocked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
-              <Switch
-                value={online && !isLocked}
-                onValueChange={isLocked ? undefined : setOnline}
-                disabled={isLocked}
-                trackColor={{ false: '#E6E8EB', true: '#DEE0E3' }}
-                thumbColor={online && !isLocked ? '#001941' : '#5E646D'}
-                style={styles.onlineSwitch}
-              />
+              <OnlineToggle on={online && !isLocked} disabled={isLocked} />
             </View>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84}>
+          {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}
+          <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84} onPress={onOpenNotifications} accessibilityLabel={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}>
             <AppIcon name="notifications-outline" size={22} color="#001941" />
-            {!!pendingCount && <View style={styles.badge}><Text style={styles.badgeText}>{pendingCount}</Text></View>}
+            {!!unreadNotifications && <View style={styles.badge}><Text style={styles.badgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View>}
           </TouchableOpacity>
         </View>
       </View>
 
-      <Text style={[styles.greeting, styles.homeTitle]}>Good morning, {provider.name?.split(' ')[0]}</Text>
+
       <Text style={styles.subGreeting}>Here's what's happening with your business today.</Text>
 
       <View style={styles.metricsGrid}>
@@ -449,6 +447,19 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
   );
 }
 
+// The pill's switch: grey and left when offline, green and right when online.
+function OnlineToggle({ on, disabled }) {
+  const x = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(x, { toValue: on ? 1 : 0, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+  }, [on, x]);
+  return (
+    <View style={[styles.toggleTrack, on && styles.toggleTrackOn, disabled && styles.toggleTrackOff]}>
+      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 14] }) }] }]} />
+    </View>
+  );
+}
+
 function Metric({ title, value, meta, icon, color, compact, onPress }) {
   const CardComponent = onPress ? TouchableOpacity : View;
   return (
@@ -473,17 +484,22 @@ const styles = StyleSheet.create({
   header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   title: { color: '#fff', fontSize: 26, lineHeight: 31, fontWeight: '700' },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  onlinePill: { height: 34, borderRadius: 17, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', flexDirection: 'row', alignItems: 'center', paddingLeft: 11, paddingRight: 0 },
-  onlinePillActive: { backgroundColor: '#F5F6F7', borderColor: '#DEE0E3' },
+  onlinePill: { height: 40, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E1E6ED', flexDirection: 'row', alignItems: 'center', gap: 5, paddingLeft: 10, paddingRight: 5 },
+  onlinePillActive: { backgroundColor: '#E9F8EF', borderColor: '#B8E6C8' },
   onlinePillLocked: { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' },
-  onlineText: { color: '#5E646D', fontSize: 11, fontWeight: '700' },
-  onlineTextActive: { color: '#16A34A' },
-  onlineSwitch: { transform: [{ scaleX: 0.62 }, { scaleY: 0.62 }], marginLeft: -5 },
-  bellBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
+  onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#9AA3AE' },
+  onlineDotActive: { backgroundColor: '#16A34A' },
+  onlineText: { color: '#5E646D', fontSize: 14, fontWeight: '700' },
+  onlineTextActive: { color: '#15803D' },
+  toggleTrack: { width: 38, height: 24, borderRadius: 12, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
+  toggleTrackOn: { backgroundColor: '#16A34A' },
+  toggleTrackOff: { opacity: 0.5 },
+  toggleThumb: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  bellBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: -5, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   greeting: { color: '#fff', fontSize: 19, lineHeight: 24, fontWeight: '700', marginBottom: 4 },
-  subGreeting: { color: '#5E646D', fontSize: 12, lineHeight: 17, fontWeight: '500', marginBottom: 12 },
+  subGreeting: { color: '#5E646D', fontSize: 14, lineHeight: 19, fontWeight: '500', marginBottom: 12 },
   metricsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   metricCard: { width: '48.75%', minHeight: 78, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', padding: 9 },
   metricCardCompact: { minHeight: 84 },

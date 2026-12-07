@@ -71,10 +71,12 @@ export default function WelcomeScreen({ onSignIn, onSignUp }) {
         contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16 }]}
         keyboardShouldPersistTaps="handled"
       >
-        <Image source={require('../assets/brand/pitwell_light.png')} style={styles.logo} resizeMode="contain" accessibilityLabel="PITWELL" />
-
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>PITWELL PROVIDER</Text>
+        <View style={styles.logoBlock} accessible accessibilityLabel="PITWELL Provider">
+          <Image source={require('../assets/brand/pitwell_light.png')} style={styles.logo} resizeMode="contain" />
+          {/* Under the word PITWELL only (it runs from 28% to 98% of the logo's width). */}
+          <View style={styles.logoSub}>
+            {'PROVIDER'.split('').map((letter, i) => <Text key={i} style={styles.logoSubLetter}>{letter}</Text>)}
+          </View>
         </View>
 
         <Text style={styles.title}>More jobs.</Text>
@@ -125,9 +127,11 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#FFFFFF' },
   scroll: { flexGrow: 1, paddingHorizontal: 24 },
   // The PITWELL logo file is 3000 × 512 (the light-background version).
-  logo: { width: 200, height: 34, marginBottom: 28 },
-  badge: { alignSelf: 'flex-start', backgroundColor: '#E8F1FB', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 18 },
-  badgeText: { color: NAVY, fontSize: 13, fontWeight: '800', letterSpacing: 1.6 },
+  logoBlock: { width: 200, marginBottom: 30, alignSelf: 'center' },
+  logo: { width: 200, height: 34 },
+  // The letters spread evenly across the word, on one line whatever the phone's font.
+  logoSub: { marginLeft: 60, width: 132, marginTop: 2, flexDirection: 'row', justifyContent: 'space-between' },
+  logoSubLetter: { color: '#008DDC', fontSize: 12, fontWeight: '800' },
   title: { color: NAVY, fontSize: 34, fontWeight: '800', lineHeight: 41, letterSpacing: -0.5 },
   // Hugs its text, so the stroke ends under "business.".
   titleLine: { alignSelf: 'flex-start', maxWidth: '100%' },

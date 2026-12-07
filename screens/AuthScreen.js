@@ -4,6 +4,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { API_URL } from '../constants';
 import SignupHeader, { CREATE_ACCOUNT_STEPS } from '../components/SignupHeader';
 
+// A failed request in words for people: no connection reads as such, not "Network request failed".
+function friendly(err) {
+  const text = err?.message || '';
+  if (!text || /network request failed|failed to fetch|timeout/i.test(text)) {
+    return "Couldn't reach PITWELL. Check your connection and try again.";
+  }
+  return text;
+}
+
+// A sign-up refusal about the email itself (taken, not valid) is said by the email field.
+const aboutEmail = (err) => /email/i.test(err?.message || '');
+
 export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredentials, onSwitchToRegister, onBack }) {
   const isLogin = mode !== 'register';
   const [loginValue, setLoginValue] = useState('');
@@ -14,6 +26,12 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  // A mistake is said on the screen, by the field it's about (not in a pop-up),
+  // and goes away as soon as that's being fixed.
+  const [error, setError] = useState(null); // { field: 'login'|'email'|'password'|'confirm'|'both'|'form', text }
+  const clearError = () => setError(null);
+  const fail = (field, text) => setError({ field, text });
+  const isBad = (field) => !!error && (error.field === field || (error.field === 'both' && (field === 'login' || field === 'password')));
 
   const [forgotStep, setForgotStep] = useState(null); // null | 'phone' | 'verify'
   const [forgotPhone, setForgotPhone] = useState('');
@@ -27,9 +45,10 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
   const handleSubmit = async () => {
     if (!isLogin) {
       const email = signupEmail.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { alert('Enter your email address'); return; }
-      if (password.length < 8) { alert('Password must be at least 8 characters'); return; }
-      if (password !== confirmPassword) { alert('Passwords do not match'); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail('email', 'Enter a valid email address.'); return; }
+      if (password.length < 8) { fail('password', 'Use at least 8 characters.'); return; }
+      if (password !== confirmPassword) { fail('confirm', "Passwords don't match."); return; }
+      clearError();
       setLoading(true);
       try {
         // A taken email is said now, not at the end.
@@ -42,13 +61,15 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
         // No message from the server (it's down, or an older server without this step).
         if (!res.ok) throw new Error(data.error || "Couldn't reach PITWELL. Check your connection and try again.");
         await onRegisterCredentials({ email, password });
-      } catch (error) {
-        alert(error.message || 'Something went wrong');
+      } catch (err) {
+        fail(aboutEmail(err) ? 'email' : 'form', friendly(err));
       }
       setLoading(false);
       return;
     }
-    if (!loginValue || !password) { alert('Please fill in all fields'); return; }
+    if (!loginValue.trim()) { fail('login', 'Enter your email or phone.'); return; }
+    if (!password) { fail('password', 'Enter your password.'); return; }
+    clearError();
 
     setLoading(true);
     try {
@@ -67,15 +88,20 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || data.error || 'Something went wrong');
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 400 && data.error === 'Invalid credentials') {
+        fail('both', 'Wrong email, phone or password. Try again or reset your password.');
+        setLoading(false);
+        return;
+      }
+      if (!res.ok) throw new Error(data.message || data.error || "Couldn't sign in. Please try again.");
       // A customer account signs in fine but the server refuses every provider request (403).
       if (data.user?.role && data.user.role !== 'provider') {
-        throw new Error('This is a customer account. Sign in with your provider account, or use the Auterio app.');
+        throw new Error('This is a customer account. Sign in with your provider account, or use the PITWELL app.');
       }
       onLogin(data.token, data.refreshToken || null, data.user);
-    } catch (error) {
-      alert(error.message || 'Something went wrong');
+    } catch (err) {
+      fail('form', friendly(err));
     }
     setLoading(false);
   };
@@ -237,21 +263,21 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
 
         {isLogin ? (
           <TextInput
-            style={styles.input}
+            style={[styles.input, isBad('login') && styles.inputBad]}
             placeholder="Email or phone"
             placeholderTextColor="#9CA3AF"
             value={loginValue}
-            onChangeText={setLoginValue}
+            onChangeText={v => { setLoginValue(v); clearError(); }}
             keyboardType="default"
             autoCapitalize="none"
           />
         ) : (
           <TextInput
-            style={styles.input}
+            style={[styles.input, isBad('email') && styles.inputBad]}
             placeholder="Email"
             placeholderTextColor="#9CA3AF"
             value={signupEmail}
-            onChangeText={setSignupEmail}
+            onChangeText={v => { setSignupEmail(v); clearError(); }}
             keyboardType="email-address"
             textContentType="emailAddress"
             autoComplete="email"
@@ -259,30 +285,33 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
             autoCorrect={false}
           />
         )}
+        {error && (error.field === 'login' || error.field === 'email') ? <Text style={styles.fieldError}>{error.text}</Text> : null}
 
-        <View style={styles.passwordWrap}>
+        <View style={[styles.passwordWrap, isBad('password') && styles.inputBad]}>
           <TextInput
             style={styles.passwordInput}
             placeholder="Password"
             placeholderTextColor="#9CA3AF"
             value={password}
-            onChangeText={setPassword}
+            onChangeText={v => { setPassword(v); clearError(); }}
             secureTextEntry={!showPassword}
           />
           <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn} activeOpacity={0.7}>
             <Ionicons name={showPassword ? 'eye-outline' : 'eye-off-outline'} size={20} color="#9CA3AF" />
           </TouchableOpacity>
         </View>
-        {!isLogin && <Text style={styles.passwordHint}>Use at least 8 characters</Text>}
+        {error?.field === 'password'
+          ? <Text style={styles.passwordError}>{error.text}</Text>
+          : !isLogin && <Text style={styles.passwordHint}>Use at least 8 characters</Text>}
 
         {!isLogin && (
-          <View style={styles.passwordWrap}>
+          <View style={[styles.passwordWrap, isBad('confirm') && styles.inputBad]}>
             <TextInput
               style={styles.passwordInput}
               placeholder="Confirm password"
               placeholderTextColor="#9CA3AF"
               value={confirmPassword}
-              onChangeText={setConfirmPassword}
+              onChangeText={v => { setConfirmPassword(v); clearError(); }}
               secureTextEntry={!showConfirmPassword}
             />
             <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)} style={styles.eyeBtn} activeOpacity={0.7}>
@@ -290,6 +319,14 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
             </TouchableOpacity>
           </View>
         )}
+
+        {error?.field === 'confirm' ? <Text style={styles.passwordError}>{error.text}</Text> : null}
+        {error && (error.field === 'both' || error.field === 'form') ? (
+          <View style={styles.formError}>
+            <Ionicons name="alert-circle" size={18} color="#DC2626" />
+            <Text style={styles.formErrorText}>{error.text}</Text>
+          </View>
+        ) : null}
 
         <TouchableOpacity style={styles.btn} onPress={handleSubmit} activeOpacity={0.88} disabled={loading}>
           <Text style={styles.btnText}>
@@ -350,6 +387,11 @@ const styles = StyleSheet.create({
   switchLink: { color: '#0053AD', fontWeight: '700', fontSize: 14 },
 
   errorText: { color: '#DC2626', fontSize: 13, marginBottom: 12 },
+  inputBad: { borderColor: '#DC2626' },
+  fieldError: { color: '#DC2626', fontSize: 13, marginTop: -4, marginBottom: 14, marginLeft: 2 },
+  passwordError: { color: '#DC2626', fontSize: 13, marginTop: -12, marginBottom: 18, marginLeft: 2 },
+  formError: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FEF2F2', borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, marginTop: -6, marginBottom: 16 },
+  formErrorText: { flex: 1, color: '#B91C1C', fontSize: 13, lineHeight: 18 },
   devHint: { color: '#008DDC', fontSize: 12, marginBottom: 12 },
 
   terms: { fontSize: 12, color: '#9CA3AF', textAlign: 'center', lineHeight: 18 },

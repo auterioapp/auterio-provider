@@ -37,6 +37,8 @@ import styles from './appStyles';
 import { pulseTabChange } from './utils/haptics';
 import { fetchJson, setAuthToken, setRefreshToken, setOnAuthFailure } from './jobApiClient';
 import JobPopupScreen from './screens/JobPopupScreen';
+import NotificationsScreen from './screens/NotificationsScreen';
+import { loadUnreadCount, markNotificationsRead } from './utils/notificationsApi';
 import Tab from './components/Tab';
 import DeclineBookingModal from './components/modals/DeclineBookingModal';
 import CounterOfferModal from './components/modals/CounterOfferModal';
@@ -227,7 +229,25 @@ function AppInner() {
   // Sign-up: the business answers wait here while the phone code is entered.
   const pendingBusiness = useRef(null);
   const [signupDevCode, setSignupDevCode] = useState(null);
-  const [online, setOnline] = useState(true);
+  // The Home switch, kept on the server (PATCH /profiles/:id/online): offline,
+  // no new open requests reach the provider, as a list or a push. Shown at once,
+  // put back if the server didn't take it.
+  const [online, setOnlineState] = useState(true);
+  const setOnline = (value) => {
+    const next = !!value;
+    setOnlineState(next);
+    if (isDemo || !provider.id) return;
+    fetchJson(`${API_URL}/profiles/${provider.id}/online`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ online: next }),
+    })
+      .then(() => loadRequests())
+      .catch(() => {
+        setOnlineState(!next);
+        showToast(next ? "Couldn't go online. Check your connection." : "Couldn't go offline. Check your connection.");
+      });
+  };
   const [providerLiveCoord, setProviderLiveCoord] = useState(null);
   const [activeScreen, setActiveScreen] = useState('home');
   const [activeTab, setActiveTab] = useState('home');
@@ -248,6 +268,9 @@ function AppInner() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [selectedJob, setSelectedJob] = useState(null);
+  // The bell: its feed and how many are unread (backend routes/notifications.js).
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [providerType, setProviderType] = useState('mobile');
   const providerTypeRef = useRef('mobile');
   const [counterModalOrder, setCounterModalOrder] = useState(null);
@@ -658,6 +681,8 @@ function AppInner() {
           AsyncStorage.setItem('@provider_verification_status', data.verificationStatus);
         }
         if (typeof data?.payoutsEnabled === 'boolean') setPayoutsEnabled(data.payoutsEnabled);
+        // Offline stays offline after a restart.
+        if (typeof data?.online === 'boolean') setOnlineState(data.online);
         await reconcileServiceCallFee(data);
         // Server is the source of truth for business type — local cache drifts after logout/login.
         if (data?.type && data.type !== pt) {
@@ -839,6 +864,9 @@ function AppInner() {
   // listener (registered once) always calls the current render's handlers.
   const openFromNotificationRef = useRef(null);
   openFromNotificationRef.current = (data) => {
+    if (data?.notificationId) {
+      markNotificationsRead([data.notificationId]).then(setUnreadNotifications).catch(() => {});
+    }
     if (!data?.type) return;
     if (data.type === 'new_order') {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'requests')));
@@ -877,6 +905,8 @@ function AppInner() {
     if (isDemo) return;
     const subscription = Notifications.addNotificationReceivedListener(notification => {
       const data = notification.request.content.data;
+      // It's in the feed too: the bell's count goes up.
+      refreshUnreadRef.current?.();
       if (data?.type === 'proposal_accepted' && data?.orderId) {
         setAcceptedJobs(current => current.map(job =>
           String(job.id) === String(data.orderId) ? { ...job, status: 'scheduled' } : job
@@ -908,6 +938,52 @@ function AppInner() {
     });
     return () => subscription.remove();
   }, [isDemo]);
+
+  // The bell's unread count: on sign-in, every 30 s, and back in the app.
+  const refreshUnreadRef = useRef(null);
+  refreshUnreadRef.current = () => {
+    if (isDemo || authState !== 'app') return;
+    loadUnreadCount().then(setUnreadNotifications).catch(() => {});
+  };
+  useEffect(() => {
+    if (isDemo || authState !== 'app') return undefined;
+    refreshUnreadRef.current();
+    const timer = setInterval(() => refreshUnreadRef.current?.(), 30_000);
+    const sub = AppState.addEventListener('change', next => { if (next === 'active') refreshUnreadRef.current?.(); });
+    return () => { clearInterval(timer); sub.remove(); };
+  }, [isDemo, authState]);
+
+  // A notification opened from the bell: to the request, the job, reviews or the
+  // profile. False when it's gone (a request someone else took, a job no longer listed).
+  const openNotification = (item) => {
+    const orderId = item?.orderId ? String(item.orderId) : null;
+    const afterClose = (fn) => { setNotificationsOpen(false); setTimeout(fn, 350); };
+    switch (item?.type) {
+      case 'new_order': {
+        const request = requests.find(r => String(r.id || r._id) === orderId);
+        if (!request) { loadRequests(); return false; }
+        afterClose(() => setSelectedRequest(request));
+        return true;
+      }
+      case 'new_review':
+      case 'verification_update':
+        if (item.type === 'verification_update') syncProviderProfile();
+        afterClose(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))));
+        return true;
+      default: {
+        if (!orderId) return true;
+        const job = providerJobs.find(j => String(j.id || j._id) === orderId);
+        if (provider.id) loadProviderJobsFromBackend(provider.id);
+        if (item.type === 'order_released' || item.type === 'order_cancelled') {
+          afterClose(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'jobs'))));
+          return true;
+        }
+        if (!job) return false;
+        afterClose(() => setSelectedJob(job));
+        return true;
+      }
+    }
+  };
 
   // Every shop step that changes the order is sent to the backend. The step is
   // shown right away and rolled back if the server refuses it, so the provider
@@ -1606,6 +1682,8 @@ function AppInner() {
               onGoToProfile={() => { setActiveScreen('profile'); setActiveTab('profile'); }}
               onGoToEarnings={() => selectTabAt(TABS.findIndex(t => t.key === 'earnings'))}
               onGoToJobs={(tab) => { setJobsInitialTab({ tab, nonce: Date.now() }); selectTabAt(TABS.findIndex(t => t.key === 'jobs')); }}
+              unreadNotifications={unreadNotifications}
+              onOpenNotifications={() => setNotificationsOpen(true)}
             />
           </View>
           <View style={activeScreen !== 'requests' ? styles.screenHidden : styles.screenVisible}>
@@ -1672,6 +1750,13 @@ function AppInner() {
             />
           ))}
         </View>
+
+        <NotificationsScreen
+          visible={notificationsOpen}
+          onClose={() => setNotificationsOpen(false)}
+          onOpen={openNotification}
+          onUnreadChange={setUnreadNotifications}
+        />
 
         <Modal
           visible={!!selectedRequest}
