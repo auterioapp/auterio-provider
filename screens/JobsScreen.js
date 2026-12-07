@@ -7,7 +7,7 @@ import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
 import { getJobStatusMeta, getJobProgressIndex, getWorkflowJobStatus } from '../utils/jobUtils';
 import { getServiceMode, getVehicleTypeLabel } from '../utils/serviceUtils';
-import { finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
+import { estimatedEarnings, finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
 import { JOB_STEPS, ACTIVE_SHOP_STATUSES } from '../constants';
 import CalendarScreen from './CalendarScreen';
 import { useProvider } from '../ProviderContext';
@@ -16,6 +16,7 @@ import { statusTitle } from '../statusMap';
 export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshControl, scrollSignal, providerType = 'mobile', isDemo = false, initialTabSignal }) {
   const hasAppointments = providerType === 'shop' || providerType === 'both';
   const scrollRef = useScrollToTop(scrollSignal);
+  const { provider } = useProvider();
   const [activeTab, setActiveTab] = useState('active');
 
   useEffect(() => {
@@ -48,6 +49,16 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
     { key: 'completed', label: 'Completed', icon: 'checkmark-circle', color: '#16A34A', count: completedJobs.length },
   ];
 
+  // Completed, by day (newest first), with what the provider earned that day.
+  const completedByDay = [];
+  for (const job of completedJobs) {
+    const day = dayHeading(finishedAt(job));
+    let group = completedByDay[completedByDay.length - 1];
+    if (!group || group.day !== day) { group = { day, jobs: [], earned: 0 }; completedByDay.push(group); }
+    group.jobs.push(job);
+    group.earned += getProviderEarnings(job, jobWorkflows[job.id], job.additionalApprovals, null, provider?.commissionRate).netEarnings;
+  }
+
   const renderJobsPage = (tabKey) => {
     const pageJobs = tabKey === 'scheduled' ? scheduledJobsList : tabKey === 'completed' ? completedJobs : activeJobsList;
     return (
@@ -56,21 +67,28 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
           <Text style={styles.jobsSectionTitle}>
             {tabKey === 'scheduled' ? `Scheduled Jobs (${pageJobs.length})` : tabKey === 'completed' ? 'Completed Jobs' : 'Active Jobs'}
           </Text>
-          {tabKey === 'active' && <Text style={styles.jobsSortText}>Sort by: Newest</Text>}
-          {tabKey === 'scheduled' && <Text style={styles.jobsSortText}>Sort by: Soonest</Text>}
         </View>
 
         <View style={styles.activeJobsList}>
-          {pageJobs.length ? pageJobs.map(job => (
+          {tabKey === 'completed' && pageJobs.length ? completedByDay.map(group => (
+            <View key={group.day} style={styles.dayGroup}>
+              <View style={styles.dayHeader}>
+                <Text style={styles.dayTitle}>{group.day}</Text>
+                <Text style={styles.dayEarned}>+{formatCurrency(group.earned)}</Text>
+              </View>
+              {group.jobs.map(job => (
+                <ActiveJobCard key={job.id} job={job} workflow={jobWorkflows[job.id]} onOpen={onOpen} completed timeOnly />
+              ))}
+            </View>
+          )) : pageJobs.length ? pageJobs.map(job => (
             tabKey === 'scheduled'
               ? <ScheduledJobCard key={job.id} job={job} onOpen={onOpen} />
               : <ActiveJobCard key={job.id} job={job} workflow={jobWorkflows[job.id]} onOpen={onOpen} completed={tabKey === 'completed'} />
           )) : (
             <View style={styles.emptyJobsCard}>
-              <AppIcon name="refresh" size={22} color={ICON.primary} />
-              <Text style={styles.emptyJobsTitle}>Can't find a job?</Text>
-              <Text style={styles.emptyJobsText}>Pull to refresh or check your filters.</Text>
-              <Text style={styles.emptyJobsLink}>Refresh jobs</Text>
+              <AppIcon name={EMPTY_JOBS[tabKey].icon} size={26} color={ICON.primary} />
+              <Text style={styles.emptyJobsTitle}>{q ? 'Nothing matches your search' : EMPTY_JOBS[tabKey].title}</Text>
+              <Text style={styles.emptyJobsText}>{q ? 'Try another word, or clear the search.' : EMPTY_JOBS[tabKey].text}</Text>
             </View>
           )}
         </View>
@@ -102,10 +120,6 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
               <AppIcon name="calendar-outline" size={18} color="#001941" />
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.filterButton} activeOpacity={0.86}>
-            <AppIcon name="filter-outline" size={17} color="#001941" />
-            <Text style={styles.filterText}>Filter</Text>
-          </TouchableOpacity>
         </View>
       </View>
 
@@ -157,6 +171,38 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
   );
 }
 
+// A day's heading in Completed: "Today", "Yesterday", "Wed, Dec 3".
+function dayHeading(date) {
+  const at = new Date(date);
+  if (Number.isNaN(at.getTime())) return 'Earlier';
+  const today = new Date();
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  if (at.toDateString() === today.toDateString()) return 'Today';
+  if (at.toDateString() === yesterday.toDateString()) return 'Yesterday';
+  const sameYear = at.getFullYear() === today.getFullYear();
+  return at.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
+}
+
+// When a job ended: "Today, 3:40 PM", "Yesterday, 9:05 AM", "Dec 3, 2:10 PM".
+function finishedLabel(date) {
+  const at = new Date(date);
+  if (Number.isNaN(at.getTime())) return '';
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const today = new Date();
+  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1);
+  if (at.toDateString() === today.toDateString()) return `Today, ${time}`;
+  if (at.toDateString() === yesterday.toDateString()) return `Yesterday, ${time}`;
+  const sameYear = at.getFullYear() === today.getFullYear();
+  return `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) })}, ${time}`;
+}
+
+// What an empty tab says (or that the search found nothing).
+const EMPTY_JOBS = {
+  active: { icon: 'time-outline', title: 'No active jobs', text: 'Jobs you accept show up here until they are done.' },
+  scheduled: { icon: 'calendar-outline', title: 'No scheduled jobs', text: 'Bookings you confirm show up here.' },
+  completed: { icon: 'checkmark-circle-outline', title: 'No completed jobs yet', text: 'Finished jobs and what you earned show up here.' },
+};
+
 const PROVIDER_TYPE_LEAKS = [
   'mobile', 'shop', 'both',
   'mobile mechanic', 'mobile & shop', 'mobile + shop', 'mobile and shop',
@@ -177,7 +223,7 @@ const SHOP_STATUS_BADGE = {
   completed:        { label: 'COMPLETED',        color: '#22C55E' },
 };
 
-function ActiveJobCard({ job, workflow, onOpen, completed }) {
+function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
   const { provider } = useProvider();
   const status = job.displayStatus || job.status;
   const meta = getJobStatusMeta(status);
@@ -201,16 +247,17 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
   const vehicle = getVehicleTypeLabel(job);
   const serviceType = getRequestedService(job);
   const customerName = job.customer?.name || 'Customer';
+  // What the provider gets: earned once done, an estimate ("Est.") while in progress.
   const payout = completed
     ? getProviderEarnings(job, workflow, job.additionalApprovals, null, provider?.commissionRate).netEarnings
-    : (job.payment?.total ?? job.payment?.totalHeld ?? job.payment?.priceMin ?? 0);
-  const priceLabel = payout ? formatCurrency(payout) : 'TBD';
+    : estimatedEarnings(job, workflow, provider?.commissionRate);
+  const priceLabel = payout ? `${completed ? '' : 'Est. '}${formatCurrency(payout)}` : 'TBD';
   const avatarBg = paidCancel ? '#F1F3F6' : completed ? '#EAF7EE' : (isShopJob ? '#EFF6FF' : '#E6EEF7');
   const avatarColor = paidCancel ? '#5E646D' : completed ? '#22C55E' : cardAccent;
 
   return (
     // A cancelled job has nothing to open: what happened is all on the card.
-    <TouchableOpacity style={[styles.jobCard, { borderColor: (paidCancel ? '#5E646D' : cardAccent) + '55' }]} onPress={paidCancel ? undefined : () => onOpen(job)} activeOpacity={paidCancel ? 1 : 0.88}>
+    <TouchableOpacity style={styles.jobCard} onPress={paidCancel ? undefined : () => onOpen(job)} activeOpacity={paidCancel ? 1 : 0.88}>
       <View style={styles.jobCardBadgeRow}>
         <View style={[styles.jobCardBadgePill, { backgroundColor: cardAccent + '18', borderColor: cardAccent + '44' }]}>
           <Text style={[styles.jobCardBadgeText, { color: cardAccent }]}>{isShopJob ? 'In-Shop' : 'Mobile'}</Text>
@@ -233,6 +280,12 @@ function ActiveJobCard({ job, workflow, onOpen, completed }) {
             <AppIcon name="person-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{customerName}</Text>
           </View>
+          {completed && !!finishedAt(job) && (
+            <View style={styles.jobCardMetaRow}>
+              <AppIcon name="time-outline" size={12} color="#5E646D" />
+              <Text style={styles.jobCardMetaText} numberOfLines={1}>{timeOnly ? new Date(finishedAt(job)).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : finishedLabel(finishedAt(job))}</Text>
+            </View>
+          )}
           {paidCancel && (
             <View style={styles.jobCardMetaRow}>
               <AppIcon name="cash-outline" size={12} color="#16A34A" />
@@ -295,20 +348,21 @@ function formatScheduleTime(job) {
 }
 
 function ScheduledJobCard({ job, onOpen }) {
-  const payout = job.payment?.total ?? job.payment?.totalHeld ?? job.payment?.priceMin ?? 0;
+  const { provider } = useProvider();
+  const payout = estimatedEarnings(job, null, provider?.commissionRate);
   const vehicle = [job.vehicle?.year, job.vehicle?.make, job.vehicle?.model].filter(Boolean).join(' ') || job.vehicle?.make || 'Vehicle';
   const serviceType = getRequestedService(job);
   const isShopVisit = getServiceMode(job) === 'shop';
   const customerName = job.customer?.name || 'Customer';
   const { dayLabel, timeBig, ampm } = formatScheduleTime(job);
-  const priceLabel = payout ? formatCurrency(payout) : 'TBD';
+  const priceLabel = payout ? `Est. ${formatCurrency(payout)}` : 'TBD';
 
   const avatarBg = isShopVisit ? '#EFF6FF' : '#EAF7EE';
   const avatarColor = isShopVisit ? ICON.shop : ICON.primary;
-  const timeLabel = `${dayLabel}${timeBig ? ` Â· ${timeBig}${ampm ? ' ' + ampm : ''}` : ''}`;
+  const timeLabel = `${dayLabel}${timeBig ? ` · ${timeBig}${ampm ? ' ' + ampm : ''}` : ''}`;
 
   return (
-    <TouchableOpacity style={[styles.jobCard, { borderColor: avatarColor + '55' }]} onPress={() => onOpen(job)} activeOpacity={0.88}>
+    <TouchableOpacity style={styles.jobCard} onPress={() => onOpen(job)} activeOpacity={0.88}>
       <View style={styles.jobCardMainRow}>
         <View style={[styles.jobCardAvatar, { backgroundColor: avatarBg }]}>
           <ProblemIcon order={job} fallback={job.icon || job.service?.icon || 'calendar-outline'} size={22} color={avatarColor} />
@@ -338,40 +392,41 @@ function ScheduledJobCard({ job, onOpen }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#020C1A' },
-  homeContainer: { backgroundColor: '#FFFFFF' },
-  jobsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
+  homeContainer: { backgroundColor: '#FBFCFE' },
+  jobsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FBFCFE' },
   jobsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  jobsTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
+  jobsTitle: { color: '#001941', fontSize: 30, lineHeight: 36, fontWeight: '800' },
   jobsHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   calendarIconBtn: { width: 38, height: 38, borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 11 },
-  searchBox: { flex: 1, height: 34, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10 },
-  searchInput: { flex: 1, color: '#001941', fontSize: 12, lineHeight: 15, fontWeight: '500', paddingVertical: 0 },
-  filterButton: { height: 34, borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 11 },
-  filterText: { color: '#001941', fontSize: 12, lineHeight: 15, fontWeight: '700' },
-  jobsTabs: { height: 32, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', padding: 2, marginBottom: 12, position: 'relative', overflow: 'hidden' },
-  jobsTab: { flex: 1, height: 26, borderRadius: 7, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, zIndex: 1 },
-  jobsTabText: { color: '#001941', fontSize: 11, lineHeight: 14, fontWeight: '700' },
+  searchBox: { flex: 1, height: 40, borderRadius: 10, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10 },
+  searchInput: { flex: 1, color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '500', paddingVertical: 0 },
+  jobsTabs: { height: 40, borderRadius: 10, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', flexDirection: 'row', alignItems: 'center', padding: 2, marginBottom: 12, position: 'relative', overflow: 'hidden' },
+  jobsTab: { flex: 1, height: 34, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 4, zIndex: 1 },
+  jobsTabText: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
   jobsTabTextActive: { color: '#001941' },
-  jobsTabIndicator: { borderRadius: 7, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0' },
+  jobsTabIndicator: { borderRadius: 8, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#ECEEF0' },
   jobsSwipePager: { minHeight: 640 },
   jobsSwipePage: { minHeight: 640 },
   jobsSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   jobsSectionHeaderAlt: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 8 },
   jobsSectionTitle: { color: '#001941', fontSize: 15, lineHeight: 19, fontWeight: '700' },
-  jobsSortText: { color: '#5E646D', fontSize: 10, fontWeight: '600' },
-  activeJobsList: { gap: 6 },
+  activeJobsList: { gap: 10 },
+  dayGroup: { gap: 10, marginBottom: 6 },
+  dayHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4, marginBottom: 2, paddingHorizontal: 2 },
+  dayTitle: { color: '#5E646D', fontSize: 13, fontWeight: '700' },
+  dayEarned: { color: '#16A34A', fontSize: 13, fontWeight: '800' },
   emptyJobsCard: { minHeight: 150, borderRadius: 12, borderWidth: 1.5, borderColor: '#D8DBE0', borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 24 },
   emptyJobsTitle: { color: '#001941', fontSize: 15, fontWeight: '800', marginTop: 6 },
-  emptyJobsText: { color: '#5E646D', fontSize: 12, fontWeight: '500' },
-  emptyJobsLink: { color: '#008DDC', fontSize: 13, fontWeight: '700', marginTop: 6 },
-  jobCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1.5, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 14 },
+  emptyJobsText: { color: '#5E646D', fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'center', paddingHorizontal: 24 },
+  // White, as on Home and Requests: a light border and a soft shadow.
+  jobCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   jobCardMainRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   jobCardAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   jobCardBody: { flex: 1, minWidth: 0 },
   jobCardBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
-  jobCardBadgePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 5, borderWidth: 1, paddingHorizontal: 5, paddingVertical: 1 },
-  jobCardBadgeText: { fontSize: 9, fontWeight: '700' },
+  jobCardBadgePill: { flexDirection: 'row', alignItems: 'center', borderRadius: 6, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
+  jobCardBadgeText: { fontSize: 11, fontWeight: '700' },
   jobCardTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
   jobCardMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
   jobCardMetaText: { color: '#5E646D', fontSize: 12 },

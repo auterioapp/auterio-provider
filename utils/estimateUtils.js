@@ -74,6 +74,18 @@ export function getProviderEarnings(job, workflow, additionalApprovals, fallback
   return { ...data, partsTotal, commissionBase, commissionRate: rate, commission, netEarnings };
 }
 
+// What the provider should get for a job still in progress: from the approved
+// estimate (and extra work) once there is one, before that from their own price
+// for the job; less the platform fee either way. An estimate, shown as "Est.".
+export function estimatedEarnings(job, workflow, commissionRate) {
+  const fromInvoice = getProviderEarnings(job, workflow, job?.additionalApprovals, null, commissionRate);
+  if (fromInvoice.finalTotal > 0) return fromInvoice.netEarnings;
+  const offered = job?.payment?.providerPrice;
+  const gross = Number(offered?.work ?? offered?.workMin ?? job?.payment?.total ?? job?.payment?.priceMin ?? job?.payment?.dispatchFee) || 0;
+  const rate = commissionRate ?? 0.15;
+  return Math.round(gross * (1 - rate) * 100) / 100;
+}
+
 export function getTodayCompletedStats(completedOrders = [], commissionRate) {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
