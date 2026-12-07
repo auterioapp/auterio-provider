@@ -9,6 +9,7 @@ import useScrollToTop from '../hooks/useScrollToTop';
 import { getServiceMeta, formatMoney, getServiceMode, getRequestDistanceLabel, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
 import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats, isPaidCancellation } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
+import { bookingTimeLabel, searchTimeLeft, splitRequests } from '../utils/requestTime';
 
 const DEMO_INCOMING_REQUEST = {
   id: 'demo-request-001',
@@ -129,8 +130,9 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
     });
   const [showDemoRequest, setShowDemoRequest] = useState(true);
   const [showDemoBooking, setShowDemoBooking] = useState(true);
-  const featuredRequest = requests[0] || null;
-  const extraCount = requests.length - 1;
+  // On Home: the request for now with the least time left; the rest, and bookings, in Requests.
+  const { now: nowRequests, bookings: bookingRequests } = splitRequests(requests);
+  const featuredRequest = nowRequests[0] || null;
   const hasRealRequests = requests.length > 0;
   const showDemoPromo = isDemo && !hasRealRequests && !showDemoRequest && !showDemoBooking;
   const isLocked = !isDemo && verificationStatus !== 'verified';
@@ -202,13 +204,24 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             onDecline={onDecline}
             allowScheduling={allowScheduling}
           />
-          {extraCount > 0 && (
-            <TouchableOpacity style={styles.viewAllBtn} onPress={onViewAll} activeOpacity={0.84}>
+          {nowRequests.length > 1 && (
+            <TouchableOpacity style={styles.viewAllBtn} onPress={() => onViewAll && onViewAll('now')} activeOpacity={0.84}>
               <Text style={styles.viewAllText}>View all requests</Text>
-              <View style={styles.viewAllBadge}><Text style={styles.viewAllBadgeText}>{requests.length}</Text></View>
+              <View style={styles.viewAllBadge}><Text style={styles.viewAllBadgeText}>{nowRequests.length}</Text></View>
             </TouchableOpacity>
           )}
         </>
+      )}
+
+      {/* Bookings waiting for an answer: a line to them in Requests. */}
+      {bookingRequests.length > 0 && (
+        <TouchableOpacity style={styles.bookingsLine} onPress={() => onViewAll && onViewAll('bookings')} activeOpacity={0.85}>
+          <View style={styles.bookingsIcon}><AppIcon name="calendar-outline" size={18} color="#008DDC" /></View>
+          <Text style={styles.bookingsText}>
+            {bookingRequests.length} booking{bookingRequests.length === 1 ? '' : 's'} waiting for your answer
+          </Text>
+          <AppIcon name="chevron-forward" size={18} color="#008DDC" />
+        </TouchableOpacity>
       )}
 
       {showDemoPromo && (
@@ -384,41 +397,9 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
 
 
 const INCOMING_MODE = {
-  mobile: { color: '#0053AD', borderColor: 'rgba(0,83,173,0.42)', icon: 'navigate-outline',  label: 'Mobile',  sub: 'Comes to you',   locIcon: 'location-outline'  },
-  shop:   { color: '#008DDC', borderColor: 'rgba(0,141,220,0.35)',  icon: 'business-outline', label: 'Shop',    sub: 'Drop off',       locIcon: 'storefront-outline' },
+  mobile: { color: '#0053AD', borderColor: 'rgba(0,83,173,0.42)', icon: 'navigate-outline',  label: 'Mobile',  sub: 'On-site',   locIcon: 'location-outline'  },
+  shop:   { color: '#008DDC', borderColor: 'rgba(0,141,220,0.35)',  icon: 'business-outline', label: 'Shop',    sub: 'Customer drops off',       locIcon: 'storefront-outline' },
 };
-
-// An open request is shown to providers for SEARCH_WINDOW_MS from the start of
-// the search (or the customer's retry), then the server takes it down (backend
-// jobs/orderTimeoutJob.js NO_PROVIDERS_AFTER_MS).
-const SEARCH_WINDOW_MS = 10 * 60_000;
-const SOON_MS = 2 * 60_000;
-
-// "Just now" for the first minute, then "7 min left"; the last two minutes in orange.
-function searchTimeLeft(order, now = Date.now()) {
-  const started = [order.tracking?.searchStartedAt, order.payment?.authorizedAt, order.createdAt]
-    .map(value => (value ? new Date(value).getTime() : NaN))
-    .find(Number.isFinite);
-  if (!Number.isFinite(started)) return { text: '', soon: false };
-  const elapsed = now - started;
-  if (elapsed < 60_000) return { text: 'Just now', soon: false };
-  const left = SEARCH_WINDOW_MS - elapsed;
-  if (left <= 60_000) return { text: '<1 min left', soon: true };
-  return { text: `${Math.ceil(left / 60_000)} min left`, soon: left <= SOON_MS };
-}
-
-// A booking: when it is ("Tomorrow, 10:00 AM").
-function bookingTimeLabel(order) {
-  if (!order.scheduledAt) return order.scheduledSlotLabel || '';
-  const at = new Date(order.scheduledAt);
-  if (Number.isNaN(at.getTime())) return order.scheduledSlotLabel || '';
-  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-  const today = new Date();
-  const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1);
-  if (at.toDateString() === today.toDateString()) return `Today, ${time}`;
-  if (at.toDateString() === tomorrow.toDateString()) return `Tomorrow, ${time}`;
-  return `${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
-}
 
 function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowScheduling }) {
   const serviceMeta = getServiceMeta(order);
@@ -634,6 +615,9 @@ const styles = StyleSheet.create({
   reviewRequestBtn: { flex: 1, height: 40, borderRadius: 20, backgroundColor: '#0053AD', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   reviewRequestText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   viewAllBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: '#0053AD', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 10 },
+  bookingsLine: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#CFE6F7', paddingHorizontal: 12, paddingVertical: 11, marginBottom: 12 },
+  bookingsIcon: { width: 32, height: 32, borderRadius: 9, backgroundColor: '#E6F4FC', alignItems: 'center', justifyContent: 'center' },
+  bookingsText: { flex: 1, color: '#001941', fontSize: 14, fontWeight: '700' },
   viewAllText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   viewAllBadge: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   viewAllBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },

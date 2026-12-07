@@ -256,7 +256,8 @@ function AppInner() {
   const [screenResetNonce, setScreenResetNonce] = useState(0);
   const [tabBarWidth, setTabBarWidth] = useState(0);
   const [jobsInitialTab, setJobsInitialTab] = useState(null);
-  const [requestFilter, setRequestFilter] = useState('new');
+  // Requests' tab: 'now' (requests for now) or 'bookings' (appointments waiting for an answer).
+  const [requestFilter, setRequestFilter] = useState('now');
   const [requests, setRequests] = useState([]);
   const [requestsLoaded, setRequestsLoaded] = useState(false);
   const [acceptedJobs, setAcceptedJobs] = useState([]);
@@ -1671,7 +1672,7 @@ function AppInner() {
               completedOrders={completedOrders}
               scheduledJobs={todayScheduledJobs}
               onOpenRequest={setSelectedRequest}
-              onViewAll={() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'requests')))}
+              onViewAll={(tab) => { if (tab === 'now' || tab === 'bookings') setRequestFilter(tab); selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'requests'))); }}
               allowScheduling={allowScheduling}
               onAccept={acceptOrder}
               onDecline={dismissRequest}
@@ -1705,6 +1706,8 @@ function AppInner() {
               verificationStatus={verificationStatus}
               refreshControl={refreshControl}
               scrollSignal={screenResetNonce}
+              online={online}
+              onGoOnline={verificationStatus === 'verified' || isDemo ? () => setOnline(true) : undefined}
             />
           </View>
           <View style={activeScreen !== 'jobs' ? styles.screenHidden : styles.screenVisible}>

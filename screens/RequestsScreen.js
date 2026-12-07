@@ -1,18 +1,67 @@
+import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import ProblemIcon from '../components/ProblemIcon';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
+import { searchTimeLeft, splitRequests } from '../utils/requestTime';
 import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistanceLabel, getServiceMode, getCityState } from '../utils/serviceUtils';
 
-export default function RequestsScreen({ requests, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal }) {
+export default function RequestsScreen({ requests, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
   const scrollRef = useScrollToTop(scrollSignal);
-  const tabs = [
-    { key: 'new', label: `New (${requests.length})` },
-    { key: 'accepted', label: 'Accepted' },
-    { key: 'declined', label: 'Declined' },
-  ];
+  // Requests for now (least time left first) and bookings waiting for an answer
+  // (soonest first). Bookings only for shops (and "both"), or when there are some.
+  const { now: nowRequests, bookings } = splitRequests(requests);
+  const showBookings = allowScheduling || bookings.length > 0;
+  // The time left on each request ticks on its own.
+  const [clock, setClock] = useState(Date.now());
+  useEffect(() => {
+    if (!nowRequests.length) return undefined;
+    const timer = setInterval(() => setClock(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, [nowRequests.length]);
+
+  const renderList = (list, empty) => (
+    <View style={styles.requestList}>
+      {list.length ? list.map(order => (
+        <RequestCard
+          key={order.id}
+          order={order}
+          clock={clock}
+          accepting={acceptingId === order.id}
+          onAccept={onAccept}
+          onDecline={onDecline}
+          onConfirm={onConfirm}
+          onCounter={onCounter}
+          onScheduleAccept={onScheduleAccept}
+          onScheduleDecline={onScheduleDecline}
+          onOpen={onOpen}
+          allowScheduling={allowScheduling}
+          verificationStatus={verificationStatus}
+        />
+      )) : (
+        <View style={styles.requestEmptyState}>
+          <AppIcon name={empty.icon} size={28} color={ICON.muted} />
+          <Text style={styles.requestEmptyText}>{empty.text}</Text>
+        </View>
+      )}
+    </View>
+  );
+  // Offline: no new requests come in, so the list says that and how to change it.
+  const nowList = !online && !nowRequests.length ? (
+    <View style={styles.offlineState}>
+      <View style={styles.offlineIcon}><AppIcon name="moon-outline" size={28} color="#EA580C" /></View>
+      <Text style={styles.offlineTitle}>You're offline</Text>
+      <Text style={styles.offlineText}>Go online to get new requests.</Text>
+      {!!onGoOnline && (
+        <TouchableOpacity style={styles.goOnlineBtn} activeOpacity={0.85} onPress={onGoOnline}>
+          <AppIcon name="radio-outline" size={18} color="#FFFFFF" />
+          <Text style={styles.goOnlineText}>Go online</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  ) : renderList(nowRequests, { icon: 'mail-open-outline', text: 'No new requests right now' });
 
   return (
     <ScrollView
@@ -26,10 +75,13 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
         <Text style={styles.requestsTitle}>Requests</Text>
       </View>
 
-      <View>
+      {showBookings ? (
         <SwipePager
-          tabs={tabs}
-          activeKey={filter}
+          tabs={[
+            { key: 'now', label: `Now (${nowRequests.length})` },
+            { key: 'bookings', label: `Bookings (${bookings.length})` },
+          ]}
+          activeKey={filter === 'bookings' ? 'bookings' : 'now'}
           onChange={onFilterChange}
           tabBarStyle={styles.requestTabs}
           tabStyle={styles.requestTab}
@@ -37,39 +89,10 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
           pagerStyle={styles.requestsSwipePager}
           pageStyle={styles.requestsSwipePage}
         >
-          <View style={styles.requestList}>
-            {requests.length ? requests.map(order => (
-              <RequestCard
-                key={order.id}
-                order={order}
-                accepting={acceptingId === order.id}
-                onAccept={onAccept}
-                onDecline={onDecline}
-                onConfirm={onConfirm}
-                onCounter={onCounter}
-                onScheduleAccept={onScheduleAccept}
-                onScheduleDecline={onScheduleDecline}
-                onOpen={onOpen}
-                allowScheduling={allowScheduling}
-                verificationStatus={verificationStatus}
-              />
-            )) : (
-              <View style={styles.requestEmptyState}>
-                <AppIcon name="mail-open-outline" size={28} color={ICON.muted} />
-                <Text style={styles.requestEmptyText}>No new requests right now</Text>
-              </View>
-            )}
-          </View>
-          <View style={styles.requestEmptyState}>
-            <AppIcon name="checkmark-circle-outline" size={28} color={ICON.muted} />
-            <Text style={styles.requestEmptyText}>No accepted requests yet</Text>
-          </View>
-          <View style={styles.requestEmptyState}>
-            <AppIcon name="close-circle-outline" size={28} color={ICON.muted} />
-            <Text style={styles.requestEmptyText}>No declined requests yet</Text>
-          </View>
+          {nowList}
+          {renderList(bookings, { icon: 'calendar-outline', text: 'No bookings waiting for an answer' })}
         </SwipePager>
-      </View>
+      ) : nowList}
     </ScrollView>
   );
 }
@@ -86,11 +109,11 @@ function fmtScheduledTime(isoStr) {
 }
 
 const MODE_CONFIG = {
-  mobile: { color: '#0053AD', bg: '#FFF7F0', icon: 'navigate-outline', label: 'Mobile', sub: 'Comes to you' },
-  shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'Shop',   sub: 'Drop off'     },
+  mobile: { color: '#0053AD', bg: '#EAF2FC', icon: 'navigate-outline', label: 'Mobile', sub: 'On-site' },
+  shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'Shop',   sub: 'Customer drops off'     },
 };
 
-function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus }) {
+function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus }) {
   const serviceMeta = getServiceMeta(order);
   const icon = serviceMeta.icon;
   const title = serviceMeta.title;
@@ -101,8 +124,13 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
   const mode = MODE_CONFIG[serviceMode] || MODE_CONFIG.mobile;
   const isScheduledPending = order.status === 'scheduled_pending';
   const isScheduled = isScheduledPending || order.isScheduledRequest || order.status === 'scheduled';
+  const timeLeft = isScheduled ? null : searchTimeLeft(order, clock);
+  // Only a verified provider can accept (the server refuses the rest): under review,
+  // without documents or not approved, Accept is locked and the card says why.
+  const locked = !!verificationStatus && verificationStatus !== 'verified';
 
   return (
+    <View style={styles.cardShadow}>
     <TouchableOpacity
       style={[styles.activeListCard, styles.neutralListCard, styles.requestCardWrap, isScheduled && styles.scheduledCardWrap]}
       onPress={() => onOpen && onOpen(order)}
@@ -129,7 +157,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
             </Text>
             {!isScheduled && (
               <View style={[styles.modeBadge, { backgroundColor: mode.bg }]}>
-                <AppIcon name={mode.icon} size={9} color={mode.color} />
+                <AppIcon name={mode.icon} size={11} color={mode.color} />
                 <Text style={[styles.modeBadgeText, { color: mode.color }]} numberOfLines={1}>{mode.label} · {mode.sub}</Text>
               </View>
             )}
@@ -147,10 +175,13 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
               <Text style={styles.apptTimeBadgeText}>{order.scheduledSlotLabel || 'Scheduled'}</Text>
             </View>
           ) : (
-            <View style={styles.activeListEtaRow}>
-              <AppIcon name="time-outline" size={10} color="#0053AD" style={styles.activeListEtaIcon} />
-              <Text style={styles.neutralListEta} numberOfLines={1}>{order.eta || 'ETA 15 min'}</Text>
-            </View>
+            // How long the request stays open (as on Home); the last two minutes in orange.
+            !!timeLeft?.text && (
+              <View style={styles.activeListEtaRow}>
+                <AppIcon name="time-outline" size={12} color={timeLeft.soon ? '#EA580C' : '#0053AD'} style={styles.activeListEtaIcon} />
+                <Text style={[styles.neutralListEta, timeLeft.soon && styles.timeSoon]} numberOfLines={1}>{timeLeft.text}</Text>
+              </View>
+            )
           )}
         </View>
       </View>
@@ -191,7 +222,7 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
                 <Text style={styles.cardBtnScheduleText}>Schedule</Text>
               </TouchableOpacity>
             )}
-            {verificationStatus === 'unverified' ? (
+            {locked ? (
               <View style={styles.cardBtnLocked}>
                 <AppIcon name="lock-closed" size={13} color={ICON.secondary} />
                 <Text style={styles.cardBtnLockedText}>Accept</Text>
@@ -204,67 +235,82 @@ function RequestCard({ order, accepting, onAccept, onDecline, onConfirm, onCount
           </>
         )}
       </View>
-      {verificationStatus === 'unverified' && (
+      {locked && (
         <View style={styles.verificationBanner}>
-          <AppIcon name="shield-outline" size={12} color="#D97706" />
-          <Text style={styles.verificationBannerText}>Upload documents to accept orders</Text>
+          <AppIcon name={verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'} size={12} color="#D97706" />
+          <Text style={styles.verificationBannerText}>
+            {verificationStatus === 'pending_review'
+              ? "Your account is under review. You can accept orders once it's approved."
+              : 'Upload documents to accept orders'}
+          </Text>
         </View>
       )}
     </TouchableOpacity>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#020C1A' },
-  homeContainer: { backgroundColor: '#FFFFFF' },
-  requestsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FFFFFF' },
+  homeContainer: { backgroundColor: '#FBFCFE' },
+  requestsContent: { paddingHorizontal: 15, paddingTop: 18, paddingBottom: 112, backgroundColor: '#FBFCFE' },
   requestsHeader: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
-  requestsTitle: { color: '#001941', fontSize: 27, lineHeight: 32, fontWeight: '700' },
+  requestsTitle: { color: '#001941', fontSize: 30, lineHeight: 36, fontWeight: '800' },
   requestTabs: { height: 42, flexDirection: 'row', borderRadius: 21, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#ECEEF0', padding: 3, marginBottom: 12 },
   requestTab: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  requestTabText: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
+  requestTabText: { color: '#5E646D', fontSize: 14, fontWeight: '600' },
   requestsSwipePager: { minHeight: 520 },
   requestsSwipePage: { minHeight: 520 },
-  requestList: { gap: 11 },
+  requestList: { gap: 12 },
+  offlineState: { minHeight: 300, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 32 },
+  offlineIcon: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#FFF1E7', alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  offlineTitle: { color: '#001941', fontSize: 18, fontWeight: '800' },
+  offlineText: { color: '#5E646D', fontSize: 14, lineHeight: 20, textAlign: 'center', marginTop: 4 },
+  goOnlineBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#16A34A', borderRadius: 14, paddingHorizontal: 22, paddingVertical: 13, marginTop: 18 },
+  goOnlineText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
   requestEmptyState: { minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: 8 },
   requestEmptyText: { color: '#7A8BA8', fontSize: 13, fontWeight: '700' },
-  activeListCard: { borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', overflow: 'hidden', position: 'relative' },
+  // White, as the cards on Home: rounded, with a soft shadow on the wrapper (the
+  // card itself clips its corners, which on iOS would cut the shadow off).
+  cardShadow: { borderRadius: 14, backgroundColor: '#FFFFFF', shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  activeListCard: { borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', overflow: 'hidden', position: 'relative' },
   neutralListCard: {},
   requestCardWrap: { paddingTop: 10, paddingBottom: 0 },
   requestCardTop: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingBottom: 10 },
   cardBtnRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#ECEEF0' },
-  cardBtnDecline: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: '#ECEEF0' },
-  cardBtnDeclineText: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
-  cardBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRightWidth: 1, borderRightColor: '#ECEEF0' },
-  cardBtnScheduleText: { color: '#008DDC', fontSize: 13, fontWeight: '700' },
-  cardBtnAccept: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A' },
-  cardBtnAcceptText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
-  cardBtnLocked: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F5F9', flexDirection: 'row', gap: 5 },
-  cardBtnLockedText: { color: '#9CA3AF', fontSize: 13, fontWeight: '700' },
+  cardBtnDecline: { flex: 1, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: '#ECEEF0' },
+  cardBtnDeclineText: { color: '#EF4444', fontSize: 14, fontWeight: '700' },
+  cardBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 13, borderRightWidth: 1, borderRightColor: '#ECEEF0' },
+  cardBtnScheduleText: { color: '#008DDC', fontSize: 14, fontWeight: '700' },
+  cardBtnAccept: { flex: 1, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A' },
+  cardBtnAcceptText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  cardBtnLocked: { flex: 1, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F4F6F9', flexDirection: 'row', gap: 5 },
+  cardBtnLockedText: { color: '#9CA3AF', fontSize: 14, fontWeight: '700' },
   verificationBanner: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: 'rgba(217,119,6,0.06)', borderTopWidth: 1, borderTopColor: 'rgba(217,119,6,0.12)' },
-  verificationBannerText: { flex: 1, color: '#D97706', fontSize: 11, fontWeight: '600' },
-  cardBtnConfirm: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, backgroundColor: '#008DDC' },
-  cardBtnConfirmText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  verificationBannerText: { flex: 1, color: '#D97706', fontSize: 12, fontWeight: '600' },
+  cardBtnConfirm: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, backgroundColor: '#008DDC' },
+  cardBtnConfirmText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   scheduledCardWrap: { borderColor: '#BFDBFE', borderWidth: 1.5 },
   scheduledBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EFF6FF', paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#DBEAFE' },
-  scheduledBannerText: { color: '#008DDC', fontSize: 11, fontWeight: '700', flex: 1 },
-  scheduledBannerTime: { color: '#008DDC', fontSize: 11, fontWeight: '600' },
+  scheduledBannerText: { color: '#008DDC', fontSize: 12, fontWeight: '700', flex: 1 },
+  scheduledBannerTime: { color: '#008DDC', fontSize: 12, fontWeight: '600' },
   apptTimeBadge: { backgroundColor: '#EFF6FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginTop: 4 },
-  apptTimeBadgeText: { color: '#008DDC', fontSize: 10, fontWeight: '700' },
+  apptTimeBadgeText: { color: '#008DDC', fontSize: 12, fontWeight: '700' },
   modeStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
   requestCardTopStripe: { paddingLeft: 13 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 1, flexShrink: 1 },
   modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, flexShrink: 1, minWidth: 0 },
-  modeBadgeText: { fontSize: 9, fontWeight: '700' },
+  modeBadgeText: { fontSize: 11, fontWeight: '700' },
   activeListIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   activeListInfo: { flex: 1, minWidth: 0 },
-  activeListTitle: { color: '#001941', fontSize: 16, lineHeight: 19, fontWeight: '800' },
-  activeListVehicle: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '600', marginTop: 1 },
-  activeListAddress: { color: '#5E646D', fontSize: 11, lineHeight: 15, fontWeight: '500', marginTop: 1 },
+  activeListTitle: { color: '#001941', fontSize: 17, lineHeight: 21, fontWeight: '800' },
+  activeListVehicle: { color: '#5E646D', fontSize: 13, lineHeight: 17, fontWeight: '600', marginTop: 1 },
+  activeListAddress: { color: '#5E646D', fontSize: 13, lineHeight: 17, fontWeight: '500', marginTop: 1 },
   activeListAside: { width: 98, maxWidth: 98, alignItems: 'flex-end', flexShrink: 0, overflow: 'hidden' },
   activeListEtaRow: { maxWidth: 98, alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, marginBottom: 4, overflow: 'hidden' },
   activeListEtaIcon: { flexShrink: 0 },
-  neutralListStatus: { color: '#0053AD', fontSize: 10, lineHeight: 13, fontWeight: '800' },
+  neutralListStatus: { color: '#0053AD', fontSize: 11, lineHeight: 14, fontWeight: '800' },
   neutralListPrice: { color: '#0053AD', fontSize: 20, lineHeight: 24, fontWeight: '800', marginBottom: 6, maxWidth: 98, textAlign: 'right' },
-  neutralListEta: { color: '#0053AD', fontSize: 9, lineHeight: 12, fontWeight: '700', textAlign: 'right', flexShrink: 1, minWidth: 0, maxWidth: 82 },
+  timeSoon: { color: '#EA580C' },
+  neutralListEta: { color: '#0053AD', fontSize: 12, lineHeight: 15, fontWeight: '700', textAlign: 'right', flexShrink: 1, minWidth: 0, maxWidth: 82 },
 });
