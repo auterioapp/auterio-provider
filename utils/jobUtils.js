@@ -1,3 +1,5 @@
+import { getBackendStatusFromWorkflowStage, jobStatusRank } from './serviceUtils';
+
 export function getJobProgressIndex(status) {
   if (status === 'accepted') return 0;
   if (status === 'on_the_way') return 1;
@@ -30,6 +32,10 @@ export function getJobStatusMeta(status) {
 
 export function getWorkflowJobStatus(baseStatus, workflow) {
   if (!workflow?.stage || workflow.stage === 'details') return baseStatus;
+  // A step the job has already passed (the provider went back to look, e.g. the
+  // route after Arrived) leaves the badge on the furthest step reached.
+  const stageStatus = getBackendStatusFromWorkflowStage(workflow.stage);
+  if (stageStatus && jobStatusRank(stageStatus) < jobStatusRank(baseStatus)) return baseStatus;
   if (workflow.stage === 'route') return 'on_the_way';
   if (workflow.stage === 'arrived') return 'arrived';
   if (workflow.stage === 'diagnosis') return 'inspection';
