@@ -8,8 +8,6 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { GestureHandlerRootView, PanGestureHandler, State as GestureState } from 'react-native-gesture-handler';
-import MapView, { Marker } from 'react-native-maps';
-import { MAP_PROVIDER } from '../components/mapProvider';
 import { RequestInfoRow } from './RequestDetailScreen';
 import { JobStepper } from './JobDetailScreen';
 import { useProvider } from '../ProviderContext';
@@ -29,6 +27,7 @@ import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalo
 import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import OrderPhotos from '../components/OrderPhotos';
+import JobRouteMap from '../components/JobRouteMap';
 
 // Saved photos come back as /api/... paths and need the auth header to load.
 const SERVER_URL = API_URL.replace(/\/api\/?$/, '');
@@ -56,6 +55,15 @@ function warrantyLine(warranty) {
 
 // How often the provider's position goes to the customer while on the way.
 const SEND_EVERY_MS = 5000;
+
+function metersBetween(a, b) {
+  const R = 6371000;
+  const toRad = (deg) => deg * Math.PI / 180;
+  const dLat = toRad(b.latitude - a.latitude);
+  const dLng = toRad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.latitude)) * Math.cos(toRad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
 
 function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel, refreshControl, providerLiveCoord, reachedRank = -1, backRef }) {
   const { provider } = useProvider();
@@ -427,14 +435,79 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const customerMapCoord = (job.pickup?.latitude != null && job.pickup?.longitude != null)
     ? { latitude: Number(job.pickup.latitude), longitude: Number(job.pickup.longitude) }
     : null;
-  const providerMapCoord = (job.tracking?.providerLatitude != null && job.tracking?.providerLongitude != null)
-    ? { latitude: Number(job.tracking.providerLatitude), longitude: Number(job.tracking.providerLongitude) }
-    : providerLiveCoord;
+  // Where the provider is: this phone's own position while heading out (below),
+  // else the last one the server has, else the app's minute-by-minute ping.
+  const [myCoord, setMyCoord] = useState(null);
+  const providerMapCoord = myCoord
+    || ((job.tracking?.providerLatitude != null && job.tracking?.providerLongitude != null)
+      ? { latitude: Number(job.tracking.providerLatitude), longitude: Number(job.tracking.providerLongitude) }
+      : providerLiveCoord);
   // Road miles and drive time as on the request card (utils roadMilesBetween,
   // backend pricing.tripEstimate): the straight line × 1.25, at 40 mph.
   // The real drive by road with traffic (server, Google Routes) while heading
   // to the customer; the estimate until it answers or when it can't.
   const headingOut = ['accepted', 'en_route'].includes(job.status);
+  // While heading out, the provider's dot moves on the map as they do (every 20 m).
+  // Only shown here; what goes to the customer is sent on the way (below).
+  useEffect(() => {
+    if (!headingOut || isCompleted) return undefined;
+    let cancelled = false;
+    let subscription = null;
+    // heading: degrees from north while moving (-1 / null when the phone can't tell).
+    const set = (coords) => { if (!cancelled) setMyCoord({ latitude: coords.latitude, longitude: coords.longitude, heading: Number.isFinite(coords.heading) && coords.heading >= 0 ? coords.heading : null }); };
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted' || cancelled) return;
+        const first = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        set(first.coords);
+        if (cancelled) return;
+        subscription = await Location.watchPositionAsync(
+          { accuracy: Location.Accuracy.Balanced, distanceInterval: 20 },
+          (position) => set(position.coords),
+        );
+        if (cancelled) subscription.remove();
+      } catch (error) {
+        console.log('Job map position error:', error.message);
+      }
+    })();
+    return () => { cancelled = true; subscription?.remove(); };
+  }, [headingOut, isCompleted]);
+
+  // Arrived: checked against where the provider really is. More than 300 m from
+  // the customer's pin asks first (a tap too early, or not there yet); it doesn't
+  // block, as the pin can be off (the car on the shoulder, behind the building).
+  // The position goes with the step, so the server records how far they were.
+  const ARRIVED_NEAR_M = 300;
+  const markArrived = async () => {
+    const goArrived = (here) => {
+      setRouteOpen(false);
+      setArrivedOpen(true);
+      onWorkflowChange?.({ stage: 'arrived', ...(here ? { providerLocation: { latitude: here.latitude, longitude: here.longitude } } : {}) });
+    };
+    // Already arrived before (back on this screen to look): just go on.
+    if (reachedRank >= jobStatusRank('arrived')) { goArrived(null); return; }
+    let here = myCoord;
+    try {
+      const fresh = await Promise.race([
+        Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High }),
+        new Promise(resolve => setTimeout(() => resolve(null), 4000)),
+      ]);
+      if (fresh?.coords) here = { latitude: fresh.coords.latitude, longitude: fresh.coords.longitude };
+    } catch {}
+    const meters = here && customerMapCoord ? metersBetween(here, customerMapCoord) : null;
+    // No position (no GPS, no permission) or close enough: arrived.
+    if (meters == null || meters <= ARRIVED_NEAR_M) { goArrived(here); return; }
+    const away = meters >= 1609 ? `${(meters / 1609.344).toFixed(1)} mi` : `${Math.round(meters / 10) * 10} m`;
+    Alert.alert(
+      'Not at the customer yet?',
+      `You're ${away} from the customer's location. Mark as arrived anyway?`,
+      [
+        { text: 'Not yet', style: 'cancel' },
+        { text: "I'm here", onPress: () => goArrived(here) },
+      ],
+    );
+  };
   const route = useDriveRoute(job.id, providerMapCoord, { enabled: headingOut });
   const estimateMi = roadMilesBetween(providerMapCoord, customerMapCoord);
   const liveRoadMi = route && headingOut ? route.miles : estimateMi;
@@ -1940,30 +2013,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.jobRouteContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
           <View style={styles.jobRouteMap}>
+            {/* The same map as before setting off (components/JobRouteMap). */}
             {jobMapRegion ? (
-              <MapView
-                provider={MAP_PROVIDER}
-                style={styles.mapView}
-                region={jobMapRegion}
-                scrollEnabled={false}
-                zoomEnabled={false}
-                rotateEnabled={false}
-                pitchEnabled={false}
-                toolbarEnabled={false}
-              >
-                {providerMapCoord && (
-                  <Marker coordinate={providerMapCoord} anchor={{ x: 0.5, y: 0.5 }}>
-                    <View style={styles.mapStartMarker} />
-                  </Marker>
-                )}
-                {customerMapCoord && (
-                  <Marker coordinate={customerMapCoord} anchor={{ x: 0.5, y: 1 }}>
-                    <View style={styles.mapEndMarker}>
-                      <Ionicons name="location" size={20} color="#FFFFFF" />
-                    </View>
-                  </Marker>
-                )}
-              </MapView>
+              <JobRouteMap providerCoord={providerMapCoord} providerHeading={myCoord?.heading ?? null} customerCoord={customerMapCoord} />
             ) : (
               <View style={[styles.mapView, styles.mapPlaceholder]}>
                 <Ionicons name="map-outline" size={32} color="#C4C9D1" />
@@ -2012,7 +2064,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </ScrollView>
 
         <View style={styles.routeBottomPanel}>
-          <TouchableOpacity style={styles.arrivedRouteBtn} activeOpacity={0.86} onPress={() => { setRouteOpen(false); setArrivedOpen(true); onWorkflowChange?.({ stage: 'arrived' }); }}>
+          <TouchableOpacity style={styles.arrivedRouteBtn} activeOpacity={0.86} onPress={markArrived}>
             <Text style={styles.arrivedRouteText}>{reachedRank >= jobStatusRank('arrived') ? 'Continue' : 'Arrived'}</Text>
           </TouchableOpacity>
         </View>
@@ -2483,32 +2535,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
         </View>
 
-        {/* Where the customer is, and the drive (a finished job has its own screen). */}
+        {/* Where the customer is, and the drive (a finished job has its own screen).
+            Moves and zooms like the customer's map (components/JobRouteMap). */}
           <View style={styles.mapPreview}>
             {jobMapRegion ? (
-              <MapView
-                provider={MAP_PROVIDER}
-                style={styles.mapView}
-                region={jobMapRegion}
-                scrollEnabled={false}
-                zoomEnabled={false}
-                rotateEnabled={false}
-                pitchEnabled={false}
-                toolbarEnabled={false}
-              >
-                {providerMapCoord && (
-                  <Marker coordinate={providerMapCoord} anchor={{ x: 0.5, y: 0.5 }}>
-                    <View style={styles.mapStartMarker} />
-                  </Marker>
-                )}
-                {customerMapCoord && (
-                  <Marker coordinate={customerMapCoord} anchor={{ x: 0.5, y: 1 }}>
-                    <View style={styles.mapEndMarker}>
-                      <Ionicons name="location" size={20} color="#FFFFFF" />
-                    </View>
-                  </Marker>
-                )}
-              </MapView>
+              <JobRouteMap providerCoord={providerMapCoord} providerHeading={myCoord?.heading ?? null} customerCoord={customerMapCoord} />
             ) : (
               <View style={[styles.mapView, styles.mapPlaceholder]}>
                 <Ionicons name="map-outline" size={32} color="#C4C9D1" />

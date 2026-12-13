@@ -520,7 +520,9 @@ const styles = StyleSheet.create({
   mapPlaceholderText: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
   mapStartMarker: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#001941', borderWidth: 3, borderColor: '#FFFFFF' },
   mapEndMarker: { width: 32, height: 38, borderRadius: 16, backgroundColor: '#0053AD', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FFFFFF' },
-  mapBubble: { position: 'absolute', left: '45%', top: 34, borderRadius: 8, backgroundColor: 'rgba(23,25,29,0.9)', paddingHorizontal: 8, paddingVertical: 6 },
+  // In the map's top-left corner, clear of the two points (the map keeps room around
+  // them); touches go through it to the map.
+  mapBubble: { position: 'absolute', left: 10, top: 10, pointerEvents: 'none', borderRadius: 8, backgroundColor: 'rgba(23,25,29,0.9)', paddingHorizontal: 8, paddingVertical: 6 },
   mapBubbleTime: { color: '#FFFFFF', fontSize: 15, lineHeight: 19, fontWeight: '800', textAlign: 'center' },
   mapBubbleText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center' },
   jobProgressCard: { borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', shadowColor: '#0B2545', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 10, marginBottom: 8 },
