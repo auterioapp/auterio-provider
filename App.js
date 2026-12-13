@@ -820,11 +820,13 @@ function AppInner() {
     return () => clearInterval(timer);
   }, [online, acceptedRequestIds, verificationStatus, provider.id]);
 
+  // Only once signed in: before that (Welcome, sign-in, sign-up, after a sign-out)
+  // provider.id is the default and there's no token to send.
   useEffect(() => {
-    if (isDemo || !provider.id) return;
+    if (authState !== 'app' || isDemo || !provider.id) return;
     const timer = setInterval(() => loadProviderJobsFromBackend(provider.id), 10000);
     return () => clearInterval(timer);
-  }, [isDemo, provider.id]);
+  }, [authState, isDemo, provider.id]);
 
   // Push isn't set up yet, so while the customer is deciding on this provider's
   // price the order is checked every 5 s: accepted → the job opens as theirs;
@@ -865,7 +867,7 @@ function AppInner() {
   // customer search can prefer it over the static geocoded business address. Foreground only —
   // stops as soon as the provider goes offline or the app is backgrounded.
   useEffect(() => {
-    if (isDemo || !online || providerType === 'shop' || !provider.id) return undefined;
+    if (authState !== 'app' || isDemo || !online || providerType === 'shop' || !provider.id) return undefined;
     let cancelled = false;
     const pingLocation = async () => {
       try {
@@ -886,7 +888,7 @@ function AppInner() {
     pingLocation();
     const timer = setInterval(pingLocation, 60000);
     return () => { cancelled = true; clearInterval(timer); };
-  }, [isDemo, online, providerType, provider.id]);
+  }, [authState, isDemo, online, providerType, provider.id]);
 
   // Tapping a notification opens the matching part of the app. Kept in a ref so the
   // listener (registered once) always calls the current render's handlers.
