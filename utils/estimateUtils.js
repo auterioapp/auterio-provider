@@ -155,7 +155,6 @@ export function getRecommendedServicesFromDiagnosis(answers, batteryVoltage, ord
     const recommendations = [];
     if (answers.tireDamage === 'not_repairable') recommendations.push('Tire Replacement');
     if (answers.spareTire === 'not_available') recommendations.push('Tow to Tire Shop');
-    if (answers.spareTire === 'repair_kit') recommendations.push('Tire Plug / Sealant Repair');
     if (answers.wheelLock === 'missing') recommendations.push('Wheel Lock Removal');
     if (answers.wheelCondition === 'damaged') recommendations.push('Wheel Inspection');
     return recommendations.length ? recommendations : ['Tire Change Labor'];

@@ -152,7 +152,7 @@ export const SERVICE_FLOW_SCHEMAS = {
       metric: { key: 'tirePressure', label: 'Tire Pressure', icon: 'speedometer-outline', unit: 'PSI', keyboardType: 'decimal-pad' },
       checks: [
         { key: 'tireDamage', icon: 'disc-outline', label: 'Tire Damage', options: [{ label: 'Repairable', value: 'repairable' }, { label: 'Not Repairable', value: 'not_repairable' }] },
-        { key: 'spareTire', icon: 'ellipse-outline', label: 'Spare Tire', options: [{ label: 'Available', value: 'available' }, { label: 'Repair Kit Only', value: 'repair_kit' }, { label: 'None', value: 'not_available' }] },
+        { key: 'spareTire', icon: 'ellipse-outline', label: 'Spare Tire', options: [{ label: 'Available', value: 'available' }, { label: 'None', value: 'not_available' }] },
         { key: 'wheelLock', icon: 'key-outline', label: 'Wheel Lock Key', options: [{ label: 'Has Key', value: 'has_key' }, { label: 'No Locks', value: 'no_locks' }, { label: 'Key Missing', value: 'missing' }] },
         { key: 'wheelCondition', icon: 'radio-button-on-outline', label: 'Wheel / Rim Condition', options: [{ label: 'OK', value: 'ok' }, { label: 'Damaged', value: 'damaged' }] },
       ],

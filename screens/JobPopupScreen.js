@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
-import { ActivityIndicator, Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -118,6 +118,17 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   // Job Details: the customer's note and photos, folded (as on RequestDetailScreen).
   const [noteOpen, setNoteOpen] = useState(false);
   const [reportedOpen, setReportedOpen] = useState(false);
+  // While typing, the pinned bottom button steps aside so it can't cover the field.
+  const [keyboardShown, setKeyboardShown] = useState(false);
+  const diagnosisScrollRef = useRef(null);
+  const diagnosisNotesYRef = useRef(0);
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvent, () => setKeyboardShown(true));
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardShown(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   const [notePhotoCount, setNotePhotoCount] = useState(0);
   const [estimateOpen, setEstimateOpen] = useState(workflow.stage === 'estimate');
   const [approvalOpen, setApprovalOpen] = useState(workflow.stage === 'approval');
@@ -559,6 +570,48 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       label: item.label,
       value: String(item.value),
     }));
+  // What the customer reported (as in Job Details before setting off), on the Arrived
+  // and Diagnosis screens: folded to the problem and a summary; tap for their answers,
+  // note and photos. Open or folded is the same on both.
+  const renderCustomerReported = () => (
+      <View style={styles.arrivedReportedCard}>
+        <TouchableOpacity
+          style={styles.arrivedReportedHeader}
+          onPress={() => setReportedOpen(value => !value)}
+          activeOpacity={0.8}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: reportedOpen }}
+        >
+          <View style={styles.arrivedReportedHeaderText}>
+            <Text style={styles.arrivedReportedLabel}>Customer reported</Text>
+            <Text style={styles.arrivedReportedTitle}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
+            {!reportedOpen && (
+              <Text style={styles.arrivedReportedSummary} numberOfLines={1}>
+                {[
+                  intakeRows.length && `${intakeRows.length} answer${intakeRows.length === 1 ? '' : 's'}`,
+                  !!job.customerNote && 'note',
+                  notePhotoCount && `${notePhotoCount} photo${notePhotoCount === 1 ? '' : 's'}`,
+                ].filter(Boolean).join(' · ') || 'No details'}
+              </Text>
+            )}
+          </View>
+          <Ionicons name={reportedOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#5E646D" />
+        </TouchableOpacity>
+        {reportedOpen && intakeRows.map((row, index) => (
+          <View key={row.key} style={[styles.arrivedReportedRow, index === 0 && styles.arrivedReportedRowFirst]}>
+            <Text style={styles.arrivedReportedRowLabel} numberOfLines={2}>{row.label}</Text>
+            <Text style={styles.arrivedReportedRowValue} numberOfLines={2}>{row.value}</Text>
+          </View>
+        ))}
+        {reportedOpen && !!job.customerNote && (
+          <Text style={styles.arrivedReportedNote}>“{job.customerNote}”</Text>
+        )}
+        {/* Mounted while folded too, so the count is known. */}
+        <View style={!reportedOpen && styles.foldHidden}>
+          <OrderPhotos orderId={job.id} bare onCount={setNotePhotoCount} />
+        </View>
+      </View>
+  );
   // What the provider keeps, as on the new request card (RequestDetailScreen):
   // the customer's total less the platform commission.
   const jobTotal = Number(job.payment?.total || 0);
@@ -1651,6 +1704,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const workingIndex = Math.max(0, JOB_STEPS.findIndex(step => step.key === 'inspection'));
     const diagnosisSchema = getDiagnosisSchema(job);
     const recommendedServices = getRecommendedServicesFromDiagnosis(diagnosisAnswers, batteryVoltage, job);
+    // Every check answered before the estimate; the reading (volts, PSI, gallons) is optional.
+    const diagnosisLeft = diagnosisSchema.checks.filter(check => !diagnosisAnswers[check.key]).length;
+    const canContinueEstimate = diagnosisLeft === 0;
     const setDiagnosisAnswer = (key, value) => {
       pulseTabChange();
       const nextAnswers = { ...diagnosisAnswers, [key]: value };
@@ -1671,16 +1727,25 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <TouchableOpacity onPress={goBack} activeOpacity={0.8} style={styles.requestHeaderIconBtn} accessibilityRole="button" accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={26} color="#001941" />
           </TouchableOpacity>
+          {/* On site: the arrival time, as on the Arrived screen. */}
           <View style={styles.jobPopupHeaderTextWrap}>
             <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
-            <Text style={styles.jobPopupAcceptedText}>{acceptedLabel}</Text>
+            {arrivedAtLabel ? (
+              <View style={styles.jobPopupArrivedRow}>
+                <Text style={styles.jobPopupArrivedTextLarge}>{arrivedAtLabel}</Text>
+              </View>
+            ) : (
+              <Text style={styles.jobPopupAcceptedText}>{acceptedLabel}</Text>
+            )}
           </View>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={[styles.requestHeaderIconBtn, styles.requestHeaderCloseBtn]} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color="#001941" />
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.diagnosisContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+        {/* The screen above the keyboard (iOS; Android resizes the window itself). */}
+        <KeyboardAvoidingView style={styles.keyboardFill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView ref={diagnosisScrollRef} style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={[styles.diagnosisContent, styles.diagnosisContentPanel]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
           <View style={styles.jobProgressCard}>
             <JobStepper steps={JOB_STEPS} currentIndex={workingIndex} />
           </View>
@@ -1690,14 +1755,18 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <Text style={styles.arrivedChecklistSubtitle}>Run basic tests and record your findings.</Text>
           </View>
 
+          {renderCustomerReported()}
+
           <View style={styles.diagnosisCard}>
             <Text style={styles.diagnosisGroupTitle}>{diagnosisSchema.title}</Text>
 
             {!!diagnosisSchema.metric && (
+              // The reading: its name on the left, the field on the right.
               <View style={styles.diagnosisMetricRow}>
                 <View style={styles.diagnosisMetricLeft}>
-                  <Ionicons name={diagnosisSchema.metric.icon || 'speedometer-outline'} size={18} color="#16A34A" />
+                  <Ionicons name={diagnosisSchema.metric.icon || 'speedometer-outline'} size={16} color="#0053AD" />
                   <Text style={styles.diagnosisItemTitle}>{diagnosisSchema.metric.label}</Text>
+                  <Text style={styles.diagnosisMetricOptional}>optional</Text>
                 </View>
                 <View style={styles.diagnosisVoltageInputWrap}>
                   <TextInput
@@ -1705,7 +1774,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                     value={batteryVoltage}
                     onChangeText={updateBatteryVoltage}
                     placeholder="0.0"
-                    placeholderTextColor="#5E646D"
+                    placeholderTextColor="#A0A6AE"
                     keyboardType={diagnosisSchema.metric.keyboardType || 'default'}
                   />
                   {!!diagnosisSchema.metric.unit && <Text style={styles.diagnosisVoltageUnit}>{diagnosisSchema.metric.unit}</Text>}
@@ -1716,7 +1785,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             {diagnosisSchema.checks.map((check) => (
               <View key={check.key} style={styles.diagnosisBlock}>
                 <View style={styles.diagnosisMetricLeft}>
-                  <Ionicons name={check.icon || 'checkmark-circle-outline'} size={18} color={check.color || '#0053AD'} />
+                  <Ionicons name={check.icon || 'checkmark-circle-outline'} size={16} color={check.color || '#0053AD'} />
                   <Text style={styles.diagnosisItemTitle}>{check.label}</Text>
                 </View>
                 <View style={styles.diagnosisOptionRow}>
@@ -1733,32 +1802,47 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             ))}
           </View>
 
-          <View style={styles.diagnosisNotesBlock}>
+          <View style={styles.diagnosisNotesBlock} onLayout={(event) => { diagnosisNotesYRef.current = event.nativeEvent.layout.y; }}>
             <Text style={styles.diagnosisNotesLabel}>Technician Notes (optional)</Text>
             <TextInput
+              // Typing: the notes go to the top of what's left above the keyboard,
+              // with room to grow underneath.
+              onFocus={() => setTimeout(() => diagnosisScrollRef.current?.scrollTo({ y: Math.max(0, diagnosisNotesYRef.current - 12), animated: true }), 300)}
               style={styles.diagnosisNotesInput}
               value={diagnosisNotes}
               onChangeText={updateDiagnosisNotes}
               placeholder="Add diagnosis notes"
               placeholderTextColor="#5E646D"
               multiline
+              maxLength={500}
               textAlignVertical="top"
             />
-            <Text style={styles.diagnosisNotesCount}>{diagnosisNotes.length}/500</Text>
+            {/* Orange for the last 50 characters. */}
+            <Text style={[styles.diagnosisNotesCount, diagnosisNotes.length > 450 && styles.diagnosisNotesCountNear]}>{diagnosisNotes.length}/500</Text>
           </View>
 
           <View style={styles.recommendedBlock}>
             <Text style={styles.recommendedTitle}>Recommended Services</Text>
-            <Text style={styles.recommendedSubtitle}>AI-ready recommendations based on your findings</Text>
+            <Text style={styles.recommendedSubtitle}>Based on your findings</Text>
             {recommendedServices.map(service => (
               <RecommendedService key={service} label={service} />
             ))}
           </View>
-
-          <TouchableOpacity style={styles.startInspectionBtn} activeOpacity={0.86} onPress={() => { setDiagnosisOpen(false); setEstimateOpen(true); onWorkflowChange?.({ stage: 'estimate' }); }}>
-            <Text style={styles.startInspectionText}>Continue to Estimate</Text>
-          </TouchableOpacity>
         </ScrollView>
+        </KeyboardAvoidingView>
+
+        {/* Pinned at the bottom, as Continue to Diagnosis on the Arrived screen; hidden while typing. */}
+        {!keyboardShown && <View style={[styles.routeBottomPanel, styles.arrivedBottomPanel]}>
+          {!canContinueEstimate && (
+            <View style={styles.arrivedPanelHintRow}>
+              <Ionicons name="information-circle-outline" size={16} color="#5E646D" />
+              <Text style={styles.arrivedPanelHintText}>Answer all checks to continue ({diagnosisLeft} left).</Text>
+            </View>
+          )}
+          <TouchableOpacity style={[styles.arrivedRouteBtn, !canContinueEstimate && styles.startInspectionBtnDisabled]} activeOpacity={canContinueEstimate ? 0.86 : 1} disabled={!canContinueEstimate} onPress={() => { setDiagnosisOpen(false); setEstimateOpen(true); onWorkflowChange?.({ stage: 'estimate' }); }}>
+            <Text style={[styles.startInspectionText, !canContinueEstimate && styles.startInspectionTextDisabled]}>Continue to Estimate</Text>
+          </TouchableOpacity>
+        </View>}
       </View>
     );
   }
@@ -1873,7 +1957,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
             {arrivedAtLabel ? (
               <View style={styles.jobPopupArrivedRow}>
-                <Ionicons name="location-outline" size={14} color="#16A34A" />
                 <Text style={styles.jobPopupArrivedTextLarge}>{arrivedAtLabel}</Text>
               </View>
             ) : (
@@ -1915,45 +1998,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
           </View>
 
-          {/* What the customer reported (as in Job Details before setting off): folded to the
-              problem and a summary; tap for their answers, note and photos. */}
-          <View style={styles.arrivedReportedCard}>
-            <TouchableOpacity
-              style={styles.arrivedReportedHeader}
-              onPress={() => setReportedOpen(value => !value)}
-              activeOpacity={0.8}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: reportedOpen }}
-            >
-              <View style={styles.arrivedReportedHeaderText}>
-                <Text style={styles.arrivedReportedLabel}>Customer reported</Text>
-                <Text style={styles.arrivedReportedTitle}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
-                {!reportedOpen && (
-                  <Text style={styles.arrivedReportedSummary} numberOfLines={1}>
-                    {[
-                      intakeRows.length && `${intakeRows.length} answer${intakeRows.length === 1 ? '' : 's'}`,
-                      !!job.customerNote && 'note',
-                      notePhotoCount && `${notePhotoCount} photo${notePhotoCount === 1 ? '' : 's'}`,
-                    ].filter(Boolean).join(' · ') || 'No details'}
-                  </Text>
-                )}
-              </View>
-              <Ionicons name={reportedOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#5E646D" />
-            </TouchableOpacity>
-            {reportedOpen && intakeRows.map((row, index) => (
-              <View key={row.key} style={[styles.arrivedReportedRow, index === 0 && styles.arrivedReportedRowFirst]}>
-                <Text style={styles.arrivedReportedRowLabel} numberOfLines={2}>{row.label}</Text>
-                <Text style={styles.arrivedReportedRowValue} numberOfLines={2}>{row.value}</Text>
-              </View>
-            ))}
-            {reportedOpen && !!job.customerNote && (
-              <Text style={styles.arrivedReportedNote}>“{job.customerNote}”</Text>
-            )}
-            {/* Mounted while folded too, so the count is known. */}
-            <View style={!reportedOpen && styles.foldHidden}>
-              <OrderPhotos orderId={job.id} bare onCount={setNotePhotoCount} />
-            </View>
-          </View>
+          {renderCustomerReported()}
 
           {/* Who and what, in one row: the customer and vehicle were on the steps before. */}
           <View style={styles.arrivedContactRow}>
@@ -2697,22 +2742,20 @@ function DiagnosisOption({ label, selected, onPress }) {
   return (
     <TouchableOpacity style={[styles.diagnosisOption, selected && styles.diagnosisOptionSelected]} activeOpacity={0.84} onPress={onPress}>
       <View style={[styles.diagnosisRadio, selected && styles.diagnosisRadioSelected]}>
-        {selected && <Ionicons name="checkmark" size={13} color="#FFFFFF" />}
+        {selected && <Ionicons name="checkmark" size={10} color="#FFFFFF" />}
       </View>
       <Text style={[styles.diagnosisOptionText, selected && styles.diagnosisOptionTextSelected]} numberOfLines={1}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
+// A line of the list (not a toggle): what the answers point to.
 function RecommendedService({ label }) {
   return (
     <View style={styles.recommendedRow}>
       <View style={styles.recommendedLeft}>
-        <Ionicons name="checkmark" size={16} color="#16A34A" />
+        <View style={styles.recommendedDot} />
         <Text style={styles.recommendedRowText}>{label}</Text>
-      </View>
-      <View style={styles.recommendedCheck}>
-        <Ionicons name="checkmark" size={13} color="#FFFFFF" />
       </View>
     </View>
   );
