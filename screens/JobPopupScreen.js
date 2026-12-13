@@ -22,7 +22,7 @@ import { startEnRouteSharing } from '../backgroundLocation';
 import { pulseTabChange } from '../utils/haptics';
 import { API_URL, JOB_STEPS } from '../constants';
 import { getJobProgressIndex } from '../utils/jobUtils';
-import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getCustomerComplaintItems, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor } from '../utils/serviceUtils';
+import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor } from '../utils/serviceUtils';
 import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData, getProviderEarnings } from '../utils/estimateUtils';
 import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
@@ -117,6 +117,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [diagnosisOpen, setDiagnosisOpen] = useState(workflow.stage === 'diagnosis');
   // Job Details: the customer's note and photos, folded (as on RequestDetailScreen).
   const [noteOpen, setNoteOpen] = useState(false);
+  const [reportedOpen, setReportedOpen] = useState(false);
   const [notePhotoCount, setNotePhotoCount] = useState(0);
   const [estimateOpen, setEstimateOpen] = useState(workflow.stage === 'estimate');
   const [approvalOpen, setApprovalOpen] = useState(workflow.stage === 'approval');
@@ -393,7 +394,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     complaint: '',
     notes: '',
   });
-  const [complaintConfirmations, setComplaintConfirmations] = useState(workflow.complaintConfirmations || {});
   const [requiredPhotos, setRequiredPhotos] = useState(workflow.requiredPhotos || {
     front: null,
     vin: null,
@@ -426,6 +426,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     return () => { cancelled = true; };
   }, [job?.id]);
   const [checklistDraft, setChecklistDraft] = useState('');
+  const [notesSaving, setNotesSaving] = useState(false);
   const [navigationChoiceOpen, setNavigationChoiceOpen] = useState(false);
   const currentStepIndex = getJobProgressIndex(job.status);
   const isCompleted = job.status === 'completed' || workflow.stage === 'completed';
@@ -531,6 +532,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   // Color and plate, shown on the way to help find the vehicle ("White · ABC123").
   const vehicleLookFor = [job.vehicle?.color, job.vehicle?.plate].map(v => String(v || '').trim()).filter(Boolean).join(' · ');
   const phone = job.customer?.phone || '';
+  // Call or text the customer; without their number, say so instead of doing nothing.
+  const contactCustomer = (scheme) => {
+    if (phone) Linking.openURL(`${scheme}:${phone}`);
+    else Alert.alert('Phone unavailable', "The customer's phone number isn't available.");
+  };
   const customerNote = job.customerNote || 'No note provided';
   const acceptedLabel = getAcceptedAtLabel(job);
   const arrivedAtLabel = getArrivedAtLabel(job);
@@ -1761,8 +1767,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const arrivedIndex = Math.max(0, JOB_STEPS.findIndex(step => step.key === 'arrived'));
     const serviceFlow = getServiceFlowSchema(job);
     const checklistItems = [
-      { key: 'photos', title: 'Required Photos', subtitle: 'Add clear photos of the vehicle', icon: 'camera-outline', color: '#16A34A' },
-      { key: 'notes', title: 'Arrival Notes', optional: true, subtitle: 'Add notes from arrival', icon: 'clipboard-outline', color: '#7C3AED' },
+      { key: 'photos', title: 'Vehicle Photos', subtitle: 'Add clear photos of the vehicle', icon: 'camera-outline' },
+      { key: 'notes', title: 'Arrival Notes', optional: true, subtitle: 'Add notes from arrival', icon: 'clipboard-outline' },
     ];
     const requiredPhotoItems = serviceFlow.requiredPhotos || getServiceFlowSchema({ service: { serviceType: 'mobile_mechanic' } }).requiredPhotos;
     const activeChecklistMeta = checklistItems.find(item => item.key === activeChecklistItem);
@@ -1770,49 +1776,58 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     // Every required photo saved on the server (also after a restart).
     const canContinueDiagnosis = arrivedChecklist.photos || photosReady;
     const savedPhotoCount = requiredPhotoItems.filter(item => !!requiredPhotos[item.key]?.saved).length;
-    const checklistSubtitle = (item) => {
-      if (item.key !== 'photos') return arrivedChecklistData[item.key] || item.subtitle;
-      if (photosReady) return 'All photos saved';
-      return savedPhotoCount ? `${savedPhotoCount} of ${requiredPhotoItems.length} saved` : item.subtitle;
+    // Each row's state: a tag (Required / Done / Optional) and a line after it.
+    // Photos count as done from what the server saved, not from the Save button.
+    const checklistStatus = (item) => {
+      if (item.key === 'photos') {
+        if (photosReady || arrivedChecklist.photos) {
+          return { tag: 'Done', tone: 'done', text: photosReady ? `${savedPhotoCount} photo${savedPhotoCount === 1 ? '' : 's'} saved` : 'Photos saved' };
+        }
+        return { tag: 'Required', tone: 'required', text: savedPhotoCount ? `${savedPhotoCount} of ${requiredPhotoItems.length} saved` : 'No photos added' };
+      }
+      const note = arrivedChecklistData[item.key];
+      return { tag: 'Optional', tone: 'optional', text: note && note !== 'No arrival notes added' ? note : 'Add observations' };
     };
     // A photo just taken is a local file; one restored from the server is a path.
     const photoSource = (uri) => (/^\//.test(uri)
       ? { uri: `${SERVER_URL}${uri}`, headers: photoToken ? { Authorization: `Bearer ${photoToken}` } : undefined }
       : { uri });
-    const customerComplaintItems = getCustomerComplaintItems(job, customerNote);
-    const complaintReady = customerComplaintItems.length > 0 && customerComplaintItems.every(item => !!complaintConfirmations[item.key]);
     const canSaveChecklistItem = activeChecklistItem === 'photos' ? photosReady : true;
     const openChecklistItem = (key) => {
       pulseTabChange();
       setActiveChecklistItem(key);
       setChecklistDraft(arrivedChecklistData[key] || '');
     };
-    const saveChecklistItem = () => {
-      if (!activeChecklistItem || !canSaveChecklistItem) return;
+    // Notes count as saved once the server has them: until then the window stays
+    // open with the text, so a failed save is just Save again.
+    const saveChecklistItem = async () => {
+      if (!activeChecklistItem || !canSaveChecklistItem || notesSaving) return;
+      const item = activeChecklistItem;
+      const draft = checklistDraft.trim();
+      if (item === 'notes') {
+        setNotesSaving(true);
+        try {
+          await fetchJson(`${API_URL}/orders/${job.id}/arrival-notes`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ notes: draft }),
+          });
+        } catch (error) {
+          Alert.alert('Notes not saved', 'Check your connection and try again.');
+          return;
+        } finally {
+          setNotesSaving(false);
+        }
+      }
       pulseTabChange();
-      const nextValue = activeChecklistItem === 'photos'
-        ? 'Required photos completed'
-        : checklistDraft.trim() || 'No arrival notes added';
-      const nextData = { ...arrivedChecklistData, [activeChecklistItem]: nextValue };
-      const nextChecklist = { ...arrivedChecklist, [activeChecklistItem]: true };
+      const nextValue = item === 'photos' ? 'Required photos completed' : draft || 'No arrival notes added';
+      const nextData = { ...arrivedChecklistData, [item]: nextValue };
+      const nextChecklist = { ...arrivedChecklist, [item]: true };
       setArrivedChecklistData(nextData);
       setArrivedChecklist(nextChecklist);
       onWorkflowChange?.({ stage: 'arrived', arrivedChecklistData: nextData, arrivedChecklist: nextChecklist });
-      if (activeChecklistItem === 'notes') {
-        fetchJson(`${API_URL}/orders/${job.id}/arrival-notes`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ notes: checklistDraft.trim() }),
-        }).catch(() => Alert.alert('Notes not saved', 'Check your connection and save them again.'));
-      }
       setActiveChecklistItem(null);
       setChecklistDraft('');
-    };
-    const setComplaintDecision = (key, decision) => {
-      pulseTabChange();
-      const nextConfirmations = { ...complaintConfirmations, [key]: decision };
-      setComplaintConfirmations(nextConfirmations);
-      onWorkflowChange?.({ stage: 'arrived', complaintConfirmations: nextConfirmations });
     };
     const takeRequiredPhoto = async (key) => {
       try {
@@ -1853,10 +1868,17 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <TouchableOpacity onPress={goBack} activeOpacity={0.8} style={styles.requestHeaderIconBtn} accessibilityRole="button" accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={26} color="#001941" />
           </TouchableOpacity>
-          <View style={[styles.jobPopupHeaderTextWrap, styles.jobPopupHeaderTextWrapLow]}>
+          {/* On site, the arrival time is what matters (green, with a pin); not when it was accepted. */}
+          <View style={styles.jobPopupHeaderTextWrap}>
             <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
-            <Text style={styles.jobPopupAcceptedText}>{acceptedLabel}</Text>
-            {!!arrivedAtLabel && <Text style={styles.jobPopupArrivedText}>{arrivedAtLabel}</Text>}
+            {arrivedAtLabel ? (
+              <View style={styles.jobPopupArrivedRow}>
+                <Ionicons name="location-outline" size={14} color="#16A34A" />
+                <Text style={styles.jobPopupArrivedTextLarge}>{arrivedAtLabel}</Text>
+              </View>
+            ) : (
+              <Text style={styles.jobPopupAcceptedText}>{acceptedLabel}</Text>
+            )}
           </View>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={[styles.requestHeaderIconBtn, styles.requestHeaderCloseBtn]} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color="#001941" />
@@ -1864,30 +1886,72 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={[styles.arrivedContent, styles.arrivedContentPanel]} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-          <View style={styles.arrivedSectionCard}>
-            <Text style={styles.arrivedChecklistTitle}>Before we continue</Text>
-            <Text style={styles.arrivedChecklistSubtitle}>Let's gather some basic information before diagnosis.</Text>
+          {/* The steps on top, as on the job's other screens. */}
+          <View style={styles.jobProgressCard}>
+            <JobStepper steps={JOB_STEPS} currentIndex={arrivedIndex} />
+          </View>
+
+          <Text style={styles.arrivedPageTitle}>Arrival Inspection</Text>
+          <Text style={styles.arrivedPageSubtitle}>Document vehicle condition before starting diagnosis.</Text>
+
+          <View style={styles.arrivedChecklistCard}>
             <View style={styles.arrivedChecklistBox}>
               {checklistItems.map((item, index) => {
-                const checked = arrivedChecklist[item.key];
+                const status = checklistStatus(item);
                 return (
               <TouchableOpacity key={item.key} style={[styles.arrivedNextRow, index > 0 && styles.arrivedNextRowBorder]} activeOpacity={0.84} onPress={() => openChecklistItem(item.key)}>
-                {!item.optional && (
-                  <View style={[styles.arrivedCheckCircle, checked && styles.arrivedCheckCircleDone]}>
-                    {checked && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
-                  </View>
-                )}
+                <Ionicons name={item.icon} size={26} color="#0053AD" style={styles.arrivedNextIcon} />
                 <View style={styles.arrivedNextInfo}>
-                  <View style={styles.arrivedNextTitleRow}>
-                    <Text style={styles.arrivedNextTitle}>{item.title}</Text>
-                    {item.optional && <Text style={styles.arrivedNextOptional}>(optional)</Text>}
-                  </View>
-                  <Text style={[styles.arrivedNextSubtitle, item.key === 'photos' && photosReady && styles.arrivedNextSubtitleDone]} numberOfLines={1}>{checklistSubtitle(item)}</Text>
+                  <Text style={styles.arrivedNextTitle}>{item.title}</Text>
+                  <Text style={styles.arrivedNextSubtitle} numberOfLines={1}>
+                    <Text style={status.tone === 'required' ? styles.arrivedNextTagRequired : status.tone === 'done' ? styles.arrivedNextTagDone : null}>{status.tag}</Text>
+                    {' · '}{status.text}
+                  </Text>
                 </View>
                 <Ionicons name="chevron-forward" size={18} color="#5E646D" />
               </TouchableOpacity>
                 );
               })}
+            </View>
+          </View>
+
+          {/* What the customer reported (as in Job Details before setting off): folded to the
+              problem and a summary; tap for their answers, note and photos. */}
+          <View style={styles.arrivedReportedCard}>
+            <TouchableOpacity
+              style={styles.arrivedReportedHeader}
+              onPress={() => setReportedOpen(value => !value)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: reportedOpen }}
+            >
+              <View style={styles.arrivedReportedHeaderText}>
+                <Text style={styles.arrivedReportedLabel}>Customer reported</Text>
+                <Text style={styles.arrivedReportedTitle}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
+                {!reportedOpen && (
+                  <Text style={styles.arrivedReportedSummary} numberOfLines={1}>
+                    {[
+                      intakeRows.length && `${intakeRows.length} answer${intakeRows.length === 1 ? '' : 's'}`,
+                      !!job.customerNote && 'note',
+                      notePhotoCount && `${notePhotoCount} photo${notePhotoCount === 1 ? '' : 's'}`,
+                    ].filter(Boolean).join(' · ') || 'No details'}
+                  </Text>
+                )}
+              </View>
+              <Ionicons name={reportedOpen ? 'chevron-up' : 'chevron-down'} size={18} color="#5E646D" />
+            </TouchableOpacity>
+            {reportedOpen && intakeRows.map((row, index) => (
+              <View key={row.key} style={[styles.arrivedReportedRow, index === 0 && styles.arrivedReportedRowFirst]}>
+                <Text style={styles.arrivedReportedRowLabel} numberOfLines={2}>{row.label}</Text>
+                <Text style={styles.arrivedReportedRowValue} numberOfLines={2}>{row.value}</Text>
+              </View>
+            ))}
+            {reportedOpen && !!job.customerNote && (
+              <Text style={styles.arrivedReportedNote}>“{job.customerNote}”</Text>
+            )}
+            {/* Mounted while folded too, so the count is known. */}
+            <View style={!reportedOpen && styles.foldHidden}>
+              <OrderPhotos orderId={job.id} bare onCount={setNotePhotoCount} />
             </View>
           </View>
 
@@ -1901,23 +1965,22 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <Text style={styles.routeCustomerVehicle} numberOfLines={1}>{vehicleDisplayParts.main || 'Vehicle'}</Text>
               {!!vehicleLookFor && <Text style={styles.routeCustomerVehicle} numberOfLines={1}>{vehicleLookFor}</Text>}
             </View>
-            <TouchableOpacity style={styles.customerPopupActionBtn} activeOpacity={0.82} onPress={() => phone && Linking.openURL(`tel:${phone}`)} accessibilityLabel="Call the customer">
+            <TouchableOpacity style={styles.customerPopupActionBtn} activeOpacity={0.82} onPress={() => contactCustomer('tel')} accessibilityLabel="Call the customer">
               <Ionicons name="call-outline" size={22} color="#0053AD" />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.customerPopupActionBtn} activeOpacity={0.82} onPress={() => phone && Linking.openURL(`sms:${phone}`)} accessibilityLabel="Text the customer">
+            <TouchableOpacity style={styles.customerPopupActionBtn} activeOpacity={0.82} onPress={() => contactCustomer('sms')} accessibilityLabel="Text the customer">
               <Ionicons name="chatbox-outline" size={22} color="#0053AD" />
             </TouchableOpacity>
           </View>
 
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={arrivedIndex} />
-          </View>
-
         </ScrollView>
 
-        <View style={styles.routeBottomPanel}>
+        <View style={[styles.routeBottomPanel, styles.arrivedBottomPanel]}>
           {!canContinueDiagnosis && (
-            <Text style={styles.arrivedPanelHint}>Complete required photos to continue</Text>
+            <View style={styles.arrivedPanelHintRow}>
+              <Ionicons name="information-circle-outline" size={16} color="#5E646D" />
+              <Text style={styles.arrivedPanelHintText}>Add required vehicle photos to continue.</Text>
+            </View>
           )}
           <TouchableOpacity style={[styles.arrivedRouteBtn, !canContinueDiagnosis && styles.startInspectionBtnDisabled]} activeOpacity={canContinueDiagnosis ? 0.86 : 1} disabled={!canContinueDiagnosis} onPress={() => { setArrivedOpen(false); setDiagnosisOpen(true); onWorkflowChange?.({ stage: 'diagnosis' }); }}>
             <Text style={[styles.startInspectionText, !canContinueDiagnosis && styles.startInspectionTextDisabled]}>Continue to Diagnosis</Text>
@@ -1984,8 +2047,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                     textAlignVertical="top"
                   />
                 )}
-                <TouchableOpacity style={[styles.checklistSaveBtn, !canSaveChecklistItem && styles.startInspectionBtnDisabled]} activeOpacity={canSaveChecklistItem ? 0.86 : 1} disabled={!canSaveChecklistItem} onPress={saveChecklistItem}>
-                  <Text style={[styles.checklistSaveText, !canSaveChecklistItem && styles.startInspectionTextDisabled]}>Save</Text>
+                <TouchableOpacity style={[styles.checklistSaveBtn, (!canSaveChecklistItem || notesSaving) && styles.startInspectionBtnDisabled]} activeOpacity={canSaveChecklistItem && !notesSaving ? 0.86 : 1} disabled={!canSaveChecklistItem || notesSaving} onPress={saveChecklistItem}>
+                  <Text style={[styles.checklistSaveText, (!canSaveChecklistItem || notesSaving) && styles.startInspectionTextDisabled]}>{notesSaving ? 'Saving…' : 'Save'}</Text>
                 </TouchableOpacity>
               </View>
             </View>

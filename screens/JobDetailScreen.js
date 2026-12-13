@@ -292,11 +292,11 @@ export function JobStepper({ steps, currentIndex }) {
               <View style={[styles.stepperCircle, isCompleted && styles.stepperCircleCompleted, isCurrent && styles.stepperCircleCurrent]}>
                 {isCompleted
                   ? <Ionicons name="checkmark" size={13} color="#FFFFFF" />
-                  : <Ionicons name="car-outline" size={13} color={isCurrent ? '#FFFFFF' : '#8B9098'} />}
+                  : <Ionicons name={step.icon || 'car-outline'} size={13} color={isCurrent ? '#FFFFFF' : '#8B9098'} />}
               </View>
               <View style={[styles.stepperLineSeg, { backgroundColor: isLast ? 'transparent' : index < currentIndex ? '#0053AD' : '#E1E4E8' }]} />
             </View>
-            <Text style={[styles.stepperLabel, (isCompleted || isCurrent) && styles.stepperLabelActive]} numberOfLines={1}>{step.label}</Text>
+            <Text style={[styles.stepperLabel, isCompleted && styles.stepperLabelActive, isCurrent && styles.stepperLabelCurrent]} numberOfLines={1}>{step.label}</Text>
           </View>
         );
       })}
@@ -355,6 +355,7 @@ const styles = StyleSheet.create({
   stepperCircleCurrent: { backgroundColor: '#0053AD', borderColor: '#0053AD' },
   stepperLabel: { color: '#8B9098', fontSize: 11, lineHeight: 14, fontWeight: '500', textAlign: 'center' },
   stepperLabelActive: { color: '#0053AD' },
+  stepperLabelCurrent: { color: '#001941', fontWeight: '700' },
   jobDetailHeading: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 11 },
   jobDetailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingVertical: 10, gap: 12 },
   jobDetailRowBorder: { borderBottomWidth: 1, borderBottomColor: 'rgba(167,180,200,0.1)' },

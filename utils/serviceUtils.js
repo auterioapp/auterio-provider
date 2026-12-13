@@ -633,62 +633,6 @@ export function getVehicleVin(job) {
   return job.vehicle?.vin || job.vin || DEMO_VIN_BY_JOB_ID[job.id] || 'pending';
 }
 
-export function normalizeComplaintItem(item, index) {
-  if (!item) return null;
-  if (typeof item === 'string') {
-    const trimmed = item.trim();
-    return trimmed ? { key: `complaint-${index}`, label: trimmed, value: '' } : null;
-  }
-  const label = (
-    item.label ||
-    item.title ||
-    item.name ||
-    item.question ||
-    item.symptom ||
-    item.problem ||
-    item.issue ||
-    item.text ||
-    `Complaint ${index + 1}`
-  );
-  const value = item.value || item.answer || item.description || item.detail || item.note || '';
-  return { key: item.id || item.key || `complaint-${index}`, label: String(label), value: String(value || '') };
-}
-
-export function getCustomerComplaintItems(job, fallbackNote) {
-  const intakeItems = getProviderIntakeItems(job)
-    .filter(item => item.value !== undefined && item.value !== null && String(item.value).trim())
-    .map((item, index) => normalizeComplaintItem({ key: item.key || `intake-${index}`, label: item.label, value: item.value }, index))
-    .filter(Boolean);
-  if (intakeItems.length) return intakeItems;
-
-  const context = job.orderContext || {};
-  const rawItems =
-    context.customerComplaint ||
-    context.customerComplaints ||
-    context.complaintItems ||
-    context.symptoms ||
-    context.selectedSymptoms ||
-    context.answers ||
-    context.issueDetails ||
-    job.customerComplaint ||
-    job.customerComplaints ||
-    job.symptoms ||
-    job.issueDetails;
-
-  if (Array.isArray(rawItems)) {
-    return rawItems.map(normalizeComplaintItem).filter(Boolean);
-  }
-
-  if (rawItems && typeof rawItems === 'object') {
-    return Object.entries(rawItems)
-      .map(([key, value], index) => normalizeComplaintItem({ key, label: key, value }, index))
-      .filter(Boolean);
-  }
-
-  const fallbackItem = normalizeComplaintItem(fallbackNote, 0);
-  return fallbackItem ? [fallbackItem] : [];
-}
-
 export function getAcceptedAtLabel(job) {
   const rawValue = job.acceptedAt || job.createdAt || job.date;
   if (!rawValue) return 'Accepted today, 10:24 AM';
