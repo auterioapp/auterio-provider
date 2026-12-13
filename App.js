@@ -1335,7 +1335,9 @@ function AppInner() {
 
   // Times the server records as a job moves on (routes/orders.js getTimestampForStatus).
   const JOB_STEP_STAMPS = ['acceptedAt', 'enRouteAt', 'arrivedAt', 'estimateSentAt', 'estimateApprovedAt', 'startedAt', 'completedAt'];
-  const updateJobWorkflow = (jobId, patch) => {
+  // Resolves to false when the server refused or couldn't be reached (anything else:
+  // sent, or nothing to send). quiet: the screen says so itself, no toast.
+  const updateJobWorkflow = (jobId, patch, { quiet = false } = {}) => {
     setJobWorkflows(current => ({
       ...current,
       [jobId]: { ...(current[jobId] || {}), ...patch },
@@ -1381,7 +1383,7 @@ function AppInner() {
       };
     }
 
-    fetchJson(`${API_URL}/orders/${jobId}/status`, {
+    return fetchJson(`${API_URL}/orders/${jobId}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -1396,6 +1398,7 @@ function AppInner() {
       const merge = job => (job && String(job.id) === String(jobId) ? { ...job, ...stamps } : job);
       setAcceptedJobs(current => current.map(merge));
       setSelectedJob(merge);
+      return true;
     }).catch((error) => {
       console.log('Job status sync error:', error.message);
       // The server didn't take this step: it isn't "sent", so tapping it again sends it.
@@ -1404,7 +1407,8 @@ function AppInner() {
         if (rankBefore === undefined) delete sentJobRank.current[jobId];
         else sentJobRank.current[jobId] = rankBefore;
       }
-      showToast('Could not save — check your connection and try again', 'error');
+      if (!quiet) showToast('Could not save — check your connection and try again', 'error');
+      return false;
     });
   };
 
@@ -1963,7 +1967,7 @@ function AppInner() {
                         <JobPopupScreen
                           {...popupProps}
                           workflow={workflow}
-                          onWorkflowChange={(patch) => updateJobWorkflow(selectedJob.id, patch)}
+                          onWorkflowChange={(patch, options) => updateJobWorkflow(selectedJob.id, patch, options)}
                           backRef={jobBackRef}
                         />
                       </View>

@@ -118,6 +118,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   // Job Details: the customer's note and photos, folded (as on RequestDetailScreen).
   const [noteOpen, setNoteOpen] = useState(false);
   const [reportedOpen, setReportedOpen] = useState(false);
+  const [estimateSending, setEstimateSending] = useState(false);
   // While typing, the pinned bottom button steps aside so it can't cover the field.
   const [keyboardShown, setKeyboardShown] = useState(false);
   const diagnosisScrollRef = useRef(null);
@@ -748,15 +749,16 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       setEstimateRemovedItems(nextRemovedItems);
       onWorkflowChange?.({ stage: 'estimate', estimateItems: nextItems, estimateRemovedItems: nextRemovedItems });
     };
-    const sendEstimateToCustomer = () => {
+    // The waiting screen only once the server has the estimate; otherwise the
+    // provider stays here, the job back on this step, and sends it again.
+    const sendEstimateToCustomer = async () => {
+      if (estimateSending) return;
       pulseTabChange();
-      setEstimateOpen(false);
-      setApprovalOpen(true);
-      onWorkflowChange?.({
+      setEstimateSending(true);
+      const sent = await onWorkflowChange?.({
         stage: 'approval',
         estimateItems,
         estimateRemovedItems,
-        estimateSentAt: workflow.estimateSentAt || 'Sent just now',
         estimate: {
           labor: estimate.laborSubtotal,
           parts: estimate.partsSubtotal,
@@ -774,7 +776,15 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           optionalTax: estimate.optionalTax,
           totalIfApproved: estimate.totalIfApproved,
         },
-      });
+      }, { quiet: true });
+      setEstimateSending(false);
+      if (sent === false) {
+        onWorkflowChange?.({ stage: 'estimate' });
+        Alert.alert('Estimate not sent', 'Check your connection and try again.');
+        return;
+      }
+      setEstimateOpen(false);
+      setApprovalOpen(true);
     };
     return (
       <View style={styles.requestDetailShell}>
@@ -782,9 +792,16 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <TouchableOpacity onPress={goBack} activeOpacity={0.8} style={styles.requestHeaderIconBtn} accessibilityRole="button" accessibilityLabel="Back">
             <Ionicons name="chevron-back" size={26} color="#001941" />
           </TouchableOpacity>
+          {/* On site: the arrival time, as on the Arrived and Diagnosis screens. */}
           <View style={styles.jobPopupHeaderTextWrap}>
             <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
-            <Text style={styles.jobPopupAcceptedText}>{acceptedLabel}</Text>
+            {arrivedAtLabel ? (
+              <View style={styles.jobPopupArrivedRow}>
+                <Text style={styles.jobPopupArrivedTextLarge}>{arrivedAtLabel}</Text>
+              </View>
+            ) : (
+              <Text style={styles.jobPopupAcceptedText}>{acceptedLabel}</Text>
+            )}
           </View>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={[styles.requestHeaderIconBtn, styles.requestHeaderCloseBtn]} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color="#001941" />
@@ -808,7 +825,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <Ionicons name="bulb-outline" size={18} color="#0053AD" />
             </View>
             <Text style={styles.recommendedReminderText}>
-              If you find another issue, add it as Recommended. It will appear in the final estimate as an optional repair after customer approval.
+              Found another issue? Add it as Recommended.
             </Text>
           </View>
 
@@ -878,8 +895,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <Text style={styles.previewEstimateText}>Preview for Customer</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.startInspectionBtn} activeOpacity={0.86} onPress={sendEstimateToCustomer}>
-            <Text style={styles.startInspectionText}>Send Estimate to Customer</Text>
+          <TouchableOpacity style={[styles.startInspectionBtn, estimateSending && styles.startInspectionBtnDisabled]} activeOpacity={estimateSending ? 1 : 0.86} disabled={estimateSending} onPress={sendEstimateToCustomer}>
+            <Text style={[styles.startInspectionText, estimateSending && styles.startInspectionTextDisabled]}>{estimateSending ? 'Sending…' : 'Send Estimate to Customer'}</Text>
           </TouchableOpacity>
 
           <View style={styles.estimateApprovalNote}>
@@ -893,6 +910,12 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </Modal>
 
         <Modal visible={estimatePickerOpen} transparent animationType="fade" onRequestClose={() => setEstimatePickerOpen(false)}>
+          {/* Above the keyboard, as the notes window on the Arrived screen. */}
+          <KeyboardAvoidingView
+            style={styles.checklistKeyboardAvoider}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
+          >
           <View style={styles.estimatePickerOverlay}>
             <TouchableOpacity style={styles.navChoiceBackdrop} activeOpacity={1} onPress={() => setEstimatePickerOpen(false)} />
             <View style={styles.estimatePickerCard}>
@@ -975,7 +998,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 </TouchableOpacity>
               </View>
 
-              <ScrollView style={styles.estimatePickerList} showsVerticalScrollIndicator={false}>
+              {/* Shorter while typing, so the search and the custom item stay in view. */}
+              <ScrollView style={[styles.estimatePickerList, keyboardShown && styles.estimatePickerListTyping]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
                 {filteredEstimateCatalog.map(item => {
                   const addedItem = findAddedCatalogItem(item);
                   return (
@@ -1002,6 +1026,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               </ScrollView>
             </View>
           </View>
+          </KeyboardAvoidingView>
         </Modal>
       </View>
     );
@@ -1104,7 +1129,15 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     // The estimate as the server saved it, once its answer is back; this phone's copy until then.
     const sentEstimate = job.orderContext?.estimate || estimate;
     const sentTotal = sentEstimate.optionalSubtotal > 0 ? sentEstimate.totalIfApproved : sentEstimate.total;
-    const sentLabel = workflow.estimateSentAt || 'Sent just now';
+    // When it went out, as the server stamped it (each send, a revised one too):
+    // "Sent just now" for the first minute, then the time ("Sent Dec 12, 2:14 PM" another day).
+    const sentLabel = (() => {
+      const at = new Date(job.orderContext?.estimateSentAt || job.estimateSentAt || '');
+      if (Number.isNaN(at.getTime()) || Date.now() - at.getTime() < 60000) return 'Sent just now';
+      const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      if (at.toDateString() === new Date().toDateString()) return `Sent ${time}`;
+      return `Sent ${at.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${time}`;
+    })();
     return (
       <View style={styles.requestDetailShell}>
         <View style={styles.requestDetailHeader}>

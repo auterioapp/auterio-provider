@@ -644,6 +644,7 @@ const styles = StyleSheet.create({
   customEstimateAddBtn: { height: 40, borderRadius: 8, backgroundColor: '#16A34A', alignItems: 'center', justifyContent: 'center' },
   customEstimateAddText: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '800' },
   estimatePickerList: { maxHeight: 360 },
+  estimatePickerListTyping: { maxHeight: 120 },
   estimatePickerRow: { minHeight: 58, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 10, paddingVertical: 9, marginBottom: 8 },
   estimatePickerRowInfo: { flex: 1, minWidth: 0 },
   estimatePickerRowTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '800' },
