@@ -1318,7 +1318,9 @@ function AppInner() {
     // a (revised) estimate are always sent.
     const isNewStep = jobStatusRank(nextStatus) > reachedJobRank(jobId);
     if (!isNewStep && !patch?.providerLocation && !patch?.estimate) return;
-    if (isNewStep) sentJobRank.current[jobId] = jobStatusRank(nextStatus);
+    const rankBefore = sentJobRank.current[jobId];
+    const rankSent = jobStatusRank(nextStatus);
+    if (isNewStep) sentJobRank.current[jobId] = rankSent;
 
     const currentWorkflow = { ...(jobWorkflows[jobId] || {}), ...patch };
     const body = { status: nextStatus, estimate: patch?.estimate };
@@ -1362,6 +1364,12 @@ function AppInner() {
       setSelectedJob(merge);
     }).catch((error) => {
       console.log('Job status sync error:', error.message);
+      // The server didn't take this step: it isn't "sent", so tapping it again sends it.
+      // (Left alone if a later step has been sent since.)
+      if (isNewStep && sentJobRank.current[jobId] === rankSent) {
+        if (rankBefore === undefined) delete sentJobRank.current[jobId];
+        else sentJobRank.current[jobId] = rankBefore;
+      }
       showToast('Could not save — check your connection and try again');
     });
   };
