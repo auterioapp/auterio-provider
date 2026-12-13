@@ -2187,7 +2187,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             const daysLabel = warranty.days === 365 ? '1 Year' : `${warranty.days} Days`;
             const milesLabel = `${(warranty.miles || 0).toLocaleString()} Miles`;
             return (
-              <TouchableOpacity style={styles.detailWarrantyCard} activeOpacity={0.8}>
+              // Information, not a button: there's no "What's Covered" page to open.
+              <View style={styles.detailWarrantyCard}>
                 <Ionicons name="shield-checkmark-outline" size={22} color="#16A34A" />
                 <Text style={styles.detailWarrantyLabel}>Warranty</Text>
                 <View style={styles.detailWarrantyRange}>
@@ -2195,10 +2196,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   <Text style={styles.detailWarrantyOr}>or</Text>
                   <Text style={styles.detailWarrantyMiles}>{milesLabel}</Text>
                 </View>
-                <View style={{ flex: 1 }} />
-                <Text style={styles.detailWarrantyCovered}>What's Covered</Text>
-                <Ionicons name="chevron-forward" size={14} color="#0053AD" />
-              </TouchableOpacity>
+              </View>
             );
           })()}
 
