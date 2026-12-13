@@ -14,6 +14,8 @@ import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalo
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import { RequestInfoRow } from './RequestDetailScreen';
 import { SHOP_JOB_STEPS, API_URL } from '../constants';
+import { useProvider } from '../ProviderContext';
+import { isBooking, searchTimeLeft } from '../utils/requestTime';
 
 export default function ShopRequestDetailScreen({ order, accepting, onBack, onAccept, onSchedule, onDecline, onStepChange, onCancel, isAccepted, isProposed }) {
   const [payoutOpen, setPayoutOpen] = useState(false);
@@ -39,7 +41,8 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
   const [checklistDraft, setChecklistDraft] = useState('');
   const [requiredPhotos, setRequiredPhotos] = useState({});
   const [bottomH, setBottomH] = useState(104);
-  const [secondsLeft, setSecondsLeft] = useState(192);
+  // The time a request for now has left, as on its card in Requests ("7 min left").
+  const [clock, setClock] = useState(Date.now());
   const [additionalApprovals, setAdditionalApprovals] = useState((order.additionalApprovals || []).filter(item => item.kind === 'required'));
   const [changeRequestOpen, setChangeRequestOpen] = useState(false);
   const [changeRequestName, setChangeRequestName] = useState('');
@@ -52,9 +55,10 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
   const [completeOpen, setCompleteOpen] = useState(false);
 
   useEffect(() => {
-    const t = setInterval(() => setSecondsLeft(s => Math.max(0, s - 1)), 1000);
+    const t = setInterval(() => setClock(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
+  const { provider } = useProvider();
 
   useEffect(() => {
     const orderId = order.id || order._id;
@@ -107,13 +111,19 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
     return () => clearInterval(id);
   }, [shopStatus, order.estimateApprovedAt]);
 
-  const timerStr = `${String(Math.floor(secondsLeft / 60)).padStart(2, '0')}:${String(secondsLeft % 60).padStart(2, '0')}`;
+  // A booking has no countdown; a request without a start time shows none.
+  const timeLeft = isBooking(order) ? { text: '', soon: false } : searchTimeLeft(order, clock);
 
   const serviceMeta  = getServiceMeta(order);
   const displayVehicle = [order.vehicle?.year, order.vehicle?.make, order.vehicle?.model].filter(Boolean).join(' ') || 'Vehicle';
-  const payout      = Number(order.payment?.totalHeld || order.payment?.total || 145);
-  const platformFee = Math.max(8, Math.round(payout * 0.1));
+  // What the provider earns: the order's amount less the platform fee at the
+  // provider's own rate (15% by default), as everywhere else in the app.
+  // No amount yet: nothing is made up.
+  const payout      = Number(order.payment?.totalHeld || order.payment?.total || 0);
+  const commissionRate = provider?.commissionRate ?? 0.15;
+  const platformFee = Math.round(payout * commissionRate * 100) / 100;
   const net         = Math.max(0, payout - platformFee);
+  const money       = (amount) => (payout > 0 ? formatCurrency(amount) : '—');
   const estimateRange = order.payment?.priceMin && order.payment?.priceMax
     ? `${formatCurrency(order.payment.priceMin)}–${formatCurrency(order.payment.priceMax)}`
     : 'After inspection';
@@ -786,14 +796,14 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
           )}
         </View>
 
-        {isAccepted ? (
+        {isAccepted || (!isPendingBooking && !timeLeft.text) ? (
           <View style={[s.closeBtn, { backgroundColor: 'transparent' }]} />
         ) : (
           <View style={[s.timerBadge, isPendingBooking && s.bookingStatusBadge]}>
-            <Text style={[s.timerTop, isPendingBooking && s.bookingStatusTop]}>{isPendingBooking ? 'Pending' : 'Respond within'}</Text>
+            <Text style={[s.timerTop, isPendingBooking && s.bookingStatusTop]}>{isPendingBooking ? 'Pending' : 'New request'}</Text>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Ionicons name={isPendingBooking ? 'calendar-outline' : 'time-outline'} size={13} color={isPendingBooking ? '#008DDC' : '#0053AD'} />
-              <Text style={[s.timerVal, isPendingBooking && s.bookingStatusVal]}>{isPendingBooking ? 'Confirm' : timerStr}</Text>
+              <Ionicons name={isPendingBooking ? 'calendar-outline' : 'time-outline'} size={13} color={isPendingBooking ? '#008DDC' : timeLeft.soon ? '#EA580C' : '#0053AD'} />
+              <Text style={[s.timerVal, isPendingBooking ? s.bookingStatusVal : s.timeLeftVal, !isPendingBooking && timeLeft.soon && s.timeSoon]}>{isPendingBooking ? 'Confirm' : timeLeft.text}</Text>
             </View>
           </View>
         )}
@@ -842,22 +852,31 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.verifiedInfo}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 4 }}>
                 <Text style={s.verifiedTitle} numberOfLines={1}>{order.customer?.name || 'Customer'}</Text>
-                <View style={s.ratingPill}>
-                  <Ionicons name="star" size={11} color="#FFC107" />
-                  <Text style={s.ratingPillText}>4.9</Text>
+              </View>
+              {/* Only a confirmed phone makes the customer "verified" (no made-up rating). */}
+              {!!order.customer?.phoneVerified && (
+                <View style={s.trustedLine}>
+                  <Ionicons name="shield-checkmark-outline" size={13} color="#008DDC" />
+                  <Text style={[s.trustedText, { color: '#008DDC', fontSize: 11, fontWeight: '600' }]}>Verified phone</Text>
                 </View>
-              </View>
-              <View style={s.trustedLine}>
-                <Ionicons name="shield-checkmark-outline" size={13} color="#008DDC" />
-                <Text style={[s.trustedText, { color: '#008DDC', fontSize: 11, fontWeight: '600' }]}>Verified & trusted</Text>
-              </View>
+              )}
             </View>
             <View style={s.unlockedDivider} />
             <View style={s.unlockedActions}>
-              <TouchableOpacity style={s.unlockedCallBtn} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={s.unlockedCallBtn}
+                activeOpacity={0.8}
+                onPress={() => { const phone = order.customer?.phone || order.customer_phone; if (phone) Linking.openURL(`tel:${phone}`); }}
+                accessibilityLabel="Call the customer"
+              >
                 <Ionicons name="call-outline" size={22} color="#008DDC" />
               </TouchableOpacity>
-              <TouchableOpacity style={s.unlockedMsgBtn} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={s.unlockedMsgBtn}
+                activeOpacity={0.8}
+                onPress={() => { const phone = order.customer?.phone || order.customer_phone; if (phone) Linking.openURL(`sms:${phone}`); }}
+                accessibilityLabel="Text the customer"
+              >
                 <Ionicons name="chatbox-outline" size={22} color="#008DDC" />
               </TouchableOpacity>
             </View>
@@ -865,18 +884,16 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
         ) : (
           <View style={s.verifiedCard}>
             <View style={s.verifiedIconCircle}>
-              <Ionicons name="shield-checkmark-outline" size={22} color="#008DDC" />
+              <Ionicons name={order.customer?.phoneVerified ? 'shield-checkmark-outline' : 'person-outline'} size={22} color="#008DDC" />
             </View>
             <View style={s.verifiedInfo}>
-              <Text style={s.verifiedTitle} numberOfLines={1}>Verified Customer</Text>
-              <View style={s.ratingLine}>
-                <Ionicons name="star" size={13} color="#FFC107" />
-                <Text style={s.ratingScore}>4.9</Text>
-              </View>
-              <View style={s.trustedLine}>
-                <Ionicons name="shield-checkmark-outline" size={11} color="#008DDC" />
-                <Text style={s.trustedText}>Verified & trusted</Text>
-              </View>
+              <Text style={s.verifiedTitle} numberOfLines={1}>Customer</Text>
+              {!!order.customer?.phoneVerified && (
+                <View style={s.trustedLine}>
+                  <Ionicons name="shield-checkmark-outline" size={11} color="#008DDC" />
+                  <Text style={s.trustedText}>Verified phone</Text>
+                </View>
+              )}
             </View>
             <View style={s.lockedContact}>
               <Ionicons name="lock-closed-outline" size={18} color="#5E646D" />
@@ -1121,17 +1138,17 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               </View>
               <Text style={s.detailLabel}>{isPendingBooking ? 'Estimate Range' : "Est. Payout (you'll earn) ⓘ"}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Text style={s.detailValueBold}>{isPendingBooking ? estimateRange : formatCurrency(net)}</Text>
+                <Text style={s.detailValueBold}>{isPendingBooking ? estimateRange : money(net)}</Text>
                 <Ionicons name={payoutOpen ? 'chevron-up' : 'chevron-down'} size={14} color="#5E646D" />
               </View>
             </TouchableOpacity>
 
             {payoutOpen && (
               <View style={s.payoutBreak}>
-                <PRow label="Gross payout" value={formatCurrency(payout)} />
-                <PRow label="Platform fee" value={`−${formatCurrency(platformFee)}`} />
+                <PRow label="Gross payout" value={money(payout)} />
+                <PRow label={`Platform fee (${Math.round(commissionRate * 100)}%)`} value={payout > 0 ? `−${formatCurrency(platformFee)}` : '—'} />
                 <View style={s.payoutNetSep} />
-                <PRow label="Net earnings" value={formatCurrency(net)} bold green />
+                <PRow label="Net earnings" value={money(net)} bold green />
               </View>
             )}
 
@@ -1393,11 +1410,12 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <Text style={s.btnSuggestTitle}>{'Change\nProposal'}</Text>
                 <Text style={s.btnSub}>Send new time</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[s.btnAccept, { backgroundColor: '#D97706' }]} activeOpacity={0.84}>
+              {/* A status, not a button: the customer is deciding on the proposal. */}
+              <View style={[s.btnAccept, { backgroundColor: '#D97706' }]} accessibilityRole="text">
                 <Ionicons name="time-outline" size={16} color="#fff" />
                 <Text style={s.btnAcceptTitle}>Awaiting</Text>
                 <Text style={s.btnAcceptSub}>Customer reviewing</Text>
-              </TouchableOpacity>
+              </View>
             </>
           ) : isAccepted ? null : (
             <>
@@ -1742,6 +1760,8 @@ const s = StyleSheet.create({
   },
   timerTop: { color: '#92400E', fontSize: 10, fontWeight: '600' },
   timerVal: { color: '#0053AD', fontSize: 17, fontWeight: '800' },
+  timeLeftVal: { fontSize: 14 },
+  timeSoon: { color: '#EA580C' },
   bookingStatusBadge: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
   bookingStatusTop: { color: '#1D4ED8' },
   bookingStatusVal: { color: '#008DDC', fontSize: 15 },
