@@ -402,16 +402,32 @@ function AppInner() {
     };
 
     init().then(async ({ token, refreshTok, entries }) => {
-      const user = entries[0][1] ? JSON.parse(entries[0][1]) : null;
+      let user = null;
+      try {
+        user = entries[0][1] ? JSON.parse(entries[0][1]) : null;
+      } catch {
+        user = null;
+      }
       const setupDone = entries[1][1] === 'true';
       const savedStatus = entries[2][1] || 'unverified';
+      const demo = (user?.email || '').toLowerCase() === DEMO_EMAIL;
+      // A token without the account it belongs to (on iPhone the token outlives
+      // a reinstall, the saved account doesn't): signed out, to sign in again,
+      // rather than running as someone else's id.
+      if (token && !demo && !user?._id) {
+        await Promise.all([
+          SecureStore.deleteItemAsync('providerToken'),
+          SecureStore.deleteItemAsync('providerRefreshToken'),
+        ]).catch(() => {});
+        setAuthState('welcome');
+        return;
+      }
       if (token) {
         setAuthToken(token);
         setRefreshToken(refreshTok || null);
         setOnAuthFailure(handleLogout);
         applyProviderUser(user);
-        const demo = (user?.email || '').toLowerCase() === DEMO_EMAIL;
-        const providerId = demo ? 'provider-demo-001' : (user?._id || 'provider-demo-001');
+        const providerId = demo ? 'provider-demo-001' : user._id;
         setIsDemo(demo);
         setVerificationStatus(demo ? 'verified' : savedStatus);
         let serverSetupDone = false;
@@ -439,6 +455,12 @@ function AppInner() {
   }, []);
 
   const handleLogin = async (token, refreshTok, user, isRegister) => {
+    // The server always sends the account's id; without it nothing would be this
+    // provider's, so the sign-in stops here.
+    if ((user?.email || '').toLowerCase() !== DEMO_EMAIL && !user?._id) {
+      Alert.alert("Couldn't sign in", 'Please try again.');
+      return;
+    }
     const normalizedToken = token || 'logged_in';
     setAuthToken(normalizedToken);
     setRefreshToken(refreshTok || null);
@@ -468,7 +490,7 @@ function AppInner() {
     }
     applyProviderUser(user);
     const demo = (user?.email || '').toLowerCase() === DEMO_EMAIL;
-    const providerId = demo ? 'provider-demo-001' : (user?._id || 'provider-demo-001');
+    const providerId = demo ? 'provider-demo-001' : user._id;
     setIsDemo(demo);
     setVerificationStatus(demo ? 'verified' : 'unverified');
     if (!demo) {
