@@ -138,6 +138,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [estimateDeclinedOpen, setEstimateDeclinedOpen] = useState(workflow.stage === 'estimate_declined');
   // When the customer must answer the estimate by (server, services/estimateWindow.js); none at a shop.
   const [estimateDueAt, setEstimateDueAt] = useState(job.orderContext?.estimateExpiresAt || null);
+  // The provider gave the customer 10 more minutes (once per estimate; the server's stamp).
+  const [estimateExtendedAt, setEstimateExtendedAt] = useState(job.orderContext?.estimateExtendedAt || null);
+  const [estimateExtending, setEstimateExtending] = useState(false);
+  // Seconds left for the customer to answer, counted down on the waiting screen.
+  const [estimateSecondsLeft, setEstimateSecondsLeft] = useState(null);
   const [workOpen, setWorkOpen] = useState(workflow.stage === 'working');
   const [completeOpen, setCompleteOpen] = useState(workflow.stage === 'complete_review' || workflow.stage === 'invoice');
   // Back one step (the screens checked in the same order they render): only the
@@ -373,6 +378,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         const order = await fetchJson(`${API_URL}/orders/${job.id}`);
         const step = order?.tracking?.currentStep;
         setEstimateDueAt(order?.orderContext?.estimateExpiresAt || null);
+        setEstimateExtendedAt(order?.orderContext?.estimateExtendedAt || null);
         if (step === 'estimate_approved') {
           clearInterval(interval);
           setApprovalOpen(false);
@@ -396,6 +402,29 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     }, 8000);
     return () => clearInterval(interval);
   }, [approvalOpen]);
+  useEffect(() => {
+    const at = Date.parse(estimateDueAt || '');
+    if (!approvalOpen || !Number.isFinite(at)) { setEstimateSecondsLeft(null); return undefined; }
+    const tick = () => setEstimateSecondsLeft(Math.max(0, Math.round((at - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [approvalOpen, estimateDueAt]);
+  // "+10 min": more time for the customer, once per estimate. The server answers
+  // with the order and its new deadline, or says why not.
+  const extendEstimateTime = async () => {
+    if (estimateExtending || !job.id) return;
+    setEstimateExtending(true);
+    try {
+      const order = await fetchJson(`${API_URL}/orders/${job.id}/estimate-extend`, { method: 'PATCH' });
+      setEstimateDueAt(order?.orderContext?.estimateExpiresAt || estimateDueAt);
+      setEstimateExtendedAt(order?.orderContext?.estimateExtendedAt || new Date().toISOString());
+    } catch (e) {
+      Alert.alert('Time not added', [400, 403, 404, 409].includes(e?.status) && e?.message ? e.message : 'Check your connection and try again.');
+    } finally {
+      setEstimateExtending(false);
+    }
+  };
   const [diagnosisNotes, setDiagnosisNotes] = useState(workflow.diagnosisNotes || '');
   const [arrivedChecklist, setArrivedChecklist] = useState(workflow.arrivedChecklist || {
     photos: false,
@@ -1196,12 +1225,38 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
             <Text style={styles.approvalTitle}>Waiting Customer Approval</Text>
             <Text style={styles.approvalSubtitle}>We've sent the estimate to {customerFirstName}.</Text>
-            {!!estimateDueAt && Number.isFinite(Date.parse(estimateDueAt)) && (
-              <Text style={styles.approvalSubtitle}>
-                {`No answer by ${new Date(estimateDueAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} counts as declined: the service call fee is yours.`}
-              </Text>
-            )}
           </View>
+
+          {/* The time the customer has left, and "+10 min" once (e.g. they're nearby). */}
+          {estimateSecondsLeft != null && (
+            <View style={styles.approvalTimerCard}>
+              <Ionicons name="time-outline" size={18} color={estimateSecondsLeft > 0 ? '#B45309' : '#DC2626'} />
+              <View style={styles.approvalTimerInfo}>
+                <Text style={styles.approvalTimerTitle}>
+                  {estimateSecondsLeft > 0
+                    ? `${customerFirstName} has ${Math.floor(estimateSecondsLeft / 60)}:${String(estimateSecondsLeft % 60).padStart(2, '0')} to answer`
+                    : 'Time to answer ran out'}
+                </Text>
+                <Text style={styles.approvalTimerSub}>
+                  {estimateSecondsLeft > 0
+                    ? (estimateExtendedAt ? 'Extended by 10 min. No answer by then counts as declined.' : 'No answer by then counts as declined.')
+                    : 'The estimate is being declined.'}
+                </Text>
+              </View>
+              {estimateSecondsLeft > 0 && !estimateExtendedAt && (
+                <TouchableOpacity
+                  style={[styles.approvalExtendBtn, estimateExtending && styles.approvalExtendBtnBusy]}
+                  activeOpacity={0.84}
+                  disabled={estimateExtending}
+                  onPress={extendEstimateTime}
+                  accessibilityRole="button"
+                  accessibilityLabel="Give the customer 10 more minutes"
+                >
+                  <Text style={styles.approvalExtendText}>{estimateExtending ? '…' : '+10 min'}</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
 
           <TouchableOpacity style={styles.approvalEstimateCard} activeOpacity={0.86} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
             <View style={styles.approvalEstimateTop}>
