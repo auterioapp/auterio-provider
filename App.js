@@ -2013,6 +2013,7 @@ export default function App() {
 
 const toastStyles = StyleSheet.create({
   toast: { position: 'absolute', bottom: 90, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#001941', borderRadius: 28, paddingVertical: 16, paddingHorizontal: 22, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 10 },
-  text: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  // flex: 1 lets a long message wrap inside the toast instead of running off its edge.
+  text: { flex: 1, color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });
 
