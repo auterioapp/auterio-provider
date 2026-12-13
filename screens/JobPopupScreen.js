@@ -143,6 +143,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [estimateExtending, setEstimateExtending] = useState(false);
   // Seconds left for the customer to answer, counted down on the waiting screen.
   const [estimateSecondsLeft, setEstimateSecondsLeft] = useState(null);
+  // The declined screen: the order as the server has it now (the customer asking
+  // again, the time to pick it up, the job closed by itself), and its countdown.
+  const [declinedOrder, setDeclinedOrder] = useState(null);
+  const [reopenSecondsLeft, setReopenSecondsLeft] = useState(null);
+  const [estimateResending, setEstimateResending] = useState(false);
   const [workOpen, setWorkOpen] = useState(workflow.stage === 'working');
   const [completeOpen, setCompleteOpen] = useState(workflow.stage === 'complete_review' || workflow.stage === 'invoice');
   // Back one step (the screens checked in the same order they render): only the
@@ -410,6 +415,38 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const id = setInterval(tick, 1000);
     return () => clearInterval(id);
   }, [approvalOpen, estimateDueAt]);
+  useEffect(() => {
+    if (!estimateDeclinedOpen || !job.id) return undefined;
+    let stopped = false;
+    const load = async () => {
+      try {
+        const order = await fetchJson(`${API_URL}/orders/${job.id}`);
+        if (stopped || !order) return;
+        setDeclinedOrder(order);
+        // Closed (by the server once the time ran out, or elsewhere): back to the jobs.
+        if (order.status === 'cancelled') {
+          stopped = true;
+          const bySystem = order.orderContext?.cancelledBy === 'system';
+          Alert.alert('Job closed', bySystem
+            ? 'Nobody picked the estimate up again, so the job closed. The service call fee was collected.'
+            : 'This job is closed.');
+          onBack?.();
+        }
+      } catch {}
+    };
+    load();
+    const interval = setInterval(load, 8000);
+    return () => { stopped = true; clearInterval(interval); };
+  }, [estimateDeclinedOpen, job.id]);
+  const reopenUntil = (declinedOrder?.orderContext || job.orderContext || {}).estimateReopenUntil || null;
+  useEffect(() => {
+    const at = Date.parse(reopenUntil || '');
+    if (!estimateDeclinedOpen || !Number.isFinite(at)) { setReopenSecondsLeft(null); return undefined; }
+    const tick = () => setReopenSecondsLeft(Math.max(0, Math.round((at - Date.now()) / 1000)));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [estimateDeclinedOpen, reopenUntil]);
   // "+10 min": more time for the customer, once per estimate. The server answers
   // with the order and its new deadline, or says why not.
   const extendEstimateTime = async () => {
@@ -789,6 +826,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     // provider stays here, the job back on this step, and sends it again.
     const sendEstimateToCustomer = async () => {
       if (estimateSending) return;
+      let refusal = null;
       pulseTabChange();
       setEstimateSending(true);
       const sent = await onWorkflowChange?.({
@@ -812,11 +850,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           optionalTax: estimate.optionalTax,
           totalIfApproved: estimate.totalIfApproved,
         },
-      }, { quiet: true });
+      }, { quiet: true, onError: (message) => { refusal = message; } });
       setEstimateSending(false);
       if (sent === false) {
         onWorkflowChange?.({ stage: 'estimate' });
-        Alert.alert('Estimate not sent', 'Check your connection and try again.');
+        Alert.alert('Estimate not sent', refusal || 'Check your connection and try again.');
         return;
       }
       setEstimateOpen(false);
@@ -1094,14 +1132,47 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   }
 
   if (estimateDeclinedOpen) {
-    const declineReason = workflow.declineReason || 'No reason provided';
+    // As the server has it now (polled every 8 s), else what the job brought.
+    const context = declinedOrder?.orderContext || job.orderContext || {};
+    const declineReason = context.declineReason || workflow.declineReason || 'No reason provided';
     // Declined by the server: no answer in time (services/estimateWindow.js).
-    const noAnswer = workflow.declinedBy === 'system';
+    const noAnswer = (context.estimateDeclinedBy || workflow.declinedBy) === 'system';
     const isShop = providerTypeCached === 'shop';
-    const feeLabel = isShop ? 'Diagnostic Fee' : 'Service Call Fee';
+    const feeLabel = isShop ? 'Diagnostic fee' : 'Service call fee';
     const feeAmount = isShop
       ? formatMoney(job.payment?.dispatchFee || job.payment?.totalHeld || 75)
       : formatMoney(job.payment?.dispatchFee || job.payment?.totalHeld || job.payment?.priceMin || 45);
+    const windowOpen = reopenSecondsLeft == null || reopenSecondsLeft > 0;
+    // After no answer the estimate goes out again once (server: estimateWindow.resendRefusal).
+    const resendUsed = noAnswer && (Number(context.noAnswerResends) || 0) >= 1;
+    const canSendAgain = windowOpen && !resendUsed;
+    const customerAsked = noAnswer && !!context.estimateRequestedAt;
+    const timeLeft = reopenSecondsLeft != null
+      ? `${Math.floor(reopenSecondsLeft / 60)}:${String(reopenSecondsLeft % 60).padStart(2, '0')}`
+      : null;
+    // "Resend Estimate": the one the server has, as it is, with a new time to answer.
+    const resendEstimate = async () => {
+      const sentEstimate = context.estimate || job.orderContext?.estimate;
+      if (estimateResending || !sentEstimate) return;
+      pulseTabChange();
+      setEstimateResending(true);
+      let refusal = null;
+      const sent = await onWorkflowChange?.(
+        { stage: 'approval', estimateItems, estimateRemovedItems, estimate: sentEstimate },
+        { quiet: true, onError: (message) => { refusal = message; } }
+      );
+      setEstimateResending(false);
+      if (sent === false) {
+        onWorkflowChange?.({ stage: 'estimate_declined' });
+        Alert.alert('Estimate not sent', refusal || 'Check your connection and try again.');
+        return;
+      }
+      setEstimateDueAt(null);
+      setEstimateExtendedAt(null);
+      fetchJson(`${API_URL}/orders/${job.id}`).then(order => setEstimateDueAt(order?.orderContext?.estimateExpiresAt || null)).catch(() => {});
+      setEstimateDeclinedOpen(false);
+      setApprovalOpen(true);
+    };
     return (
       <View style={styles.requestDetailShell}>
         <View style={styles.requestDetailHeader}>
@@ -1118,14 +1189,21 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
         <ScrollView style={styles.requestDetailScroll} contentContainerStyle={styles.requestDetailContent} showsVerticalScrollIndicator={false}>
           <View style={styles.declinedNoticeCard}>
-            <View style={styles.declinedNoticeIcon}>
-              <Ionicons name="close-circle" size={32} color="#DC2626" />
+            <View style={[styles.declinedNoticeIcon, noAnswer && styles.declinedNoticeIconMuted]}>
+              <Ionicons name={noAnswer ? 'time' : 'close-circle'} size={32} color={noAnswer ? '#5E646D' : '#DC2626'} />
             </View>
-            <Text style={styles.declinedNoticeTitle}>Estimate Declined</Text>
+            <Text style={styles.declinedNoticeTitle}>{noAnswer ? "Customer didn't answer" : 'Estimate Declined'}</Text>
             <Text style={styles.declinedNoticeSubtitle}>
-              {noAnswer ? 'The customer didn\'t answer your estimate within 15 minutes.' : 'The customer has declined your estimate.'}
+              {noAnswer ? `${customerFirstName} didn't answer your estimate in time.` : 'The customer has declined your estimate.'}
             </Text>
           </View>
+
+          {customerAsked && canSendAgain && (
+            <View style={styles.declinedAskedCard}>
+              <Ionicons name="notifications-outline" size={18} color="#0053AD" />
+              <Text style={styles.declinedAskedText}>{customerFirstName} asked for the estimate again.</Text>
+            </View>
+          )}
 
           {!noAnswer && (
             <View style={styles.declinedReasonCard}>
@@ -1134,33 +1212,58 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
           )}
 
+          {/* The job closes by itself when this runs out (services/estimateWindow.js). */}
+          {timeLeft != null && (
+            <View style={styles.approvalTimerCard}>
+              <Ionicons name="time-outline" size={18} color={reopenSecondsLeft > 0 ? '#B45309' : '#DC2626'} />
+              <View style={styles.approvalTimerInfo}>
+                <Text style={styles.approvalTimerTitle}>{reopenSecondsLeft > 0 ? `Closes in ${timeLeft}` : 'Closing the job…'}</Text>
+                <Text style={styles.approvalTimerSub}>The job closes by itself and the {feeLabel.toLowerCase()} is charged.</Text>
+              </View>
+            </View>
+          )}
+
           <View style={styles.declinedFeeCard}>
             <View style={styles.declinedFeeRow}>
               <Ionicons name="card-outline" size={18} color="#16A34A" />
-              <Text style={styles.declinedFeeLabel}>{feeLabel} charged</Text>
+              <Text style={styles.declinedFeeLabel}>{feeLabel}</Text>
               <Text style={styles.declinedFeeAmount}>{feeAmount}</Text>
             </View>
-            <Text style={styles.declinedFeeNote}>
-              {isShop
-                ? 'The diagnostic fee has been charged to the customer for the inspection performed.'
-                : 'The service call fee has been charged to the customer for your time and travel to the location.'}
-            </Text>
+            <Text style={styles.declinedFeeNote}>Charged to the customer when the job closes.</Text>
           </View>
 
           <Text style={styles.declinedActionsTitle}>What would you like to do?</Text>
 
-          <TouchableOpacity
-            style={styles.declinedReviseBtn}
-            activeOpacity={0.86}
-            onPress={() => {
-              setEstimateDeclinedOpen(false);
-              setEstimateOpen(true);
-              onWorkflowChange?.({ stage: 'estimate', estimateItems, estimateRemovedItems });
-            }}
-          >
-            <Ionicons name="create-outline" size={20} color="#0053AD" />
-            <Text style={styles.declinedReviseBtnText}>Send Revised Estimate</Text>
-          </TouchableOpacity>
+          {canSendAgain ? (
+            <>
+              {noAnswer && (
+                <TouchableOpacity
+                  style={[styles.declinedResendBtn, estimateResending && styles.approvalExtendBtnBusy]}
+                  activeOpacity={0.86}
+                  disabled={estimateResending}
+                  onPress={resendEstimate}
+                >
+                  <Ionicons name="paper-plane-outline" size={20} color="#FFFFFF" />
+                  <Text style={styles.declinedResendBtnText}>{estimateResending ? 'Sending…' : 'Resend Estimate'}</Text>
+                </TouchableOpacity>
+              )}
+              <TouchableOpacity
+                style={styles.declinedReviseBtn}
+                activeOpacity={0.86}
+                onPress={() => {
+                  setEstimateDeclinedOpen(false);
+                  setEstimateOpen(true);
+                  onWorkflowChange?.({ stage: 'estimate', estimateItems, estimateRemovedItems });
+                }}
+              >
+                <Ionicons name="create-outline" size={20} color="#0053AD" />
+                <Text style={styles.declinedReviseBtnText}>Send Revised Estimate</Text>
+              </TouchableOpacity>
+              {noAnswer && <Text style={styles.declinedOnceNote}>You can send it again once.</Text>}
+            </>
+          ) : (
+            <Text style={styles.declinedOnceNote}>{resendUsed ? "You can't resend the estimate again." : 'The time to send it again ran out.'}</Text>
+          )}
 
           <TouchableOpacity
             style={styles.declinedCloseBtn}
@@ -1169,7 +1272,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               fetchJson(`${API_URL}/orders/${job.id}/cancel`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ cancelledBy: 'provider', reason: 'Customer declined estimate' }),
+                body: JSON.stringify({ cancelledBy: 'provider', reason: noAnswer ? 'Customer did not answer the estimate' : 'Customer declined estimate' }),
               })
                 .then(() => onBack?.())
                 // Still open on the server: stay here so the provider can retry.

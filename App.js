@@ -1369,7 +1369,9 @@ function AppInner() {
   const JOB_STEP_STAMPS = ['acceptedAt', 'enRouteAt', 'arrivedAt', 'estimateSentAt', 'estimateApprovedAt', 'startedAt', 'completedAt'];
   // Resolves to false when the server refused or couldn't be reached (anything else:
   // sent, or nothing to send). quiet: the screen says so itself, no toast.
-  const updateJobWorkflow = (jobId, patch, { quiet = false } = {}) => {
+  // onError: called with the server's reason when it refused the step (400/403/409),
+  // so the screen can say why instead of "check your connection".
+  const updateJobWorkflow = (jobId, patch, { quiet = false, onError } = {}) => {
     setJobWorkflows(current => ({
       ...current,
       [jobId]: { ...(current[jobId] || {}), ...patch },
@@ -1440,6 +1442,7 @@ function AppInner() {
         else sentJobRank.current[jobId] = rankBefore;
       }
       if (!quiet) showToast('Could not save — check your connection and try again', 'error');
+      onError?.([400, 403, 409].includes(error?.status) && error?.message ? error.message : null);
       return false;
     });
   };
