@@ -1,6 +1,6 @@
 module.exports = {
   expo: {
-    name: "AuterioPro",
+    name: "PITWELL Provider",
     slug: "auterio-provider",
     version: "1.0.0",
     orientation: "portrait",
@@ -56,8 +56,8 @@ module.exports = {
       [
         "expo-image-picker",
         {
-          cameraPermission: "Auterio Pro uses your camera to take required job photos.",
-          photosPermission: "Auterio Pro accesses your photos to attach them to a job.",
+          cameraPermission: "PITWELL Provider uses your camera to take required job photos.",
+          photosPermission: "PITWELL Provider accesses your photos to attach them to a job.",
         },
       ],
     ],
