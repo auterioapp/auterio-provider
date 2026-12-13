@@ -1348,6 +1348,10 @@ function AppInner() {
     // a (revised) estimate are always sent.
     const isNewStep = jobStatusRank(nextStatus) > reachedJobRank(jobId);
     if (!isNewStep && !patch?.providerLocation && !patch?.estimate) return;
+    // The position goes out only while the job is on the way: back on the route
+    // screen after Arrived (a swipe back), "en_route" would be refused by the
+    // server ("Cannot move order from arrived to en_route") every 5 seconds.
+    if (patch?.providerLocation && !isNewStep && reachedJobRank(jobId) > jobStatusRank(nextStatus)) return;
     const rankBefore = sentJobRank.current[jobId];
     const rankSent = jobStatusRank(nextStatus);
     if (isNewStep) sentJobRank.current[jobId] = rankSent;
