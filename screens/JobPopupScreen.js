@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
-import { ActivityIndicator, Alert, Animated, Dimensions, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
@@ -119,6 +119,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [noteOpen, setNoteOpen] = useState(false);
   const [reportedOpen, setReportedOpen] = useState(false);
   const [estimateSending, setEstimateSending] = useState(false);
+  // The custom item just added in the Add window ("Added: Tire Plug").
+  const [lastCustomAdded, setLastCustomAdded] = useState(null);
   // While typing, the pinned bottom button steps aside so it can't cover the field.
   const [keyboardShown, setKeyboardShown] = useState(false);
   const diagnosisScrollRef = useRef(null);
@@ -233,7 +235,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   // Empty until the provider checks: a preset answer would reach the customer as a result.
   const [diagnosisAnswers, setDiagnosisAnswers] = useState(workflow.diagnosisAnswers || {});
   const [batteryVoltage, setBatteryVoltage] = useState(workflow.batteryVoltage || '');
-  const [includeCallFee, setIncludeCallFee] = useState(true);
   const [providerTypeCached, setProviderTypeCached] = useState('mobile');
   const [workTimer, setWorkTimer] = useState(0);
   // The job's workflow keeps the photos (and their saved state) across screens.
@@ -328,7 +329,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     setWorkSummary(value);
     onWorkflowChange?.({ stage: completeOpen ? 'complete_review' : 'working', workSummary: value, workCustomerNote, workPhotos, additionalApprovals });
   };
-  useEffect(() => { loadPricing().then(p => { const t = p.providerType || 'mobile'; setProviderTypeCached(t); setIncludeCallFee(t !== 'shop'); }); }, []);
+  useEffect(() => { loadPricing().then(p => { const t = p.providerType || 'mobile'; setProviderTypeCached(t); }); }, []);
   useEffect(() => {
     if (!workOpen) return;
     const approvedAt = job.estimateApprovedAt ?? workflow.estimateApprovedAt;
@@ -692,18 +693,20 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
   if (estimateOpen) {
     const workingIndex = Math.max(0, JOB_STEPS.findIndex(step => step.key === 'inspection'));
-    const estimate = getDemoEstimate(diagnosisAnswers, batteryVoltage, estimateItems, estimateRemovedItems, job, { includeServiceCallFee: includeCallFee });
+    const estimate = getDemoEstimate(diagnosisAnswers, batteryVoltage, estimateItems, estimateRemovedItems, job, { includeServiceCallFee: true });
     const estimateCatalog = getEstimateCatalog(estimatePickerMode, job);
     const filteredEstimateCatalog = estimateCatalog.filter(item => {
       const query = estimateSearch.trim().toLowerCase();
       if (!query) return true;
       return `${item.label} ${item.category || ''}`.toLowerCase().includes(query);
     });
-    const openEstimatePicker = (mode = 'labor') => {
+    // scope: which card it was opened from (Required Service or Recommended Services).
+    const openEstimatePicker = (mode = 'labor', scope = 'required') => {
       pulseTabChange();
       setEstimatePickerMode(mode);
       setEstimateSearch('');
-      setEstimateItemScope('required');
+      setEstimateItemScope(scope);
+      setLastCustomAdded(null);
       setCustomEstimateName('');
       setCustomEstimateHours('');
       setCustomEstimateAmount('');
@@ -738,7 +741,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         category: 'Custom',
         priceWarning: customPriceCheck.warning,
       });
+      setLastCustomAdded(customEstimateName.trim());
     };
+    // Everything of this kind in this card: what "Done · 2 added" counts.
+    const addedHereCount = estimateItems.filter(added =>
+      added.scope === estimateItemScope && added.type === (estimatePickerMode === 'parts' ? 'parts' : 'labor')).length;
     const removeEstimateItem = (item) => {
       pulseTabChange();
       const nextItems = estimateItems.filter(current => current.id !== item.id);
@@ -813,86 +820,112 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <JobStepper steps={JOB_STEPS} currentIndex={workingIndex} />
           </View>
 
-          <View style={styles.estimateHeaderRow}>
-            <View style={styles.estimateHeaderText}>
-              <Text style={styles.arrivedChecklistTitle}>Build Estimate</Text>
-              <Text style={styles.arrivedChecklistSubtitle}>Add recommended services and parts.</Text>
+          <Text style={styles.arrivedPageTitle}>Build Estimate</Text>
+          <Text style={styles.arrivedPageSubtitle}>Review requested service and add recommendations.</Text>
+
+          {/* Required: the work and parts the job needs. The price the customer
+              accepted is locked. Fees are shown in the Estimate Summary. */}
+          <View style={styles.reqCard}>
+            <View style={styles.reqCardHeader}>
+              <Ionicons name="construct-outline" size={20} color="#001941" />
+              <Text style={styles.reqCardTitle}>Required Service</Text>
+              {job.payment?.providerPrice?.work != null && <Text style={styles.reqCardChip}>From original request</Text>}
             </View>
-          </View>
-
-          <View style={styles.recommendedReminderCard}>
-            <View style={styles.recommendedReminderIcon}>
-              <Ionicons name="bulb-outline" size={18} color="#0053AD" />
-            </View>
-            <Text style={styles.recommendedReminderText}>
-              Found another issue? Add it as Recommended.
-            </Text>
-          </View>
-
-          <EstimateSection title="Labor" icon="construct-outline" color="#001941" onAdd={() => openEstimatePicker('labor')}>
-            {estimate.labor.map((item, index) => <EstimateLine key={`${item.id}-${index}`} {...item} onRemove={item.locked ? undefined : () => removeEstimateItem(item)} />)}
-            <EstimateLine label="Labor Subtotal" amount={estimate.laborSubtotal} strong />
-          </EstimateSection>
-
-          <EstimateSection title="Parts" icon="cube-outline" color="#16A34A" onAdd={() => openEstimatePicker('parts')}>
-            {estimate.parts.map((item, index) => <EstimateLine key={`${item.id}-${index}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-            <EstimateLine label="Parts Subtotal" amount={estimate.partsSubtotal} strong mutedLabel />
-          </EstimateSection>
-
-          <EstimateSection title="Fees" icon="cash-outline" color="#7C3AED">
-            {providerTypeCached === 'both' && !job.payment?.providerPrice && (
-              <View style={styles.callFeeToggleRow}>
-                <View style={styles.callFeeToggleInfo}>
-                  <Text style={styles.callFeeToggleLabel}>Service Call Fee</Text>
-                  <Text style={styles.callFeeToggleSub}>{includeCallFee ? 'Mobile — provider drove to customer' : 'In-shop — no call fee applied'}</Text>
-                </View>
-                <Switch
-                  value={includeCallFee}
-                  onValueChange={setIncludeCallFee}
-                  trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
-                  thumbColor="#FFFFFF"
+            {(() => {
+              const rows = [
+                ...estimate.labor.map(item => ({ ...item, kind: 'labor', sub: item.hours ? `Labor · ${item.hours}` : 'Labor' })),
+                ...estimate.parts.map(item => ({ ...item, kind: 'part', sub: 'Part' })),
+              ];
+              return rows.map((item, index) => (
+                <EstimateItemRow
+                  key={`${item.id || item.label}-${index}`}
+                  label={item.label}
+                  sub={item.sub}
+                  amount={item.amount}
+                  priceWarning={item.priceWarning}
+                  first={index === 0}
+                  onRemove={item.locked ? undefined : () => removeEstimateItem(item)}
                 />
-              </View>
-            )}
-            {estimate.fees.map((item, index) => <EstimateLine key={`${item.label}-${index}`} {...item} />)}
-            {estimate.fees.length === 0 && <EstimateLine label="No fees applied" amount={0} mutedLabel />}
-          </EstimateSection>
-
-          {(estimate.optionalLabor.length > 0 || estimate.optionalParts.length > 0) && (
-            <View style={styles.optionalEstimateWrap}>
-              <Text style={styles.optionalEstimateTitle}>Recommended repairs</Text>
-              <Text style={styles.optionalEstimateSubtitle}>Additional issues found by the provider. Customer approval is separate.</Text>
-              {estimate.optionalLabor.length > 0 && (
-                <EstimateSection title="Recommended Labor" icon="construct-outline" color="#0053AD" optional>
-                  {estimate.optionalLabor.map((item, index) => <EstimateLine key={`${item.id}-${index}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-                  <EstimateLine label="Recommended Labor Subtotal" amount={estimate.optionalLaborSubtotal} strong />
-                </EstimateSection>
-              )}
-              {estimate.optionalParts.length > 0 && (
-                <EstimateSection title="Recommended Parts" icon="cube-outline" color="#0053AD" optional>
-                  {estimate.optionalParts.map((item, index) => <EstimateLine key={`${item.id}-${index}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-                  <EstimateLine label="Recommended Parts Subtotal" amount={estimate.optionalPartsSubtotal} strong mutedLabel />
-                </EstimateSection>
-              )}
+              ));
+            })()}
+            <View style={styles.reqAddRow}>
+              <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('labor')}>
+                <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
+                <Text style={styles.recAddText}>Add Labor</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('parts')}>
+                <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
+                <Text style={styles.recAddText}>Add Parts</Text>
+              </TouchableOpacity>
             </View>
-          )}
+          </View>
 
-          <View style={styles.estimateTotalCard}>
-            <EstimateLine label="Required Subtotal" amount={estimate.subtotal} strong />
-            <EstimateLine label={`Tax (${taxRateLabel(estimateTaxRate(estimate))})`} amount={estimate.tax} />
-            <EstimateLine label="Required Total" amount={estimate.total} total />
+          {/* Recommended: extra work the customer may approve or skip. */}
+          <View style={styles.reqCard}>
+            <View style={styles.reqCardHeader}>
+              <Ionicons name="sparkles-outline" size={20} color="#001941" />
+              <Text style={styles.reqCardTitle}>Recommended Services</Text>
+              <Text style={styles.recCardChip}>Optional</Text>
+            </View>
+            <Text style={styles.recCardSubtitle}>Extra work the customer can approve or skip.</Text>
+            {[
+              ...estimate.optionalLabor.map(item => ({ ...item, kind: 'labor', sub: item.hours ? `Labor · ${item.hours}` : 'Labor' })),
+              ...estimate.optionalParts.map(item => ({ ...item, kind: 'part', sub: 'Part' })),
+            ].map((item, index) => (
+              <EstimateItemRow
+                key={`${item.id}-${index}`}
+                label={item.label}
+                sub={item.sub}
+                amount={item.amount}
+                priceWarning={item.priceWarning}
+                first={index === 0}
+                onRemove={() => removeEstimateItem(item)}
+              />
+            ))}
+            <View style={styles.reqAddRow}>
+              <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('labor', 'optional')}>
+                <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
+                <Text style={styles.recAddText}>Add Labor</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('parts', 'optional')}>
+                <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
+                <Text style={styles.recAddText}>Add Parts</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {/* The totals: one Total, or with recommendations the required total and
+              the total if the customer approves them too. No $0.00 lines. */}
+          <View style={styles.reqCard}>
+            <View style={styles.reqCardHeader}>
+              <Ionicons name="calculator-outline" size={20} color="#001941" />
+              <Text style={styles.reqCardTitle}>Estimate Summary</Text>
+            </View>
+            {/* Work and parts, then the fees: the service call fee (or, already in the
+                price the customer accepted, "included") and the provider's surcharges. */}
+            <SummaryLine label="Required service" amount={estimate.subtotal - estimate.fees.filter(fee => !fee.included).reduce((sum, fee) => sum + (Number(fee.amount) || 0), 0)} />
+            {estimate.fees.map((fee, index) => (
+              fee.included
+                ? <SummaryLine key={`fee-${index}`} label="Service call fee" value="Included" muted />
+                : <SummaryLine key={`fee-${index}`} label={fee.label === 'Service Call Fee' ? 'Service call fee' : fee.label} amount={fee.amount} />
+            ))}
+            <SummaryLine label={`Tax (${taxRateLabel(estimateTaxRate(estimate))})`} amount={estimate.tax} />
             {estimate.optionalSubtotal > 0 && (
               <>
-                <EstimateLine label="Recommended Add-ons" amount={estimate.optionalSubtotal} strong mutedLabel />
-                <EstimateLine label="Recommended Tax" amount={estimate.optionalTax} />
-                <EstimateLine label="Total if approved" amount={estimate.totalIfApproved} total />
+                <SummaryLine label="Required total" amount={estimate.total} strong />
+                <SummaryLine label="Recommended services" amount={estimate.optionalSubtotal} />
+                {estimate.optionalTax > 0 && <SummaryLine label="Recommended tax" amount={estimate.optionalTax} />}
               </>
             )}
+            <View style={styles.sumTotalRow}>
+              <Text style={styles.sumTotalLabel}>{estimate.optionalSubtotal > 0 ? 'Total if approved' : 'Total'}</Text>
+              <Text style={styles.sumTotalAmount}>{formatCurrency(estimate.optionalSubtotal > 0 ? estimate.totalIfApproved : estimate.total)}</Text>
+            </View>
           </View>
 
           <TouchableOpacity style={styles.previewEstimateBtn} activeOpacity={0.84} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
-            <Ionicons name="eye-outline" size={18} color="#16A34A" />
-            <Text style={styles.previewEstimateText}>Preview for Customer</Text>
+            <Ionicons name="eye-outline" size={18} color="#0053AD" />
+            <Text style={styles.previewEstimateText}>Preview Estimate</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={[styles.startInspectionBtn, estimateSending && styles.startInspectionBtnDisabled]} activeOpacity={estimateSending ? 1 : 0.86} disabled={estimateSending} onPress={sendEstimateToCustomer}>
@@ -920,7 +953,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <TouchableOpacity style={styles.navChoiceBackdrop} activeOpacity={1} onPress={() => setEstimatePickerOpen(false)} />
             <View style={styles.estimatePickerCard}>
               <View style={styles.navChoiceHeader}>
-                <Text style={styles.navChoiceTitle}>{estimatePickerMode === 'labor' ? 'Add Labor' : 'Add Part'}</Text>
+                <Text style={styles.navChoiceTitle}>{`Add ${estimateItemScope === 'optional' ? 'Recommended' : 'Required'} ${estimatePickerMode === 'labor' ? 'Labor' : 'Part'}`}</Text>
                 <TouchableOpacity style={styles.noteCloseBtn} activeOpacity={0.8} onPress={() => setEstimatePickerOpen(false)}>
                   <Ionicons name="close" size={20} color="#001941" />
                 </TouchableOpacity>
@@ -937,26 +970,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 />
               </View>
 
-              <View style={styles.estimateScopeControl}>
-                {['required', 'optional'].map(scope => {
-                  const active = estimateItemScope === scope;
-                  return (
-                    <TouchableOpacity
-                      key={scope}
-                      style={[styles.estimateScopeBtn, active && styles.estimateScopeBtnActive]}
-                      activeOpacity={0.84}
-                      onPress={() => {
-                        pulseTabChange();
-                        setEstimateItemScope(scope);
-                      }}
-                    >
-                      <Text style={[styles.estimateScopeText, active && styles.estimateScopeTextActive]}>
-                        {scope === 'required' ? 'Required' : 'Recommended'}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+              {/* Required or Recommended: set by the card the window was opened from. */}
 
               <View style={styles.customEstimateBox}>
                 <Text style={styles.customEstimateTitle}>{estimatePickerMode === 'labor' ? 'Custom labor' : 'Custom part'}</Text>
@@ -996,6 +1010,12 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <TouchableOpacity style={[styles.customEstimateAddBtn, !canAddCustomEstimate && styles.startInspectionBtnDisabled]} activeOpacity={canAddCustomEstimate ? 0.84 : 1} disabled={!canAddCustomEstimate} onPress={addCustomEstimateItem}>
                   <Text style={[styles.customEstimateAddText, !canAddCustomEstimate && styles.startInspectionTextDisabled]}>{estimateItemScope === 'optional' ? 'Add Recommended' : 'Add Required'}</Text>
                 </TouchableOpacity>
+                {!!lastCustomAdded && (
+                  <View style={styles.customAddedRow}>
+                    <Ionicons name="checkmark-circle" size={15} color="#16A34A" />
+                    <Text style={styles.customAddedText} numberOfLines={1}>Added: {lastCustomAdded}</Text>
+                  </View>
+                )}
               </View>
 
               {/* Shorter while typing, so the search and the custom item stay in view. */}
@@ -1003,18 +1023,26 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 {filteredEstimateCatalog.map(item => {
                   const addedItem = findAddedCatalogItem(item);
                   return (
+                    // A checkbox list: tap to add (checked, "Added"), tap again to take it out.
                     <TouchableOpacity
                       key={`${item.type}-${item.label}`}
-                      style={styles.estimatePickerRow}
+                      style={[styles.estimatePickerRow, addedItem && styles.estimatePickerRowChecked]}
                       activeOpacity={0.84}
                       onPress={() => (addedItem ? removeEstimateItem(addedItem) : addEstimateItem(item))}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: !!addedItem }}
                     >
+                      <View style={[styles.estimatePickerCheck, addedItem && styles.estimatePickerCheckOn]}>
+                        {addedItem && <Ionicons name="checkmark" size={15} color="#FFFFFF" />}
+                      </View>
                       <View style={styles.estimatePickerRowInfo}>
                         <Text style={styles.estimatePickerRowTitle}>{item.label}</Text>
-                        <Text style={styles.estimatePickerRowMeta}>{estimateItemScope === 'optional' ? 'Recommended - ' : 'Required - '}{item.type === 'labor' ? `${item.hours || '1.0 hr'} labor` : item.category || 'Part'}</Text>
+                        <Text style={styles.estimatePickerRowMeta}>
+                          {item.type === 'labor' ? `${item.hours || '1.0 hr'} labor` : item.category || 'Part'}
+                          {addedItem && <Text style={styles.estimatePickerAdded}>  ·  Added</Text>}
+                        </Text>
                       </View>
                       <Text style={styles.estimatePickerPrice}>{formatCurrency(item.amount)}</Text>
-                      <Ionicons name={addedItem ? 'close-circle' : 'add-circle-outline'} size={21} color={addedItem ? '#0053AD' : '#16A34A'} />
                     </TouchableOpacity>
                   );
                 })}
@@ -1024,6 +1052,10 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   </View>
                 )}
               </ScrollView>
+
+              <TouchableOpacity style={styles.estimatePickerDone} activeOpacity={0.86} onPress={() => setEstimatePickerOpen(false)}>
+                <Text style={styles.estimatePickerDoneText}>{addedHereCount ? `Done · ${addedHereCount} added` : 'Done'}</Text>
+              </TouchableOpacity>
             </View>
           </View>
           </KeyboardAvoidingView>
@@ -1582,7 +1614,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
   if (completeOpen) {
     const completeIndex = Math.max(0, JOB_STEPS.findIndex(step => step.key === 'completed'));
-    const estimate = getDemoEstimate(diagnosisAnswers, batteryVoltage, estimateItems, estimateRemovedItems, job, { includeServiceCallFee: includeCallFee });
+    const estimate = getDemoEstimate(diagnosisAnswers, batteryVoltage, estimateItems, estimateRemovedItems, job, { includeServiceCallFee: true });
     const pendingRequiredChanges = additionalApprovals.filter(item => item.status === 'pending');
     // A photo still uploading wouldn't be in the report yet.
     const photosSaving = workPhotos.some(photo => photo.saving);
@@ -2794,24 +2826,33 @@ function RecommendedService({ label }) {
   );
 }
 
-function EstimateSection({ title, icon, color, onAdd, optional, children }) {
+// A line of the Required Service card: the name with "Labor · 0.5 hr" / "Part" under it, the price, and ✕ when
+// it can be removed. note: a grey line under it ("Includes $49.00 service call").
+function EstimateItemRow({ label, sub, note, amount, priceWarning, first, onRemove }) {
   return (
-    <View style={[styles.estimateCard, optional && styles.estimateCardOptional]}>
-      <View style={styles.estimateSectionHeader}>
-        <View style={styles.estimateSectionTitleGroup}>
-          <View style={[styles.estimateSectionIcon, { backgroundColor: color + (optional ? '18' : '14') }, optional && styles.estimateSectionIconOptional]}>
-            <Ionicons name={icon} size={17} color={color} />
-          </View>
-          <Text style={styles.estimateSectionTitle}>{title}</Text>
-          {optional && <Text style={styles.estimateOptionalBadge}>Optional</Text>}
-        </View>
-        {!!onAdd && (
-          <TouchableOpacity style={styles.estimateSectionAddBtn} activeOpacity={0.84} onPress={onAdd}>
-            <Ionicons name="add" size={18} color="#16A34A" />
-          </TouchableOpacity>
-        )}
+    <View style={[styles.reqRow, !first && styles.reqRowBorder]}>
+      <View style={styles.reqRowInfo}>
+        <Text style={styles.reqRowTitle} numberOfLines={2}>{label}</Text>
+        {!!sub && <Text style={styles.reqRowSub}>{sub}</Text>}
+        {!!note && <Text style={styles.reqRowNote}>{note}</Text>}
       </View>
-      {children}
+      {!!priceWarning && <Ionicons name="alert-circle-outline" size={14} color="#0053AD" />}
+      <Text style={styles.reqRowAmount}>{formatCurrency(amount)}</Text>
+      {!!onRemove && (
+        <TouchableOpacity style={styles.estimateRemoveBtn} activeOpacity={0.84} onPress={onRemove} hitSlop={6}>
+          <Ionicons name="close" size={14} color="#0053AD" />
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+// value: text in place of the amount ("Included"); muted: greyed out, not part of the sum.
+function SummaryLine({ label, amount, value, strong, muted }) {
+  return (
+    <View style={styles.sumLine}>
+      <Text style={[styles.sumLineLabel, strong && styles.sumLineStrong]}>{label}</Text>
+      <Text style={[styles.sumLineAmount, strong && styles.sumLineStrong, muted && styles.sumLineMuted]}>{value ?? formatCurrency(amount)}</Text>
     </View>
   );
 }

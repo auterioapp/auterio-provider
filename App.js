@@ -97,12 +97,11 @@ const SHOP_STATUS_FROM_ORDER_STATUS = {
   completed: 'completed',
 };
 
-// jobWorkflows[job.id].stage only ever exists locally (set while the app is open,
-// via onWorkflowChange) — it is pure in-memory state, never persisted. If it's
-// missing (app reload, or the customer advanced the order while this screen wasn't
-// open), JobPopupScreen falls back to its default "Accepted" view even though the
-// real order.status has already moved past that. Derive a fallback stage from the
-// real status so the correct step screen opens instead.
+// jobWorkflows[job.id] (the step on the job and what was entered on it: answers,
+// estimate lines, notes) is kept on this phone per provider (@job_workflows_<id>),
+// so a restart opens the same step with the same entries. Missing (another phone,
+// or the customer moved the order on), or behind the order's real status, the step
+// comes from the status instead.
 const MOBILE_STAGE_FROM_STATUS = {
   en_route: 'route',
   arrived: 'arrived',
@@ -280,6 +279,26 @@ function AppInner() {
   const [allowScheduling, setAllowScheduling] = useState(false);
   const [appointmentOrder, setAppointmentOrder] = useState(null);
   const [jobWorkflows, setJobWorkflows] = useState({});
+  // Where this provider's workflows are kept on the phone (null: signed out, or demo).
+  const workflowsKeyRef = useRef(null);
+  const loadSavedWorkflows = async (providerId) => {
+    const key = `@job_workflows_${providerId}`;
+    workflowsKeyRef.current = key;
+    try {
+      const saved = JSON.parse(await AsyncStorage.getItem(key) || '{}');
+      // What happened since the app started wins over what was saved.
+      if (saved && typeof saved === 'object') setJobWorkflows(current => ({ ...saved, ...current }));
+    } catch {}
+  };
+  // Saved a moment after each change (several changes in a row: one write).
+  useEffect(() => {
+    const key = workflowsKeyRef.current;
+    if (!key) return undefined;
+    const timer = setTimeout(() => {
+      AsyncStorage.setItem(key, JSON.stringify(jobWorkflows)).catch(() => {});
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [jobWorkflows]);
   // Highest step a job has reached: its status on the server or a step sent since.
   const sentJobRank = useRef({});
   const reachedJobRank = (jobId) => {
@@ -300,8 +319,12 @@ function AppInner() {
   };
   const getJobWorkflowFor = (job) => {
     const existing = jobWorkflows[job?.id];
-    if (existing?.stage) return existing;
     const fallbackStage = MOBILE_STAGE_FROM_STATUS[job?.status];
+    if (existing?.stage) {
+      const stageStatus = getBackendStatusFromWorkflowStage(existing.stage);
+      const behind = fallbackStage && stageStatus && jobStatusRank(job.status) > jobStatusRank(stageStatus);
+      return behind ? { ...existing, stage: fallbackStage } : existing;
+    }
     return fallbackStage ? { ...existing, stage: fallbackStage } : (existing || {});
   };
   const [toastMsg, setToastMsg] = useState(null);
@@ -377,6 +400,11 @@ function AppInner() {
       // Done: completed, and cancelled after setting off with the service call fee paid.
       const done = data.filter(o => o.status === 'completed' || isPaidCancellation(o));
       setAcceptedJobs(active.map(o => normalizeOrderToJob(o)));
+      const activeIds = new Set(active.map(o => String(o.id || o._id)));
+      setJobWorkflows(current => {
+        const kept = Object.fromEntries(Object.entries(current).filter(([id]) => activeIds.has(String(id))));
+        return Object.keys(kept).length === Object.keys(current).length ? current : kept;
+      });
       setAcceptedRequestIds(active.map(o => String(o.id || o._id)));
       setCompletedOrders(done.map(o => normalizeOrderToJob(o)));
     } catch (e) {
@@ -443,6 +471,7 @@ function AppInner() {
             serverSetupDone = profile?.setupCompleted === true;
             needsBusinessInfo = !businessName || !String(profile?.contactName || '').trim();
           } catch {}
+          loadSavedWorkflows(providerId);
           loadProviderJobsFromBackend(providerId);
           registerPushToken(providerId);
         }
@@ -494,6 +523,7 @@ function AppInner() {
     setIsDemo(demo);
     setVerificationStatus(demo ? 'verified' : 'unverified');
     if (!demo) {
+      loadSavedWorkflows(providerId);
       loadProviderJobsFromBackend(providerId);
       registerPushToken(providerId);
       // Ensure provider profile exists in DB (creates it if new), then sync name
@@ -543,6 +573,8 @@ function AppInner() {
     setOnAuthFailure(null);
     setIsDemo(false);
     setVerificationStatus('unverified');
+    workflowsKeyRef.current = null;
+    setJobWorkflows({});
     setCompletedOrders([]);
     setAcceptedJobs([]);
     setAcceptedRequestIds([]);
