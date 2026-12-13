@@ -246,7 +246,7 @@ function AppInner() {
       .then(() => loadRequests())
       .catch(() => {
         setOnlineState(!next);
-        showToast(next ? "Couldn't go online. Check your connection." : "Couldn't go offline. Check your connection.");
+        showToast(next ? "Couldn't go online. Check your connection." : "Couldn't go offline. Check your connection.", 'error');
       });
   };
   const [providerLiveCoord, setProviderLiveCoord] = useState(null);
@@ -305,6 +305,8 @@ function AppInner() {
     return fallbackStage ? { ...existing, stage: fallbackStage } : (existing || {});
   };
   const [toastMsg, setToastMsg] = useState(null);
+  // 'success' (green check), 'error' (orange alert) or 'info' (blue i).
+  const [toastKind, setToastKind] = useState('success');
   const toastAnim = useRef(new Animated.Value(0)).current;
   const toastTimer = useRef(null);
   const requestAnim = useRef(new Animated.Value(0)).current;
@@ -360,7 +362,7 @@ function AppInner() {
       if (profileCompleteRef.current || isDemo) return;
       const msg = PROFILE_REMINDER_MESSAGES[reminderIndexRef.current % PROFILE_REMINDER_MESSAGES.length];
       reminderIndexRef.current += 1;
-      showToast(msg);
+      showToast(msg, 'info');
     }, 20 * 60 * 1000);
     return () => clearInterval(interval);
   }, [isDemo]);
@@ -829,7 +831,7 @@ function AppInner() {
           setSelectedJob(prev => (prev && String(prev.id) === id ? null : prev));
           showToast(order?.tracking?.searchReason === 'offer_expired'
             ? 'The customer didn\'t confirm your price in time.'
-            : 'The customer chose another provider.');
+            : 'The customer chose another provider.', 'info');
         }
       }
     };
@@ -932,12 +934,12 @@ function AppInner() {
       }
       if (data?.type === 'order_released') {
         refreshAfterCancelRef.current?.();
-        showToast(notification.request.content.title || 'The customer chose another provider.');
+        showToast(notification.request.content.title || 'The customer chose another provider.', 'info');
       }
       // The customer cancelled: refresh so the job leaves the list right away.
       if (data?.type === 'order_cancelled') {
         refreshAfterCancelRef.current?.();
-        showToast('The customer cancelled an order.');
+        showToast('The customer cancelled an order.', 'info');
       }
     });
     return () => subscription.remove();
@@ -1053,7 +1055,7 @@ function AppInner() {
       setSelectedJob(prev => (prev && String(prev.id) === jobId ? { ...prev, shopStatus: previousShopStatus } : prev));
       showToast(error?.status === 409 || error?.status === 400 || error?.status === 403
         ? error.message
-        : 'Could not save this step — check your connection and try again');
+        : 'Could not save this step — check your connection and try again', 'error');
     });
   };
 
@@ -1081,7 +1083,7 @@ function AppInner() {
         });
       } catch (e) {
         // The job is still active on the server, so it stays in the list.
-        showToast(actionErrorMessage(e, 'Could not cancel this job — check your connection and try again'));
+        showToast(actionErrorMessage(e, 'Could not cancel this job — check your connection and try again'), 'error');
         return;
       }
     }
@@ -1147,7 +1149,8 @@ function AppInner() {
           ? 'This order was already taken by another provider.'
           : error?.status === 403
             ? error.message
-            : 'Could not accept order. Please try again.'
+            : 'Could not accept order. Please try again.',
+        'error'
       );
     } finally {
       setAcceptingId(null);
@@ -1174,9 +1177,10 @@ function AppInner() {
         }),
       });
       addAcceptedJob(order, { status: 'scheduled', acceptedAt: new Date().toISOString() });
+      return true;
     } catch (error) {
       restoreRequest(realId);
-      showToast(actionErrorMessage(error, 'Could not confirm booking. Please try again.'));
+      showToast(actionErrorMessage(error, 'Could not confirm booking. Please try again.'), 'error');
     } finally {
       setAcceptingId(null);
     }
@@ -1195,11 +1199,12 @@ function AppInner() {
         headers: { 'Content-Type': 'application/json' },
       });
       addAcceptedJob(order, { status: 'confirmed', acceptedAt: new Date().toISOString() });
+      return true;
     } catch (e) {
       restoreRequest(realId);
       showToast(e?.status === 409
         ? 'This booking was already handled.'
-        : actionErrorMessage(e, 'Could not confirm booking. Please try again.'));
+        : actionErrorMessage(e, 'Could not confirm booking. Please try again.'), 'error');
     } finally {
       setAcceptingId(null);
     }
@@ -1219,7 +1224,7 @@ function AppInner() {
       });
     } catch (e) {
       restoreRequest(realId);
-      showToast(actionErrorMessage(e, 'Could not decline this booking — it\'s back in your requests.'));
+      showToast(actionErrorMessage(e, 'Could not decline this booking — it\'s back in your requests.'), 'error');
     }
   };
 
@@ -1238,7 +1243,7 @@ function AppInner() {
       showToast('New time sent to the customer');
     } catch (e) {
       restoreRequest(realId);
-      showToast(actionErrorMessage(e, 'Could not send the new time — the booking is back in your requests.'));
+      showToast(actionErrorMessage(e, 'Could not send the new time — the booking is back in your requests.'), 'error');
     }
   };
 
@@ -1256,14 +1261,15 @@ function AppInner() {
         // 409: the request was already taken or closed — hiding it is right.
         if (e?.status === 409) return;
         restoreRequest(realId);
-        showToast(actionErrorMessage(e, 'Could not decline this request — it\'s back in your list.'));
+        showToast(actionErrorMessage(e, 'Could not decline this request — it\'s back in your list.'), 'error');
       });
     }
   };
 
-  const showToast = (msg) => {
+  const showToast = (msg, kind = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToastMsg(msg);
+    setToastKind(kind);
     Animated.spring(toastAnim, { toValue: 1, useNativeDriver: true, tension: 80, friction: 10 }).start();
     toastTimer.current = setTimeout(() => {
       Animated.timing(toastAnim, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => setToastMsg(null));
@@ -1297,7 +1303,7 @@ function AppInner() {
       loadRequests();
       showToast(error?.status === 409
         ? 'This order was already taken by another provider.'
-        : actionErrorMessage(error, 'Could not schedule this order. Please try again.'));
+        : actionErrorMessage(error, 'Could not schedule this order. Please try again.'), 'error');
     } finally {
       setAcceptingId(null);
     }
@@ -1370,7 +1376,7 @@ function AppInner() {
         if (rankBefore === undefined) delete sentJobRank.current[jobId];
         else sentJobRank.current[jobId] = rankBefore;
       }
-      showToast('Could not save — check your connection and try again');
+      showToast('Could not save — check your connection and try again', 'error');
     });
   };
 
@@ -1792,13 +1798,12 @@ function AppInner() {
                   accepting={acceptingId === selectedRequest.id}
                   onBack={() => setSelectedRequest(null)}
                   onAccept={async (o) => {
-                    if (o.status === 'scheduled_pending') {
-                      await acceptScheduledBooking(o);
-                    } else {
-                      await confirmScheduledOrder(o);
-                    }
+                    const confirmed = o.status === 'scheduled_pending'
+                      ? await acceptScheduledBooking(o)
+                      : await confirmScheduledOrder(o);
                     setSelectedRequest(null);
-                    showToast('Booking confirmed — check the Jobs tab');
+                    // A refusal already said why (its own toast).
+                    if (confirmed) showToast('Booking confirmed — check the Jobs tab');
                   }}
                   onSchedule={(o) => { setSelectedRequest(null); setAppointmentOrder(o); }}
                   onDecline={(o) => {
@@ -1816,10 +1821,12 @@ function AppInner() {
                   onAccept={async (o) => {
                     if (o.status === 'scheduled_pending') {
                       setSelectedRequest(null);
-                      await acceptScheduledBooking(o);
+                      if (!(await acceptScheduledBooking(o))) return;
                     } else {
                       const job = await acceptOrder(o);
                       setSelectedRequest(null);
+                      // Not accepted (refused, or the profile isn't set up): that was said already.
+                      if (!job) return;
                       // A price offer: the customer accepts it before the job is theirs.
                       if (job?.status === 'awaiting_customer') {
                         setSelectedJob(job);
@@ -1851,8 +1858,7 @@ function AppInner() {
           onClose={() => { setSelectedRequest(appointmentOrder); setAppointmentOrder(null); }}
           onConfirm={async (order, appointmentTime) => {
             setAppointmentOrder(null);
-            await scheduleOrder(order, appointmentTime);
-            showToast('Proposal sent — waiting for customer confirmation');
+            if (await scheduleOrder(order, appointmentTime)) showToast('Proposal sent — waiting for customer confirmation');
           }}
         />
 
@@ -1960,7 +1966,11 @@ function AppInner() {
             opacity: toastAnim,
             transform: [{ translateY: toastAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }],
           }]}>
-            <Ionicons name="checkmark-circle" size={24} color="#22C55E" />
+            <Ionicons
+              name={toastKind === 'error' ? 'alert-circle' : toastKind === 'info' ? 'information-circle' : 'checkmark-circle'}
+              size={24}
+              color={toastKind === 'error' ? '#F97316' : toastKind === 'info' ? '#60A5FA' : '#22C55E'}
+            />
             <Text style={toastStyles.text}>{toastMsg}</Text>
           </Animated.View>
         )}

@@ -68,10 +68,27 @@ export async function authorizedFetch(url, options = {}) {
   return response;
 }
 
+// The body as JSON, or null when it isn't (an HTML error page from a proxy, for one).
+export function parseJsonSafe(text) {
+  if (!text) return null;
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchJson(url, options = {}) {
   const response = await authorizedFetch(url, options);
   const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
+  const data = parseJsonSafe(text);
+  // A failed request keeps its status (not a parse error): callers tell
+  // "the server refused" (400/403/409) from "no connection" by it.
+  if (response.ok && text && data === null) {
+    const error = new Error('Unexpected response from the server');
+    error.status = response.status;
+    throw error;
+  }
   if (!response.ok) {
     const error = new Error(data?.error || data?.message || `Request failed: ${response.status}`);
     error.status = response.status;

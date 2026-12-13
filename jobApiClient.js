@@ -1,5 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
-import { refreshAccessToken } from './apiClient';
+import { refreshAccessToken, parseJsonSafe } from './apiClient';
 
 let _authToken = null;
 let _refreshToken = null;
@@ -48,20 +48,24 @@ async function fetchJson(url, options = {}) {
       const retryText = await retry.text();
       const retryCT = retry.headers.get('content-type') || '';
       if (!retry.ok) {
-        const payload = retryText ? JSON.parse(retryText) : {};
+        const payload = parseJsonSafe(retryText) || {};
         const e = new Error(payload.error || payload.message || `Request failed: ${retry.status}`);
         e.status = retry.status;
         throw e;
       }
       return parseResponse(retryText, retryCT, retry.status);
     }
-    return null;
+    // The session couldn't be renewed: an error, so the screen says it wasn't
+    // saved (it used to get null, as if it had been).
+    const e = new Error('Your session has expired. Sign in again.');
+    e.status = 401;
+    throw e;
   }
 
   if (!response.ok) {
     let message = `Request failed: ${response.status}`;
-    if (contentType.includes('application/json') && text) {
-      const payload = JSON.parse(text);
+    const payload = contentType.includes('application/json') ? parseJsonSafe(text) : null;
+    if (payload) {
       message = payload.error || payload.message || message;
     } else if (text) {
       message = `${message} ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()}`;
