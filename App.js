@@ -348,7 +348,11 @@ function AppInner() {
   const [completedOrders, setCompletedOrders] = useState([]);
 
   const dashboardRequests = requests;
-  const providerJobs = useMemo(() => isDemo ? [...DEMO_JOBS, ...acceptedJobs] : [...acceptedJobs, ...completedOrders], [acceptedJobs, completedOrders, isDemo]);
+  // A price the customer hasn't taken yet stays in Requests (with its countdown), not
+  // in Jobs: the job is the provider's only once the customer accepts.
+  const offerJobs = useMemo(() => acceptedJobs.filter(job => job.status === 'awaiting_customer'), [acceptedJobs]);
+  const jobsTaken = useMemo(() => acceptedJobs.filter(job => job.status !== 'awaiting_customer'), [acceptedJobs]);
+  const providerJobs = useMemo(() => isDemo ? [...DEMO_JOBS, ...jobsTaken] : [...jobsTaken, ...completedOrders], [jobsTaken, completedOrders, isDemo]);
   const activeJobs = useMemo(() => providerJobs.filter(job =>
     ACTIVE_SHOP_STATUSES.includes(job.shopStatus) ||
     (job.status !== 'completed' && job.status !== 'scheduled' && job.status !== 'confirmed' && job.status !== 'proposed' && job.status !== 'cancelled' && job.status !== 'declined')
@@ -1776,6 +1780,8 @@ function AppInner() {
           <View style={activeScreen !== 'requests' ? styles.screenHidden : styles.screenVisible}>
             <RequestsScreen
               requests={dashboardRequests}
+              offers={offerJobs}
+              onOpenOffer={setSelectedJob}
               acceptingId={acceptingId}
               filter={requestFilter}
               onFilterChange={setRequestFilter}

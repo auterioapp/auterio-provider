@@ -8,19 +8,22 @@ import SwipePager from '../components/SwipePager';
 import { searchTimeLeft, splitRequests } from '../utils/requestTime';
 import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistanceLabel, getServiceMode, getCityState } from '../utils/serviceUtils';
 
-export default function RequestsScreen({ requests, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
+export default function RequestsScreen({ requests, offers = [], onOpenOffer, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
   const scrollRef = useScrollToTop(scrollSignal);
   // Requests for now (least time left first) and bookings waiting for an answer
   // (soonest first). Bookings only for shops (and "both"), or when there are some.
   const { now: nowRequests, bookings } = splitRequests(requests);
   const showBookings = allowScheduling || bookings.length > 0;
-  // The time left on each request ticks on its own.
+  // The time left on each request ticks on its own; every second while a price
+  // waits for the customer (their countdown is in seconds).
   const [clock, setClock] = useState(Date.now());
   useEffect(() => {
-    if (!nowRequests.length) return undefined;
-    const timer = setInterval(() => setClock(Date.now()), 30_000);
+    if (!nowRequests.length && !offers.length) return undefined;
+    const timer = setInterval(() => setClock(Date.now()), offers.length ? 1000 : 30_000);
     return () => clearInterval(timer);
-  }, [nowRequests.length]);
+  }, [nowRequests.length, offers.length]);
+  // Prices sent and waiting for the customer first, then the requests.
+  const nowItems = [...offers.map(job => ({ ...job, isOffer: true })), ...nowRequests];
 
   const renderList = (list, empty) => (
     <View style={styles.requestList}>
@@ -28,6 +31,8 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
         <RequestCard
           key={order.id}
           order={order}
+          offer={!!order.isOffer}
+          onOpenOffer={onOpenOffer}
           clock={clock}
           accepting={acceptingId === order.id}
           onAccept={onAccept}
@@ -50,7 +55,7 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
     </View>
   );
   // Offline: no new requests come in, so the list says that and how to change it.
-  const nowList = !online && !nowRequests.length ? (
+  const nowList = !online && !nowItems.length ? (
     <View style={styles.offlineState}>
       <View style={styles.offlineIcon}><AppIcon name="moon-outline" size={28} color="#EA580C" /></View>
       <Text style={styles.offlineTitle}>You're offline</Text>
@@ -62,7 +67,7 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
         </TouchableOpacity>
       )}
     </View>
-  ) : renderList(nowRequests, { icon: 'mail-open-outline', text: 'No new requests right now' });
+  ) : renderList(nowItems, { icon: 'mail-open-outline', text: 'No new requests right now' });
 
   return (
     <ScrollView
@@ -79,7 +84,7 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
       {showBookings ? (
         <SwipePager
           tabs={[
-            { key: 'now', label: 'Now', count: nowRequests.length },
+            { key: 'now', label: 'Now', count: nowItems.length },
             { key: 'bookings', label: 'Bookings', count: bookings.length },
           ]}
           activeKey={filter === 'bookings' ? 'bookings' : 'now'}
@@ -111,7 +116,7 @@ const MODE_CONFIG = {
   shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'In-Shop', sub: 'Customer drops off'     },
 };
 
-function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus }) {
+function RequestCard({ order, offer = false, onOpenOffer, clock, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus }) {
   const serviceMeta = getServiceMeta(order);
   const icon = serviceMeta.icon;
   const title = serviceMeta.title;
@@ -122,7 +127,16 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
   const mode = MODE_CONFIG[serviceMode] || MODE_CONFIG.mobile;
   const isScheduledPending = order.status === 'scheduled_pending';
   const isScheduled = isScheduledPending || order.isScheduledRequest || order.status === 'scheduled';
-  const timeLeft = isScheduled ? null : searchTimeLeft(order, clock);
+  const timeLeft = isScheduled || offer ? null : searchTimeLeft(order, clock);
+  // A price sent, waiting for the customer: their time left (2 minutes from the
+  // offer, backend services/priceOffer), and the price offered.
+  const offerAt = offer ? new Date(order.tracking?.priceOfferAt || order.acceptedAt || 0).getTime() : NaN;
+  const offerSeconds = offer && !order.tracking?.priceOfferNoTimeout && offerAt > 0
+    ? Math.max(0, Math.ceil((offerAt + 2 * 60_000 - clock) / 1000)) : null;
+  const offered = order.payment?.providerPrice || {};
+  const money = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const offerPrice = offered.work != null ? money(offered.work)
+    : offered.workMin != null ? `${money(offered.workMin)}–${money(offered.workMax).slice(1)}` : null;
   // Only a verified provider can accept (the server refuses the rest): under review,
   // without documents or not approved, Accept is locked and the card says why.
   const locked = !!verificationStatus && verificationStatus !== 'verified';
@@ -131,7 +145,7 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
     <View style={styles.cardShadow}>
     <TouchableOpacity
       style={styles.activeListCard}
-      onPress={() => onOpen && onOpen(order)}
+      onPress={() => (offer ? onOpenOffer?.(order) : onOpen?.(order))}
       activeOpacity={0.86}
     >
       {/* As the Jobs card: the visit type and the time left (or the appointment) as
@@ -143,7 +157,16 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
           <View style={[styles.reqPill, { backgroundColor: mode.color + '18', borderColor: mode.color + '44' }]}>
             <Text style={[styles.reqPillText, { color: mode.color }]} numberOfLines={1}>{mode.label}</Text>
           </View>
-          {isScheduled ? (
+          {offer ? (
+            <View style={[styles.reqPill, styles.reqPillShrink, { backgroundColor: '#D9770618', borderColor: '#D9770644' }]}>
+              <AppIcon name="time-outline" size={11} color={offerSeconds === 0 ? '#DC2626' : '#D97706'} />
+              <Text style={[styles.reqPillText, { color: offerSeconds === 0 ? '#DC2626' : '#D97706' }]} numberOfLines={1}>
+                {offerSeconds == null ? 'Waiting for customer'
+                  : offerSeconds > 0 ? `Waiting for customer · ${Math.floor(offerSeconds / 60)}:${String(offerSeconds % 60).padStart(2, '0')}`
+                  : 'Time ran out'}
+              </Text>
+            </View>
+          ) : isScheduled ? (
             <View style={[styles.reqPill, styles.reqPillShrink, { backgroundColor: '#008DDC18', borderColor: '#008DDC44' }]}>
               <Text style={[styles.reqPillText, { color: '#008DDC' }]} numberOfLines={1}>
                 {['Appointment', fmtScheduledTime(order.scheduledAt) || order.scheduledSlotLabel].filter(Boolean).join(' · ')}
@@ -180,13 +203,13 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
         </View>
         {/* The price, centred on the card's height (pills and lines together). */}
         <View style={styles.reqAside}>
-          <Text style={styles.reqPrice} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{formatMoney(order)}</Text>
+          <Text style={styles.reqPrice} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{offer ? (offerPrice || formatMoney(order)) : formatMoney(order)}</Text>
         </View>
       </View>
 
       {/* A Mobile Service request has no buttons on its card: Decline and Accept are in
           its details (a tap on the card). Bookings and In-Shop keep theirs. */}
-      {(isScheduled || serviceMode === 'shop') && (
+      {!offer && (isScheduled || serviceMode === 'shop') && (
       <View style={styles.cardBtnRow}>
         {isScheduledPending ? (
           <>
@@ -239,7 +262,7 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
         )}
       </View>
       )}
-      {locked && (
+      {locked && !offer && (
         <View style={styles.verificationBanner}>
           <AppIcon name={verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'} size={12} color="#D97706" />
           <Text style={styles.verificationBannerText}>
