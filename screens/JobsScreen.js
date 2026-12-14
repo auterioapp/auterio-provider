@@ -7,7 +7,7 @@ import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
 import { getJobStatusMeta, getJobProgressIndex, getWorkflowJobStatus } from '../utils/jobUtils';
 import { getServiceMode, getVehicleTypeLabel } from '../utils/serviceUtils';
-import { estimatedEarnings, finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
+import { closedJobLabel, estimatedEarnings, finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
 import { JOB_STEPS, ACTIVE_SHOP_STATUSES } from '../constants';
 import CalendarScreen from './CalendarScreen';
 import { useProvider } from '../ProviderContext';
@@ -214,10 +214,11 @@ function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
   const cardAccent = isShopJob ? '#008DDC' : '#0053AD';
 
   const paidCancel = isPaidCancellation(job);
-  const rawBadgeLabel = paidCancel ? 'Cancelled by customer' : isShopJob && job.shopStatus
+  const rawBadgeLabel = paidCancel ? closedJobLabel(job) : isShopJob && job.shopStatus
     ? (SHOP_STATUS_BADGE[job.shopStatus]?.label || statusTitle(status))
     : (completed ? 'COMPLETED' : meta.label);
-  const badgeLabel = rawBadgeLabel.toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+  // "Customer Didn't Answer", not "Didn'T": a letter after an apostrophe stays small.
+  const badgeLabel = rawBadgeLabel.toLowerCase().replace(/(^|[\s-])(\w)/g, (m, sep, c) => sep + c.toUpperCase());
   const badgeColor = paidCancel
     ? '#5E646D'
     : completed
@@ -238,11 +239,11 @@ function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
   const avatarColor = paidCancel ? '#5E646D' : completed ? '#22C55E' : cardAccent;
 
   return (
-    // A cancelled job has nothing to open: what happened is all on the card.
-    <TouchableOpacity style={styles.jobCard} onPress={paidCancel ? undefined : () => onOpen(job)} activeOpacity={paidCancel ? 1 : 0.88}>
+    // A cancelled job opens read-only (JobPopupScreen: what happened and what you earned).
+    <TouchableOpacity style={styles.jobCard} onPress={() => onOpen(job)} activeOpacity={0.88}>
       <View style={styles.jobCardBadgeRow}>
         <View style={[styles.jobCardBadgePill, { backgroundColor: cardAccent + '18', borderColor: cardAccent + '44' }]}>
-          <Text style={[styles.jobCardBadgeText, { color: cardAccent }]}>{isShopJob ? 'In-Shop' : 'Mobile'}</Text>
+          <Text style={[styles.jobCardBadgeText, { color: cardAccent }]}>{isShopJob ? 'In-Shop' : 'Mobile Service'}</Text>
         </View>
         <View style={[styles.jobCardBadgePill, { backgroundColor: badgeColor + '18', borderColor: badgeColor + '44' }]}>
           <Text style={[styles.jobCardBadgeText, { color: badgeColor }]}>{badgeLabel}</Text>

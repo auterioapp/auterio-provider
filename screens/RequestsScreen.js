@@ -106,7 +106,7 @@ function fmtScheduledTime(isoStr) {
 }
 
 const MODE_CONFIG = {
-  mobile: { color: '#0053AD', bg: '#EAF2FC', icon: 'navigate-outline', label: 'Mobile', sub: 'On-site' },
+  mobile: { color: '#0053AD', bg: '#EAF2FC', icon: 'navigate-outline', label: 'Mobile Service', sub: 'On-site' },
   shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'Shop',   sub: 'Customer drops off'     },
 };
 

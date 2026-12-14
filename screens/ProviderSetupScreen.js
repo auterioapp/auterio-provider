@@ -66,9 +66,9 @@ function fmtTime(h, m, p) {
 
 function Step1_BusinessType({ value, onChange }) {
   const options = [
-    { id: 'mobile', icon: 'car-outline',            title: 'Mobile', desc: 'You travel to the customer' },
+    { id: 'mobile', icon: 'car-outline',            title: 'Mobile Service', desc: 'You travel to the customer' },
     { id: 'shop',   icon: 'business-outline',        title: 'Shop',   desc: 'Customer comes to you' },
-    { id: 'both',   icon: 'swap-horizontal-outline', title: 'Both',   desc: 'Mobile and shop' },
+    { id: 'both',   icon: 'swap-horizontal-outline', title: 'Both',   desc: 'Mobile Service and shop' },
   ];
   return (
     <View style={s.stepContent}>
@@ -140,7 +140,7 @@ function Step2_Services({ providerType, mobileEnabled, shopEnabled, onMobileTogg
 
       {showMobile && (
         <>
-          <Text style={[s.sectionLabel, { marginTop: 20 }]}>Roadside & Mobile</Text>
+          <Text style={[s.sectionLabel, { marginTop: 20 }]}>Roadside & Mobile Service</Text>
           {MOBILE_SERVICES.map(svc => (
             <ServiceToggleRow key={svc.id} id={svc.id} icon={svc.icon} label={svc.title} on={mobileEnabled.has(svc.id)} onPress={() => onMobileToggle(svc.id)} />
           ))}

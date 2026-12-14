@@ -397,6 +397,8 @@ const styles = StyleSheet.create({
   // The name on its own line; under it the status as a pill and when.
   detailStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, marginBottom: 14 },
   detailStatusPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#E8F7EE', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  closedStatusPill: { backgroundColor: '#F1F3F6' },
+  closedStatusPillText: { color: '#5E646D' },
   detailStatusPillText: { color: '#16A34A', fontSize: 12, fontWeight: '700' },
   detailStatusDate: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   detailCompletedBadge: { flexDirection: 'row', alignItems: 'center', gap: 5 },

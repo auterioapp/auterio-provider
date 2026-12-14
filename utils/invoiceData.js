@@ -75,6 +75,11 @@ function invoiceFromOrder(order) {
     { title: 'Additional Work', items: additions },
   ].filter(section => section.items.length > 0);
 
+  // A cancelled order that was charged (the service call fee: backend
+  // payments.cancellationFee) bills only that fee, not an estimate nobody approved.
+  const feeOnly = order.status === 'cancelled' && Number(order.payment?.finalTotal) > 0;
+  const feeTotal = feeOnly ? round2(Number(order.payment.finalTotal)) : null;
+
   const subtotal = round2((Number(estimate.subtotal) || 0) + (approveOptional ? Number(estimate.optionalSubtotal) || 0 : 0) + additionsSubtotal);
   const tax = round2((Number(estimate.tax) || 0) + (approveOptional ? Number(estimate.optionalTax) || 0 : 0) + additionsTax);
   const approvedTotal = Number.isFinite(context.approvedTotal) ? context.approvedTotal : null;
@@ -100,12 +105,12 @@ function invoiceFromOrder(order) {
     // The provider issues it: their business name, phone and address (order.provider.address).
     from: { name: order.provider?.name || order.providerInfo?.name || 'Provider', phone: formatPhone(order.provider?.phone), address: order.provider?.address || null },
     to: { name: order.customer?.name || 'Customer', phone: formatPhone(order.customer?.phone), email: order.customer?.email || null },
-    sections,
-    subtotal,
-    tax,
-    taxLabel: taxRateLabel(taxRateOf(estimate)),
-    minimumCharge: estimate.minimumApplied ? estimate.minimumCharge : null,
-    total,
+    sections: feeOnly ? [{ title: 'Fees', items: [{ label: 'Service call fee', amount: feeTotal }] }] : sections,
+    subtotal: feeOnly ? feeTotal : subtotal,
+    tax: feeOnly ? 0 : tax,
+    taxLabel: feeOnly ? '0%' : taxRateLabel(taxRateOf(estimate)),
+    minimumCharge: !feeOnly && estimate.minimumApplied ? estimate.minimumCharge : null,
+    total: feeOnly ? feeTotal : total,
     status: paymentBadge(order),
     // The card that paid (the server writes it at payment): "Visa ••••4242", or
     // "Apple Pay · Visa ••••4242"; older orders without it read "Card on file".

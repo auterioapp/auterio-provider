@@ -221,7 +221,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
               <AppIcon name="navigate-outline" size={20} color="#0053AD" />
             </View>
             <View style={styles.demoPromoInfo}>
-              <Text style={styles.demoPromoTitle}>Mobile request</Text>
+              <Text style={styles.demoPromoTitle}>Mobile Service request</Text>
               <Text style={styles.demoPromoSub}>Provider goes to the customer</Text>
             </View>
             <AppIcon name="chevron-forward" size={18} color="#0053AD" />
@@ -401,7 +401,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
 
 
 const INCOMING_MODE = {
-  mobile: { color: '#0053AD', borderColor: 'rgba(0,83,173,0.42)', icon: 'navigate-outline',  label: 'Mobile',  sub: 'On-site',   locIcon: 'location-outline'  },
+  mobile: { color: '#0053AD', borderColor: 'rgba(0,83,173,0.42)', icon: 'navigate-outline',  label: 'Mobile Service', sub: 'On-site',   locIcon: 'location-outline'  },
   shop:   { color: '#008DDC', borderColor: 'rgba(0,141,220,0.35)',  icon: 'business-outline', label: 'Shop',    sub: 'Customer drops off',       locIcon: 'storefront-outline' },
 };
 

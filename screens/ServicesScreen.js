@@ -394,7 +394,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
           {/* ── Mobile Mechanic ── */}
           {showMobile && (
             <>
-              <Text style={styles.sectionLabel}>{showShop ? 'Roadside & Mobile' : 'Services'}</Text>
+              <Text style={styles.sectionLabel}>{showShop ? 'Roadside & Mobile Service' : 'Services'}</Text>
               <Text style={styles.pageNote}>Turn on only what you can actually do — this is how new requests get matched to you.</Text>
               <View style={styles.card}>
                 {MOBILE_SERVICES.map((svc, index) => (

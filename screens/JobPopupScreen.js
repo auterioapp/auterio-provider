@@ -23,7 +23,7 @@ import { pulseTabChange } from '../utils/haptics';
 import { API_URL, JOB_STEPS } from '../constants';
 import { getJobProgressIndex } from '../utils/jobUtils';
 import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor } from '../utils/serviceUtils';
-import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData, getProviderEarnings } from '../utils/estimateUtils';
+import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData, getProviderEarnings, closedJobLabel } from '../utils/estimateUtils';
 import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import OrderPhotos from '../components/OrderPhotos';
@@ -2439,18 +2439,22 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     );
   };
   const {
-    invoiceEstimate: completedInvoiceEstimate, invoiceNumber: completedInvoiceNumber, paymentMethod: completedPaymentMethod,
+    invoiceEstimate: completedInvoiceEstimate, invoiceNumber: completedInvoiceNumber,
     invoiceTax: completedInvoiceTax, invoiceSubtotal: completedInvoiceSubtotal, finalTotal: completedFinalTotal,
     approvedRequiredChanges: completedApprovedRequiredChanges, approveOptional: completedApproveOptional,
   } = getInvoiceData(job, workflow, additionalApprovals);
 
-  if (isCompleted) {
+  // A cancelled job (the service call fee charged) opens the same Order Details,
+  // with who ended it in place of "Completed" and no warranty: no work was done.
+  const isClosedJob = job.status === 'cancelled';
+  if (isCompleted || isClosedJob) {
     const startedDate = job.startedAt && !isNaN(new Date(job.startedAt).getTime()) ? new Date(job.startedAt) : null;
     const completedDate = job.completedAt && job.completedAt !== 'Completed just now' && !isNaN(new Date(job.completedAt).getTime())
       ? new Date(job.completedAt) : null;
     const timeLabel = (d) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     const dateLabel = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-    const warranty = job.orderContext?.serviceDetails?.warranty;
+    const warranty = isClosedJob ? null : job.orderContext?.serviceDetails?.warranty;
+    const closedDate = isClosedJob && job.cancelledAt && !isNaN(new Date(job.cancelledAt).getTime()) ? new Date(job.cancelledAt) : null;
 
     return (
       <View style={styles.detailScreen}>
@@ -2474,11 +2478,18 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           {/* The job and Completed beside it, then when and its number (as the customer's order). */}
           <Text style={[styles.detailTitle, styles.detailTitleAlone]} numberOfLines={2}>{job.service?.issueName || job.service?.type || 'Service'}</Text>
           <View style={styles.detailStatusRow}>
-            <View style={styles.detailStatusPill}>
-              <Ionicons name="checkmark-circle" size={14} color="#16A34A" />
-              <Text style={styles.detailStatusPillText}>Completed</Text>
-            </View>
-            {!!completedDate && <Text style={styles.detailStatusDate}>{dateLabel(completedDate)}</Text>}
+            {isClosedJob ? (
+              <View style={[styles.detailStatusPill, styles.closedStatusPill]}>
+                <Ionicons name="lock-closed" size={13} color="#5E646D" />
+                <Text style={[styles.detailStatusPillText, styles.closedStatusPillText]}>{closedJobLabel(job)}</Text>
+              </View>
+            ) : (
+              <View style={styles.detailStatusPill}>
+                <Ionicons name="checkmark-circle" size={14} color="#16A34A" />
+                <Text style={styles.detailStatusPillText}>Completed</Text>
+              </View>
+            )}
+            {!!(closedDate || completedDate) && <Text style={styles.detailStatusDate}>{dateLabel(closedDate || completedDate)}</Text>}
           </View>
 
           {/* Customer card */}
@@ -2598,7 +2609,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               ['Parts', sum([...itemsOf('Parts & Materials'), ...itemsOf('Recommended Parts'), ...added.filter(item => item.type === 'part')])],
               ...fees.map(fee => [String(fee.label || 'Fee').replace(/\s*\(included\)$/i, ''), fee.included ? 'Included' : Number(fee.amount) || 0]),
               ['Tax', invoice?.subtotal ? invoice.tax : null],
-            ].filter(([label, value]) => value != null || label === 'Labor');
+            ].filter(([label, value]) => (isClosedJob ? value != null && !(label === 'Tax' && !value) : value != null || label === 'Labor'));
             const total = Number(invoice?.total ?? completedFinalTotal) || 0;
             const counted = rows.reduce((acc, [, value]) => acc + (typeof value === 'number' ? value : 0), 0);
             const difference = Math.round((total - counted) * 100) / 100;
@@ -2630,7 +2641,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   <Text style={styles.detailBreakdownTotal}>{badge.totalLabel}</Text>
                   <Text style={[styles.detailBreakdownTotalValue, unpaid && { color: '#DC2626' }]}>{formatCurrency(total)}</Text>
                 </View>
-                <Text style={styles.detailPaidWith}>{unpaid ? "The customer's card was declined" : completedPaymentMethod}</Text>
+                {/* The customer's card is theirs to see (their Order Details); here only a declined charge. */}
+                {unpaid && <Text style={styles.detailPaidWith}>The customer's card was declined</Text>}
 
                 {/* What the provider gets. */}
                 <View style={styles.detailEarnBox}>

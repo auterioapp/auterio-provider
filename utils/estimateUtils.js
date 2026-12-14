@@ -51,6 +51,18 @@ export const isPaidCancellation = (job) => job?.status === 'cancelled'
   && job?.payment?.status === 'paid'
   && Number(job?.payment?.finalTotal) > 0;
 
+// Who ended a cancelled job, in words: the customer cancelling, the provider's
+// "Close Job", or the server closing it after a declined or unanswered estimate.
+export const closedJobLabel = (job) => {
+  const context = job?.orderContext || {};
+  if (context.cancelledBy === 'customer') return 'Cancelled by customer';
+  if (context.cancelledBy === 'provider') return 'Closed by you';
+  if (context.cancelledBy === 'system' && context.estimateDeclinedAt) {
+    return context.estimateDeclinedBy === 'system' ? "Customer didn't answer" : 'Estimate declined';
+  }
+  return 'Cancelled';
+};
+
 // When a finished job ended: completed, or cancelled.
 export const finishedAt = (job) => job?.completedAt || job?.cancelledAt || job?.updatedAt || job?.createdAt;
 
