@@ -348,9 +348,9 @@ const DEMO_SERVICE_BY_ID = {
 };
 
 const DEMO_REQUEST_DETAILS_BY_ID = {
-  9025: { vehicle: 'Toyota Highlander - 2018', location: '123 Main St, San Francisco, CA', distance: '5.2 mi away' },
-  4427: { vehicle: 'Honda Civic - 2020', location: '456 Oak Ave, San Francisco, CA', distance: '6.8 mi away' },
-  9462: { vehicle: 'Nissan Altima - 2019', location: '789 Pine St, San Francisco, CA', distance: '3.1 mi away' },
+  9025: { vehicle: '2018 Toyota Highlander', location: '123 Main St, San Francisco, CA', distance: '5.2 mi away' },
+  4427: { vehicle: '2020 Honda Civic', location: '456 Oak Ave, San Francisco, CA', distance: '6.8 mi away' },
+  9462: { vehicle: '2019 Nissan Altima', location: '789 Pine St, San Francisco, CA', distance: '3.1 mi away' },
 };
 
 const DEMO_VIN_BY_JOB_ID = {
@@ -655,7 +655,8 @@ export function getVehicleLabel(order) {
   const model = order.vehicle?.model;
   const year = order.vehicle?.year;
   const label = [make, model].filter(Boolean).join(' ');
-  if (label && year) return `${label} - ${year}`;
+  // The year first, as people say it: "2019 Toyota Camry".
+  if (label && year) return `${year} ${label}`;
   if (label) return label;
   if (year) return `Vehicle - ${year}`;
   if (demo.vehicle) return demo.vehicle;

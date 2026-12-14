@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import ProblemIcon from '../components/ProblemIcon';
+import AppIcon from '../components/AppIcon';
 import { ActivityIndicator, Alert, Animated, Dimensions, Image, Keyboard, KeyboardAvoidingView, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
@@ -22,7 +23,7 @@ import { startEnRouteSharing } from '../backgroundLocation';
 import { pulseTabChange } from '../utils/haptics';
 import { API_URL, JOB_STEPS } from '../constants';
 import { getJobProgressIndex } from '../utils/jobUtils';
-import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor } from '../utils/serviceUtils';
+import { formatMoney, getServiceMeta, getServiceFlowSchema, getDiagnosisSchema, getProviderIntakeItems, isTowingService, getDropoffAddress, getVehicleVin, getAcceptedAtLabel, getVehicleDisplayParts, hasKnownVin, stripCountryFromAddress, getArrivedAtLabel, jobStatusRank, roadMilesBetween, driveMinutesFor, getCityState, getRequestLocation, getRequestDistanceLabel } from '../utils/serviceUtils';
 import { getRecommendedServicesFromDiagnosis, getDemoEstimate, getEstimateCatalog, getEstimatePriceCheck, sumAmounts, formatCurrency, getInvoiceData, getProviderEarnings, closedJobLabel } from '../utils/estimateUtils';
 import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
@@ -65,7 +66,7 @@ function metersBetween(a, b) {
   return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
 }
 
-function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel, refreshControl, providerLiveCoord, reachedRank = -1, backRef }) {
+function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel, onOfferWithdrawn, onGoToRequests, refreshControl, providerLiveCoord, reachedRank = -1, backRef }) {
   const { provider } = useProvider();
   const serviceMeta = getServiceMeta(job);
   const [routeOpen, setRouteOpen] = useState(workflow.stage === 'route');
@@ -462,6 +463,34 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       setEstimateExtending(false);
     }
   };
+  // Waiting for the customer to take this provider's price: the time they have
+  // (2 minutes from the offer, backend services/priceOffer OFFER_TIMEOUT_MS; none
+  // for a demo order without timers), and taking the price back.
+  const offerWaiting = job.status === 'awaiting_customer';
+  const [offerNow, setOfferNow] = useState(Date.now());
+  const [offerWithdrawing, setOfferWithdrawing] = useState(false);
+  useEffect(() => {
+    if (!offerWaiting) return undefined;
+    const timer = setInterval(() => setOfferNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [offerWaiting]);
+  const withdrawOffer = () => {
+    if (offerWithdrawing || !job.id) return;
+    Alert.alert('Withdraw your price?', 'The request goes back to other providers nearby, and you won\'t see it again.', [
+      { text: 'Keep waiting', style: 'cancel' },
+      { text: 'Withdraw', style: 'destructive', onPress: async () => {
+        setOfferWithdrawing(true);
+        try {
+          await fetchJson(`${API_URL}/orders/${job.id}/price-withdraw`, { method: 'PATCH' });
+          onOfferWithdrawn?.(job);
+        } catch (e) {
+          Alert.alert('Not withdrawn', [400, 403, 404, 409].includes(e?.status) && e?.message ? e.message : 'Check your connection and try again.');
+        } finally {
+          setOfferWithdrawing(false);
+        }
+      } },
+    ]);
+  };
   const [diagnosisNotes, setDiagnosisNotes] = useState(workflow.diagnosisNotes || '');
   const [arrivedChecklist, setArrivedChecklist] = useState(workflow.arrivedChecklist || {
     photos: false,
@@ -714,45 +743,93 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     Linking.openURL(canOpenApp ? target.app : target.web);
   };
 
-  // The customer hasn't accepted this provider's price yet: nothing to do but
-  // wait (App.js checks every 5 s and opens or closes the job).
-  if (job.status === 'awaiting_customer') {
+  // The customer hasn't accepted this provider's price yet: wait (App.js checks
+  // every 5 s and opens or closes the job), or take the price back. No order
+  // number (it's not theirs yet) and no address (given once the customer accepts).
+  if (offerWaiting) {
     const offered = job.payment?.providerPrice || {};
     const offeredText = offered.work != null
       ? formatCurrency(offered.work)
       : (offered.workMin != null ? `${formatCurrency(offered.workMin)}–${formatCurrency(offered.workMax).slice(1)}` : null);
+    const offerAt = new Date(job.tracking?.priceOfferAt || job.acceptedAt || 0).getTime();
+    const hasLimit = !job.tracking?.priceOfferNoTimeout && Number.isFinite(offerAt) && offerAt > 0;
+    const secondsLeft = hasLimit ? Math.max(0, Math.ceil((offerAt + 2 * 60_000 - offerNow) / 1000)) : null;
+    const offerCity = getCityState(getRequestLocation(job));
+    const offerDistance = getRequestDistanceLabel(job);
+    const offerPlace = [offerCity, offerDistance].filter(Boolean).join(' · ');
+    const clock = secondsLeft != null ? `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, '0')}` : null;
     return (
       <View style={styles.requestDetailShell}>
         <View style={styles.requestDetailHeader}>
-          <View style={styles.requestHeaderIconBtn} />
+          <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={styles.requestHeaderIconBtn} accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={26} color="#001941" />
+          </TouchableOpacity>
           <View style={styles.jobPopupHeaderTextWrap}>
-            <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
+            <Text style={styles.jobPopupHeaderTitle} numberOfLines={1}>{serviceMeta.title}</Text>
           </View>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={[styles.requestHeaderIconBtn, styles.requestHeaderCloseBtn]} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color="#001941" />
           </TouchableOpacity>
         </View>
-        <View style={styles.offerWaitContent}>
-          <ActivityIndicator size="large" color="#0053AD" />
-          <Text style={styles.offerWaitTitle}>Waiting for the customer</Text>
-          <Text style={styles.offerWaitText}>We sent them your price. You'll head out once they accept. If they choose someone else, this job closes.</Text>
-          <View style={styles.offerWaitCard}>
-            <Text style={styles.offerWaitService} numberOfLines={1}>{serviceMeta.title}</Text>
-            {!!vehicleDisplayParts.main && <Text style={styles.offerWaitMeta} numberOfLines={1}>{vehicleDisplayParts.main}</Text>}
-            {!!offeredText && (
-              <View style={styles.offerWaitRow}>
-                <Text style={styles.offerWaitLabel}>Your price</Text>
-                <Text style={styles.offerWaitValue}>{offeredText}</Text>
-              </View>
-            )}
-            {offered.callFee != null && (
-              <View style={styles.offerWaitRow}>
-                <Text style={styles.offerWaitLabel}>Service call fee, included</Text>
-                <Text style={styles.offerWaitValue}>{formatCurrency(offered.callFee)}</Text>
-              </View>
-            )}
+        <ScrollView contentContainerStyle={styles.offerWaitContent} showsVerticalScrollIndicator={false}>
+          {/* A clock in two soft rings. */}
+          <View style={styles.offerWaitHalo}>
+            <View style={styles.offerWaitHaloInner}>
+              <AppIcon name="time-outline" size={44} color="#001941" />
+            </View>
           </View>
-        </View>
+          <Text style={styles.offerWaitTitle}>Awaiting Customer Confirmation</Text>
+          <Text style={styles.offerWaitText}>Your offer has been sent. We'll notify you when the customer makes a decision.</Text>
+
+          <View style={styles.offerWaitCard}>
+            {/* The problem as on every job card (Jobs): its icon in a round plate, the name, the vehicle. */}
+            <View style={styles.offerWaitMainRow}>
+              <View style={styles.offerWaitAvatar}>
+                <ProblemIcon order={job} fallback={serviceMeta.icon} size={22} color="#0053AD" />
+              </View>
+              <View style={styles.offerWaitBody}>
+                <Text style={styles.offerWaitService} numberOfLines={1}>{serviceMeta.title}</Text>
+                {!!vehicleDisplayParts.main && (
+                  <View style={styles.offerWaitMetaRow}>
+                    <AppIcon name="car-outline" size={12} color="#5E646D" />
+                    <Text style={styles.offerWaitMeta} numberOfLines={1}>{vehicleDisplayParts.main}</Text>
+                  </View>
+                )}
+                {/* Where, without the street: the address comes once the customer accepts. */}
+                {!!offerPlace && (
+                  <View style={styles.offerWaitMetaRow}>
+                    <AppIcon name="location-outline" size={12} color="#5E646D" />
+                    <Text style={styles.offerWaitMeta} numberOfLines={1}>{offerPlace}</Text>
+                  </View>
+                )}
+              </View>
+            </View>
+            {!!offeredText && (
+              <View style={[styles.offerWaitRow, styles.offerWaitRowFirst]}>
+                <Text style={styles.offerWaitLabel}>Your offer</Text>
+                <Text style={styles.offerWaitPrice}>{offeredText}</Text>
+              </View>
+            )}
+            <View style={[styles.offerWaitRow, !offeredText && styles.offerWaitRowFirst]}>
+              <Text style={styles.offerWaitLabel}>Status</Text>
+              {/* How long the customer has left (2 minutes from the offer); then it goes to others. */}
+              <View style={[styles.offerWaitPill, secondsLeft === 0 && styles.offerWaitPillOver]}>
+                <AppIcon name="time-outline" size={15} color={secondsLeft === 0 ? '#DC2626' : '#B45309'} />
+                <Text style={[styles.offerWaitPillText, secondsLeft === 0 && styles.offerWaitPillTextOver]} numberOfLines={1}>
+                  {secondsLeft == null ? 'Pending confirmation' : secondsLeft > 0 ? `Pending · ${clock} left` : 'Time ran out'}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <TouchableOpacity style={styles.offerBackBtn} onPress={onGoToRequests || onBack} activeOpacity={0.88} accessibilityRole="button">
+            <Text style={styles.offerBackText}>Back to Requests</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.offerWithdrawBtn, offerWithdrawing && { opacity: 0.6 }]} onPress={withdrawOffer} disabled={offerWithdrawing} activeOpacity={0.85} accessibilityRole="button">
+            <Text style={styles.offerWithdrawText}>{offerWithdrawing ? 'Withdrawing…' : 'Withdraw Offer'}</Text>
+          </TouchableOpacity>
+          <Text style={styles.offerWaitFoot}>You'll be notified when the customer responds.</Text>
+        </ScrollView>
       </View>
     );
   }

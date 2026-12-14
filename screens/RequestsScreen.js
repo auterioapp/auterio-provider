@@ -8,7 +8,7 @@ import SwipePager from '../components/SwipePager';
 import { searchTimeLeft, splitRequests } from '../utils/requestTime';
 import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistanceLabel, getServiceMode, getCityState } from '../utils/serviceUtils';
 
-export default function RequestsScreen({ requests, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
+export default function RequestsScreen({ requests, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
   const scrollRef = useScrollToTop(scrollSignal);
   // Requests for now (least time left first) and bookings waiting for an answer
   // (soonest first). Bookings only for shops (and "both"), or when there are some.
@@ -35,6 +35,7 @@ export default function RequestsScreen({ requests, acceptingId, filter, onFilter
           onConfirm={onConfirm}
           onCounter={onCounter}
           onScheduleAccept={onScheduleAccept}
+          onSchedule={onSchedule}
           onScheduleDecline={onScheduleDecline}
           onOpen={onOpen}
           allowScheduling={allowScheduling}
@@ -107,10 +108,10 @@ function fmtScheduledTime(isoStr) {
 
 const MODE_CONFIG = {
   mobile: { color: '#0053AD', bg: '#EAF2FC', icon: 'navigate-outline', label: 'Mobile Service', sub: 'On-site' },
-  shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'Shop',   sub: 'Customer drops off'     },
+  shop:   { color: '#008DDC', bg: '#EFF6FF', icon: 'business-outline',  label: 'In-Shop', sub: 'Customer drops off'     },
 };
 
-function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onOpen, allowScheduling, verificationStatus }) {
+function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus }) {
   const serviceMeta = getServiceMeta(order);
   const icon = serviceMeta.icon;
   const title = serviceMeta.title;
@@ -129,60 +130,63 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
   return (
     <View style={styles.cardShadow}>
     <TouchableOpacity
-      style={[styles.activeListCard, styles.neutralListCard, styles.requestCardWrap, isScheduled && styles.scheduledCardWrap]}
+      style={styles.activeListCard}
       onPress={() => onOpen && onOpen(order)}
       activeOpacity={0.86}
     >
-      {/* Left mode stripe */}
-      {!isScheduled && <View style={[styles.modeStripe, { backgroundColor: mode.color }]} />}
-
-      {isScheduled && (
-        <View style={styles.scheduledBanner}>
-          <AppIcon name="calendar-outline" size={12} color="#008DDC" />
-          <Text style={styles.scheduledBannerText}>Appointment Request</Text>
-          <Text style={styles.scheduledBannerTime}>{fmtScheduledTime(order.scheduledAt)}</Text>
+      {/* As the Jobs card: the visit type and the time left (or the appointment) as
+          pills; the problem's icon, its name, the vehicle and where; the price. No
+          order number: a request gets one once it's accepted. */}
+      <View style={styles.reqTop}>
+        <View style={styles.reqContent}>
+        <View style={styles.reqBadgeRow}>
+          <View style={[styles.reqPill, { backgroundColor: mode.color + '18', borderColor: mode.color + '44' }]}>
+            <Text style={[styles.reqPillText, { color: mode.color }]} numberOfLines={1}>{mode.label}</Text>
+          </View>
+          {isScheduled ? (
+            <View style={[styles.reqPill, styles.reqPillShrink, { backgroundColor: '#008DDC18', borderColor: '#008DDC44' }]}>
+              <Text style={[styles.reqPillText, { color: '#008DDC' }]} numberOfLines={1}>
+                {['Appointment', fmtScheduledTime(order.scheduledAt) || order.scheduledSlotLabel].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+          ) : !!timeLeft?.text && (
+            // How long the request stays open (as on Home); the last two minutes in orange.
+            <View style={[styles.reqPill, styles.reqPillShrink, { backgroundColor: (timeLeft.soon ? '#EA580C' : '#5E646D') + '18', borderColor: (timeLeft.soon ? '#EA580C' : '#5E646D') + '44' }]}>
+              <AppIcon name="time-outline" size={11} color={timeLeft.soon ? '#EA580C' : '#5E646D'} />
+              <Text style={[styles.reqPillText, { color: timeLeft.soon ? '#EA580C' : '#5E646D' }]} numberOfLines={1}>{timeLeft.text}</Text>
+            </View>
+          )}
         </View>
-      )}
-      <View style={[styles.requestCardTop, !isScheduled && styles.requestCardTopStripe]}>
-        <View style={[styles.activeListIcon, !isScheduled && { borderColor: mode.bg, backgroundColor: mode.bg }]}>
-          <ProblemIcon order={order} fallback={icon} size={20} color={isScheduled ? '#008DDC' : mode.color} />
-        </View>
-        <View style={styles.activeListInfo}>
-          <View style={styles.statusRow}>
-            <Text style={[styles.neutralListStatus, isScheduled && { color: '#008DDC' }]}>
-              {isScheduled ? 'APPOINTMENT' : 'NEW REQUEST'}
-            </Text>
-            {!isScheduled && (
-              <View style={[styles.modeBadge, { backgroundColor: mode.bg }]}>
-                <AppIcon name={mode.icon} size={11} color={mode.color} />
-                <Text style={[styles.modeBadgeText, { color: mode.color }]} numberOfLines={1}>{mode.label} · {mode.sub}</Text>
+        <View style={styles.reqMainRow}>
+          <View style={[styles.reqAvatar, { backgroundColor: mode.bg }]}>
+            <ProblemIcon order={order} fallback={icon} size={22} color={mode.color} />
+          </View>
+          <View style={styles.reqBody}>
+            <Text style={styles.reqTitle} numberOfLines={1}>{title}</Text>
+            {!!vehicle && (
+              <View style={styles.reqMetaRow}>
+                <AppIcon name="car-outline" size={12} color="#5E646D" />
+                <Text style={styles.reqMetaText} numberOfLines={1}>{vehicle}</Text>
+              </View>
+            )}
+            {!!location && (
+              <View style={styles.reqMetaRow}>
+                <AppIcon name={serviceMode === 'shop' ? 'business-outline' : 'location-outline'} size={12} color="#5E646D" />
+                <Text style={styles.reqMetaText} numberOfLines={1}>{location}{serviceMode !== 'shop' && distance ? ` · ${distance}` : ''}</Text>
               </View>
             )}
           </View>
-          <Text style={styles.activeListTitle} numberOfLines={1}>{title}</Text>
-          {!!vehicle && <Text style={styles.activeListVehicle} numberOfLines={1}>{vehicle}</Text>}
-          <Text style={[styles.activeListAddress, serviceMode === 'shop' && { color: '#008DDC' }]} numberOfLines={1}>
-            {location}{serviceMode !== 'shop' && distance ? ` · ${distance}` : ''}
-          </Text>
         </View>
-        <View style={styles.activeListAside}>
-          <Text style={styles.neutralListPrice}>{formatMoney(order)}</Text>
-          {isScheduled ? (
-            <View style={styles.apptTimeBadge}>
-              <Text style={styles.apptTimeBadgeText}>{order.scheduledSlotLabel || 'Scheduled'}</Text>
-            </View>
-          ) : (
-            // How long the request stays open (as on Home); the last two minutes in orange.
-            !!timeLeft?.text && (
-              <View style={styles.activeListEtaRow}>
-                <AppIcon name="time-outline" size={12} color={timeLeft.soon ? '#EA580C' : '#0053AD'} style={styles.activeListEtaIcon} />
-                <Text style={[styles.neutralListEta, timeLeft.soon && styles.timeSoon]} numberOfLines={1}>{timeLeft.text}</Text>
-              </View>
-            )
-          )}
+        </View>
+        {/* The price, centred on the card's height (pills and lines together). */}
+        <View style={styles.reqAside}>
+          <Text style={styles.reqPrice} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{formatMoney(order)}</Text>
         </View>
       </View>
 
+      {/* A Mobile Service request has no buttons on its card: Decline and Accept are in
+          its details (a tap on the card). Bookings and In-Shop keep theirs. */}
+      {(isScheduled || serviceMode === 'shop') && (
       <View style={styles.cardBtnRow}>
         {isScheduledPending ? (
           <>
@@ -213,8 +217,10 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
             <TouchableOpacity style={styles.cardBtnDecline} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onDecline && onDecline(order); }}>
               <Text style={styles.cardBtnDeclineText}>Decline</Text>
             </TouchableOpacity>
-            {allowScheduling && (
-              <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onOpen && onOpen(order); }}>
+            {/* An In-Shop request: straight to picking the day and time for the visit.
+                A Mobile Service request has nothing to schedule here. */}
+            {allowScheduling && serviceMode === 'shop' && (
+              <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); (onSchedule || onOpen)?.(order); }}>
                 <AppIcon name="calendar-outline" size={14} color="#008DDC" />
                 <Text style={styles.cardBtnScheduleText}>Schedule</Text>
               </TouchableOpacity>
@@ -232,6 +238,7 @@ function RequestCard({ order, clock, accepting, onAccept, onDecline, onConfirm, 
           </>
         )}
       </View>
+      )}
       {locked && (
         <View style={styles.verificationBanner}>
           <AppIcon name={verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'} size={12} color="#D97706" />
@@ -268,9 +275,21 @@ const styles = StyleSheet.create({
   // card itself clips its corners, which on iOS would cut the shadow off).
   cardShadow: { borderRadius: 14, backgroundColor: '#FFFFFF', shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   activeListCard: { borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', overflow: 'hidden', position: 'relative' },
-  neutralListCard: {},
-  requestCardWrap: { paddingTop: 10, paddingBottom: 0 },
-  requestCardTop: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 10, paddingBottom: 10 },
+  // The card's top, as the Jobs card (screens/JobsScreen jobCard*).
+  reqTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 14 },
+  reqContent: { flex: 1, minWidth: 0 },
+  reqBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  reqPill: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 6, borderWidth: 1, paddingHorizontal: 7, paddingVertical: 2 },
+  reqPillShrink: { flexShrink: 1, minWidth: 0 },
+  reqPillText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
+  reqMainRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  reqAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  reqBody: { flex: 1, minWidth: 0 },
+  reqTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
+  reqMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
+  reqMetaText: { color: '#5E646D', fontSize: 12, flexShrink: 1 },
+  reqAside: { maxWidth: 120, alignItems: 'flex-end', flexShrink: 0 },
+  reqPrice: { color: '#001941', fontSize: 19, lineHeight: 23, fontWeight: '800', textAlign: 'right' },
   cardBtnRow: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: '#ECEEF0' },
   cardBtnDecline: { flex: 1, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: '#ECEEF0' },
   cardBtnDeclineText: { color: '#EF4444', fontSize: 14, fontWeight: '700' },
@@ -284,27 +303,4 @@ const styles = StyleSheet.create({
   verificationBannerText: { flex: 1, color: '#D97706', fontSize: 12, fontWeight: '600' },
   cardBtnConfirm: { flex: 2, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 13, backgroundColor: '#008DDC' },
   cardBtnConfirmText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
-  scheduledCardWrap: { borderColor: '#BFDBFE', borderWidth: 1.5 },
-  scheduledBanner: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EFF6FF', paddingHorizontal: 12, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: '#DBEAFE' },
-  scheduledBannerText: { color: '#008DDC', fontSize: 12, fontWeight: '700', flex: 1 },
-  scheduledBannerTime: { color: '#008DDC', fontSize: 12, fontWeight: '600' },
-  apptTimeBadge: { backgroundColor: '#EFF6FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 3, marginTop: 4 },
-  apptTimeBadgeText: { color: '#008DDC', fontSize: 12, fontWeight: '700' },
-  modeStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
-  requestCardTopStripe: { paddingLeft: 13 },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 1, flexShrink: 1 },
-  modeBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, borderRadius: 5, paddingHorizontal: 5, paddingVertical: 2, flexShrink: 1, minWidth: 0 },
-  modeBadgeText: { fontSize: 11, fontWeight: '700' },
-  activeListIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
-  activeListInfo: { flex: 1, minWidth: 0 },
-  activeListTitle: { color: '#001941', fontSize: 17, lineHeight: 21, fontWeight: '800' },
-  activeListVehicle: { color: '#5E646D', fontSize: 13, lineHeight: 17, fontWeight: '600', marginTop: 1 },
-  activeListAddress: { color: '#5E646D', fontSize: 13, lineHeight: 17, fontWeight: '500', marginTop: 1 },
-  activeListAside: { width: 98, maxWidth: 98, alignItems: 'flex-end', flexShrink: 0, overflow: 'hidden' },
-  activeListEtaRow: { maxWidth: 98, alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 3, marginBottom: 4, overflow: 'hidden' },
-  activeListEtaIcon: { flexShrink: 0 },
-  neutralListStatus: { color: '#0053AD', fontSize: 11, lineHeight: 14, fontWeight: '800' },
-  neutralListPrice: { color: '#0053AD', fontSize: 20, lineHeight: 24, fontWeight: '800', marginBottom: 6, maxWidth: 98, textAlign: 'right' },
-  timeSoon: { color: '#EA580C' },
-  neutralListEta: { color: '#0053AD', fontSize: 12, lineHeight: 15, fontWeight: '700', textAlign: 'right', flexShrink: 1, minWidth: 0, maxWidth: 82 },
 });

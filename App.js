@@ -1188,9 +1188,11 @@ function AppInner() {
         }),
       });
       // A repair waits for the customer to accept this provider's price first.
-      if (acceptedOrder) addAcceptedJob(acceptedOrder, { status: acceptedOrder.status === 'awaiting_customer' ? 'awaiting_customer' : 'accepted' });
+      const serverJob = acceptedOrder ? addAcceptedJob(acceptedOrder, { status: acceptedOrder.status === 'awaiting_customer' ? 'awaiting_customer' : 'accepted' }) : null;
       loadRequests();
-      return acceptedOrder?.status === 'awaiting_customer' ? { ...nextJob, status: 'awaiting_customer' } : nextJob;
+      // The server's job (its offer time, for the countdown while the customer decides).
+      if (acceptedOrder?.status === 'awaiting_customer') return serverJob || { ...nextJob, status: 'awaiting_customer' };
+      return nextJob;
     } catch (error) {
       // Rollback optimistic update
       setAcceptedJobs(current => current.filter(j => String(j.id) !== orderId));
@@ -1783,6 +1785,7 @@ function AppInner() {
               onScheduleAccept={acceptScheduledBooking}
               onScheduleDecline={(order) => setDeclineModalOrder(order)}
               onCounter={(order) => setCounterModalOrder(order)}
+              onSchedule={setAppointmentOrder}
               onOpen={setSelectedRequest}
               allowScheduling={allowScheduling}
               verificationStatus={verificationStatus}
@@ -1967,6 +1970,16 @@ function AppInner() {
                     refreshControl,
                     providerLiveCoord,
                     reachedRank: reachedJobRank(selectedJob.id),
+                    // "Back to Requests" on the waiting screen: closes it and opens Requests.
+                    onGoToRequests: () => { setSelectedJob(null); selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'requests'))); },
+                    // The provider took their price back: the job is gone from their list.
+                    onOfferWithdrawn: (o) => {
+                      const id = String(o.id);
+                      setAcceptedJobs(current => current.filter(job => String(job.id) !== id));
+                      setAcceptedRequestIds(current => current.filter(item => item !== id));
+                      setSelectedJob(null);
+                      showToast('Offer withdrawn. The request went back to other providers.', 'info');
+                    },
                   };
                   return (
                     <ScrollView

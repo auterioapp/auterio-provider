@@ -7,7 +7,7 @@ import Svg, { Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-nati
 import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import { getServiceMeta, formatMoney, getServiceMode, getRequestDistanceLabel, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
-import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats, isPaidCancellation } from '../utils/estimateUtils';
+import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
 import { bookingTimeLabel, searchTimeLeft, splitRequests } from '../utils/requestTime';
 import BlueWaveFill from '../components/BlueWaveFill';
@@ -115,8 +115,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         order,
         fallbackIcon: meta.icon,
         title: meta.title,
-        // A cancellation after setting off: what was paid is the service call fee.
-        meta: [isPaidCancellation(order) ? 'Cancelled by customer' : vehicle, new Date(finishedAt(order)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · '),
+        meta: [vehicle, new Date(finishedAt(order)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · '),
         value: `+${formatCurrency(amount)}`,
       };
     });
@@ -183,6 +182,45 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       {!profileComplete && !isDemo && <ProfileSetupBanner onGoToProfile={onGoToProfile} />}
       {profileComplete && !isDemo && verificationStatus === 'verified' && !payoutsEnabled && <PayoutsSetupBanner onGoToProfile={onGoToProfile} />}
 
+      {/* Today's revenue: what the provider earned today, the first thing they look for. */}
+      <TouchableOpacity style={styles.revenueCard} activeOpacity={0.9} onPress={onGoToEarnings}>
+        <BlueWaveFill />
+        <View style={styles.revenueBody}>
+          <Text style={styles.revenueLabel}>Today's Revenue</Text>
+          <Text style={styles.revenueValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {isDemo ? '$1,240.00' : formatCurrency(todayStats.total)}
+          </Text>
+          <Text style={styles.revenueMeta}>
+            {isDemo ? '8 jobs today' : todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet today'}
+          </Text>
+        </View>
+        {/* The coins on their own gradient square, over the wave (as in the design). */}
+        <View style={styles.revenueIcon}>
+          <Svg style={StyleSheet.absoluteFill} viewBox="0 0 10 10" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="revIcon" x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor="#66A6EE" />
+                <Stop offset="0.45" stopColor="#2F86E8" />
+                <Stop offset="1" stopColor="#0756BB" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="10" height="10" fill="url(#revIcon)" />
+          </Svg>
+          <CoinsIcon size={26} color="#FFFFFF" />
+        </View>
+      </TouchableOpacity>
+
+      {/* As the figures on Earnings: one card, three equal columns with thin lines
+          between them, the number first; each opens its place. */}
+      <View style={styles.tiles}>
+        <Tile title="New requests" value={pendingCount} icon="file-document-plus-outline" tint="#0053AD" onPress={() => onViewAll && onViewAll()} />
+        <View style={styles.tileLine} />
+        <Tile title="Active jobs" value={activeJobs} icon="car-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
+        <View style={styles.tileLine} />
+        <Tile title="Done today" value={isDemo ? 8 : todayStats.count} icon="check-bold" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
+      </View>
+
+      {/* A new request (and bookings waiting, the demo previews) under the day's figures. */}
       {!!featuredRequest && (
         <>
           <IncomingRequest
@@ -273,46 +311,8 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         </>
       )}
 
-      {/* Today's revenue: what the provider earned today, the first thing they look for. */}
-      <TouchableOpacity style={styles.revenueCard} activeOpacity={0.9} onPress={onGoToEarnings}>
-        <BlueWaveFill />
-        <View style={styles.revenueBody}>
-          <Text style={styles.revenueLabel}>Today's Revenue</Text>
-          <Text style={styles.revenueValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-            {isDemo ? '$1,240.00' : formatCurrency(todayStats.total)}
-          </Text>
-          <Text style={styles.revenueMeta}>
-            {isDemo ? '8 jobs today' : todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet today'}
-          </Text>
-        </View>
-        {/* The coins on their own gradient square, over the wave (as in the design). */}
-        <View style={styles.revenueIcon}>
-          <Svg style={StyleSheet.absoluteFill} viewBox="0 0 10 10" preserveAspectRatio="none">
-            <Defs>
-              <LinearGradient id="revIcon" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor="#66A6EE" />
-                <Stop offset="0.45" stopColor="#2F86E8" />
-                <Stop offset="1" stopColor="#0756BB" />
-              </LinearGradient>
-            </Defs>
-            <Rect x="0" y="0" width="10" height="10" fill="url(#revIcon)" />
-          </Svg>
-          <CoinsIcon size={26} color="#FFFFFF" />
-        </View>
-      </TouchableOpacity>
-
-      {/* As the figures on Earnings: one card, three equal columns with thin lines
-          between them, the number first; each opens its place. */}
-      <View style={styles.tiles}>
-        <Tile title="New requests" value={pendingCount} icon="file-document-plus-outline" tint="#0053AD" onPress={() => onViewAll && onViewAll()} />
-        <View style={styles.tileLine} />
-        <Tile title="Active jobs" value={activeJobs} icon="car-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
-        <View style={styles.tileLine} />
-        <Tile title="Done today" value={isDemo ? 8 : todayStats.count} icon="check-bold" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
-      </View>
-
-      {/* Bookings are for shops (and "both"); a mobile-only provider has none. */}
-      {(isDemo || allowScheduling || scheduledJobs.length > 0) && (
+      {/* Only when there are bookings (none: the block is hidden, not an empty card). */}
+      {(isDemo || scheduledJobs.length > 0) && (
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Today's Schedule</Text>
@@ -451,17 +451,17 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
         </View>
         <View style={styles.incomingInfo}>
           <Text style={styles.incomingTitle} numberOfLines={1}>{serviceMeta.title}</Text>
-          {!!vehicle && <Text style={styles.incomingVehicle} numberOfLines={1}>{vehicle}</Text>}
-          <View style={styles.incomingMetaRow}>
-            <AppIcon name={mode.locIcon} size={15} color="#B7C1D7" />
-            <Text style={styles.incomingMeta} numberOfLines={1}>{address}</Text>
-          </View>
-          {!isShop && (
+          {/* As the Jobs and Requests cards: the vehicle, then where (and how far), each with its small icon. */}
+          {!!vehicle && (
             <View style={styles.incomingMetaRow}>
-              <AppIcon name="navigate-outline" size={15} color="#B7C1D7" />
-              {!!distance && <Text style={styles.incomingMeta}>{distance}</Text>}
+              <AppIcon name="car-outline" size={12} color="#5E646D" />
+              <Text style={styles.incomingMeta} numberOfLines={1}>{vehicle}</Text>
             </View>
           )}
+          <View style={styles.incomingMetaRow}>
+            <AppIcon name={mode.locIcon} size={12} color="#5E646D" />
+            <Text style={styles.incomingMeta} numberOfLines={1}>{address}{!isShop && distance ? ` · ${distance}` : ''}</Text>
+          </View>
         </View>
         <View style={styles.incomingPriceBox}>
           <Text
@@ -570,9 +570,8 @@ const styles = StyleSheet.create({
   incomingIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   incomingInfo: { flex: 1, minWidth: 0 },
   incomingTitle: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '700', marginBottom: 1 },
-  incomingVehicle: { color: '#5E646D', fontSize: 13, fontWeight: '600', marginBottom: 3 },
-  incomingMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
-  incomingMeta: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', flex: 1 },
+  incomingMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 3 },
+  incomingMeta: { color: '#5E646D', fontSize: 12, lineHeight: 16, flexShrink: 1 },
   incomingPriceBox: { width: 70, alignItems: 'flex-end' },
   incomingPrice: { color: '#0053AD', fontSize: 22, lineHeight: 26, fontWeight: '800' },
   incomingEta: { color: '#5E646D', fontSize: 10, lineHeight: 14, fontWeight: '700', textAlign: 'right' },
