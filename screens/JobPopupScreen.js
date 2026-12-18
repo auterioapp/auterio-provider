@@ -10,7 +10,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { GestureHandlerRootView, PanGestureHandler, State as GestureState } from 'react-native-gesture-handler';
 import { RequestInfoRow } from './RequestDetailScreen';
-import { JobStepper } from './JobDetailScreen';
 import { useProvider } from '../ProviderContext';
 import { invoiceFromOrder, paymentBadge } from '../utils/invoiceData';
 import ServiceTimeline from '../components/ServiceTimeline';
@@ -171,6 +170,12 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [estimateItemScope, setEstimateItemScope] = useState('required');
   const [estimatePreviewOpen, setEstimatePreviewOpen] = useState(false);
   const [completeInvoicePreviewOpen, setCompleteInvoicePreviewOpen] = useState(false);
+  // Final review: the invoice shows the warranty the job will be completed with
+  // (the provider's current one, Services → Warranty) before it's on the order.
+  const [previewWarranty, setPreviewWarranty] = useState(null);
+  useEffect(() => {
+    if (completeInvoicePreviewOpen) loadWarrantyPolicy().then(setPreviewWarranty);
+  }, [completeInvoicePreviewOpen]);
   // Final review photo grid: four square tiles and three 8pt gaps fill its width exactly.
   const [photoGridWidth, setPhotoGridWidth] = useState(0);
   const [completedInvoicePreviewOpen, setCompletedInvoicePreviewOpen] = useState(false);
@@ -714,11 +719,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const jobTotal = Number(job.payment?.total || 0);
   const estimatedEarnings = Math.max(0, jobTotal - Math.round(jobTotal * (provider?.commissionRate ?? 0.15) * 100) / 100);
   const locationDetailRows = [
-    { key: 'pickup', icon: 'location-outline', color: '#7C3AED', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
-    ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#EF4444', label: 'Drop-off Location', value: dropoffAddress }] : []),
+    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
+    ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#0053AD', label: 'Drop-off Location', value: dropoffAddress }] : []),
     ...(!isCompleted ? [
-      { key: 'distance', icon: 'trail-sign-outline', color: '#42D463', label: 'Distance', value: liveRoadMi != null ? `${liveRoadMi.toFixed(1)} mi away` : (job.distance || '—') },
-      { key: 'earnings', icon: 'cash-outline', color: '#EAB308', label: 'Est. Earnings', value: estimatedEarnings > 0 ? formatCurrency(estimatedEarnings) : '—' },
+      { key: 'distance', icon: 'trail-sign-outline', color: '#0053AD', label: 'Distance', value: liveRoadMi != null ? `${liveRoadMi.toFixed(1)} mi away` : (job.distance || '—') },
+      { key: 'earnings', icon: 'cash-outline', color: '#0053AD', label: 'Est. Earnings', value: estimatedEarnings > 0 ? formatCurrency(estimatedEarnings) : '—' },
     ] : []),
   ];
   const openNavigationApp = async (provider) => {
@@ -960,9 +965,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.estimateContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={workingIndex} />
-          </View>
 
           <Text style={styles.arrivedPageTitle}>Build Estimate</Text>
           <Text style={styles.arrivedPageSubtitle}>Review requested service and add recommendations.</Text>
@@ -1395,9 +1397,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.approvalContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={workingIndex} />
-          </View>
 
           <View style={styles.approvalHero}>
             <View style={styles.approvalClock}>
@@ -1513,40 +1512,38 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       const isPending = item.status === 'pending';
       return (
         <View key={item.id} style={[styles.crCard, isApproved && styles.crCardApproved, isDeclined && styles.crCardDeclined]}>
-          <View style={styles.crHeader}>
-            <Text style={styles.crTitle}>Additional Work Required</Text>
-            <Text style={[styles.crAmount, isApproved && styles.crAmountApproved, isDeclined && styles.crAmountDeclined]}>
-              {formatCurrency(item.amount)}
-            </Text>
-          </View>
-          <View style={styles.crFieldGroup}>
-            <Text style={styles.crFieldLabel}>Work or part needed</Text>
-            <Text style={styles.crSubtitle} numberOfLines={1}>{item.title}</Text>
-          </View>
-          {item.description ? (
-            <View style={styles.crFieldGroup}>
-              <Text style={styles.crFieldLabel}>Why is it required?</Text>
-              <Text style={styles.crDesc}>{item.description}</Text>
-            </View>
-          ) : null}
-          {item.evidence ? (
-            <View style={styles.crFieldGroup}>
-              <Text style={styles.crFieldLabel}>Evidence</Text>
-              <View style={styles.crEvidenceRow}>
-                <Ionicons name="camera-outline" size={13} color="#5E646D" />
-                <Text style={styles.crEvidenceText}>{item.evidence}</Text>
+          <Text style={styles.crTitle}>Additional Work Required</Text>
+          {/* What's needed on the left; the price and the customer's answer on the right, centred. */}
+          <View style={styles.crBody}>
+            <View style={styles.crFields}>
+              <View style={styles.crFieldGroup}>
+                <Text style={styles.crFieldLabel}>Work or part needed</Text>
+                <Text style={styles.crSubtitle} numberOfLines={1}>{item.title}</Text>
               </View>
+              {item.description ? (
+                <View style={styles.crFieldGroup}>
+                  <Text style={styles.crFieldLabel}>Why is it required?</Text>
+                  <Text style={styles.crDesc}>{item.description}</Text>
+                </View>
+              ) : null}
+              {item.evidence ? (
+                <View style={styles.crFieldGroup}>
+                  <Text style={styles.crFieldLabel}>Evidence</Text>
+                  <View style={styles.crEvidenceRow}>
+                    <Ionicons name="camera-outline" size={13} color="#5E646D" />
+                    <Text style={styles.crEvidenceText}>{item.evidence}</Text>
+                  </View>
+                </View>
+              ) : null}
             </View>
-          ) : null}
-          <View style={[styles.crStatusRow, isApproved && styles.crStatusApproved, isDeclined && styles.crStatusDeclined, isPending && styles.crStatusPending]}>
-            <Ionicons
-              name={isApproved ? 'checkmark-circle' : isDeclined ? 'close-circle' : 'time-outline'}
-              size={14}
-              color={isApproved ? '#16A34A' : isDeclined ? '#DC2626' : '#5E646D'}
-            />
-            <Text style={[styles.crStatusText, isApproved && styles.crStatusTextApproved, isDeclined && styles.crStatusTextDeclined]}>
-              {isApproved ? 'Approved by customer' : isDeclined ? 'Declined by customer' : 'Waiting for customer...'}
-            </Text>
+            <View style={styles.crPriceCol}>
+              <Text style={[styles.crAmount, isApproved && styles.crAmountApproved, isDeclined && styles.crAmountDeclined]}>
+                {formatCurrency(item.amount)}
+              </Text>
+              <Text style={styles.crStatusText}>
+                {isApproved ? 'Approved by customer' : isDeclined ? 'Declined by customer' : 'Waiting for customer...'}
+              </Text>
+            </View>
           </View>
         </View>
       );
@@ -1636,9 +1633,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.workContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={workingIndex} />
-          </View>
 
           <TouchableOpacity style={styles.approvedEstimateCard} activeOpacity={0.84} onPress={() => setEstimatePreviewOpen(true)}>
             <View style={styles.approvedEstimateLeft}>
@@ -1676,12 +1670,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <Text style={styles.additionalRequiredText}>Request required change</Text>
               </TouchableOpacity>
             </View>
-            {additionalApprovals.length === 0 && (
-              <View style={styles.additionalEmptyBox}>
-                <Ionicons name="document-text-outline" size={20} color="#5E646D" />
-                <Text style={styles.additionalEmptyText}>No additional approvals yet.</Text>
-              </View>
-            )}
             {/* Waiting for the customer, or declined; approved ones are up with the estimate. */}
             {additionalApprovals.filter(item => item.status !== 'approved').map(renderChangeRequest)}
           </View>
@@ -1856,7 +1844,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const photoTileSize = photoGridWidth ? { width: Math.floor((photoGridWidth - 24) / 4) } : null;
     const canSubmitCompletion = pendingRequiredChanges.length === 0 && !photosSaving;
     const {
-      invoiceEstimate, invoiceNumber, paymentMethod, invoiceTax, invoiceSubtotal, finalTotal, approvedRequiredChanges, approveOptional: invoiceApproveOptional,
+      invoiceNumber, finalTotal,
     } = getInvoiceData(job, workflow, additionalApprovals, estimate);
 
     const submitCompletion = async () => {
@@ -1897,9 +1885,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.finContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={completeIndex} />
-          </View>
 
           {/* What the customer reads in their order: the summary and a note. */}
           <View style={styles.finCard}>
@@ -1981,20 +1966,19 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </TouchableOpacity>
         </ScrollView>
 
-        {/* Full invoice preview — exactly what the customer will see, read-only */}
-        <InvoicePreviewModal
+        {/* The invoice the customer will get, in the same format as a completed job's
+            (components/InvoiceModal): the extra work answered so far and the warranty. */}
+        <InvoiceModal
           visible={completeInvoicePreviewOpen}
           onClose={() => setCompleteInvoicePreviewOpen(false)}
-          job={job}
-          vin={vin}
-          invoiceEstimate={invoiceEstimate}
-          invoiceNumber={invoiceNumber}
-          invoiceSubtotal={invoiceSubtotal}
-          invoiceTax={invoiceTax}
-          finalTotal={finalTotal}
-          paymentMethod={paymentMethod}
-          approvedRequiredChanges={approvedRequiredChanges}
-          approveOptional={invoiceApproveOptional}
+          order={{
+            ...job,
+            orderContext: {
+              ...(job.orderContext || {}),
+              additionalApprovals,
+              serviceDetails: { ...(job.orderContext?.serviceDetails || {}), warranty: job.orderContext?.serviceDetails?.warranty ?? previewWarranty },
+            },
+          }}
         />
       </View>
     );
@@ -2046,9 +2030,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         {/* The screen above the keyboard (iOS; Android resizes the window itself). */}
         <KeyboardAvoidingView style={styles.keyboardFill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={diagnosisScrollRef} style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={[styles.diagnosisContent, styles.diagnosisContentPanel]} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={workingIndex} />
-          </View>
 
           <View style={styles.diagnosisHeader}>
             <Text style={styles.arrivedChecklistTitle}>Diagnosis</Text>
@@ -2269,13 +2250,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={[styles.arrivedContent, styles.arrivedContentPanel]} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
-          {/* The steps on top, as on the job's other screens. */}
-          <View style={styles.jobProgressCard}>
-            <JobStepper steps={JOB_STEPS} currentIndex={arrivedIndex} />
-          </View>
 
           <Text style={styles.arrivedPageTitle}>Arrival Inspection</Text>
-          <Text style={styles.arrivedPageSubtitle}>Document vehicle condition before starting diagnosis.</Text>
+          <Text style={[styles.arrivedPageSubtitle, { marginTop: -3 }]}>Document vehicle condition before starting diagnosis.</Text>
 
           <View style={styles.arrivedChecklistCard}>
             <View style={styles.arrivedChecklistBox}>
@@ -2969,9 +2946,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={styles.mapBubble}><Text style={styles.mapBubbleTime}>{liveEta || job.eta || '—'}</Text><Text style={styles.mapBubbleText}>{reachedRank >= jobStatusRank('en_route') ? 'on route' : 'away'}</Text></View>
           </View>
 
-        <View style={styles.jobProgressCard}>
-          <JobStepper steps={JOB_STEPS} currentIndex={currentStepIndex} />
-        </View>
 
         <View style={styles.requestBriefCard}>
           <Text style={styles.jobDetailHeading}>Job Details</Text>
@@ -2985,8 +2959,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               accessibilityRole="button"
               accessibilityState={{ expanded: noteOpen }}
             >
-              <View style={[styles.requestInfoIcon, { backgroundColor: '#008DDC' + '18' }]}>
-                <Ionicons name="chatbox-outline" size={16} color="#008DDC" />
+              <View style={[styles.requestInfoIcon, { backgroundColor: '#0053AD' + '18' }]}>
+                <Ionicons name="chatbox-outline" size={16} color="#0053AD" />
               </View>
               <View style={styles.noteFoldText}>
                 <Text style={styles.jobDetailTitle}>Customer Note & Photos</Text>
@@ -3247,120 +3221,6 @@ function formatPhone(raw) {
 // The invoice, laid out exactly like the customer's estimate (CustomerEstimatePreview):
 // the service, a status notice, From / To, the line sections, the totals, then
 // payment and warranty at the bottom.
-function InvoicePreviewModal({ visible, onClose, job, vin, invoiceEstimate, invoiceNumber, invoiceSubtotal, invoiceTax, finalTotal, paymentMethod, approvedRequiredChanges, approveOptional }) {
-  const { provider } = useProvider();
-  const serviceMeta = getServiceMeta(job);
-  const vehicleParts = getVehicleDisplayParts(job);
-  const hasVin = hasKnownVin(job);
-  // A completed job shows the warranty it was completed with; before that, the
-  // provider's current one (Services → Warranty). No line when there's none.
-  const sentDetails = job.orderContext?.serviceDetails;
-  const [currentWarranty, setCurrentWarranty] = useState(null);
-  useEffect(() => {
-    if (visible && !sentDetails) loadWarrantyPolicy().then(setCurrentWarranty);
-  }, [visible, sentDetails]);
-  const warrantyText = warrantyLine(sentDetails ? sentDetails.warranty : currentWarranty);
-  const completedDate = job.completedAt && !isNaN(new Date(job.completedAt).getTime())
-    ? new Date(job.completedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : null;
-  // The order's real payment state: charged only after Complete & Collect.
-  const paymentStatus = job.payment?.status;
-  const notice = paymentStatus === 'paid'
-    ? { icon: 'checkmark-circle', color: '#16A34A', style: null, text: `Paid${completedDate ? ` · ${completedDate}` : ''}` }
-    : paymentStatus === 'payment_failed'
-      ? { icon: 'alert-circle', color: '#DC2626', style: styles.invoiceNoticeFailed, text: 'Payment failed. The customer has been asked to pay the balance in the app.' }
-      : { icon: 'time-outline', color: '#5E646D', style: styles.invoiceNoticePending, text: 'Not charged yet. The card is charged when you complete the job.' };
-  const sections = [
-    { title: 'Labor', items: invoiceEstimate.labor || [] },
-    { title: 'Parts & Materials', items: invoiceEstimate.parts || [] },
-    { title: 'Fees', items: invoiceEstimate.fees || [] },
-    { title: 'Recommended Labor', items: approveOptional ? (invoiceEstimate.optionalLabor || []) : [] },
-    { title: 'Recommended Parts', items: approveOptional ? (invoiceEstimate.optionalParts || []) : [] },
-    { title: 'Additional Work', items: (approvedRequiredChanges || []).map(item => ({ ...item, label: item.label || item.title || item.name })) },
-  ].filter(section => section.items.length > 0);
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.customerEstimateOverlay}>
-        <TouchableOpacity style={styles.navChoiceBackdrop} activeOpacity={1} onPress={onClose} />
-        <View style={styles.customerEstimateCard}>
-          <View style={styles.customerEstimateHeader}>
-            <TouchableOpacity style={styles.noteCloseBtn} activeOpacity={0.8} onPress={onClose}>
-              <Ionicons name="chevron-back" size={22} color="#001941" />
-            </TouchableOpacity>
-            <View style={styles.customerEstimateTitleWrap}>
-              <Text style={styles.customerEstimateTitle}>Invoice</Text>
-              <Text style={styles.customerEstimateSubtitle}>{invoiceNumber}{completedDate ? ` · ${completedDate}` : ''}</Text>
-            </View>
-            <TouchableOpacity style={styles.noteCloseBtn} activeOpacity={0.8} onPress={onClose}>
-              <Ionicons name="close" size={20} color="#001941" />
-            </TouchableOpacity>
-          </View>
-          <ScrollView style={styles.customerEstimateScroll} contentContainerStyle={styles.customerEstimateContent} showsVerticalScrollIndicator={false}>
-            <View style={styles.customerEstimateHero}>
-              <View style={styles.customerEstimateServiceIcon}>
-                <ProblemIcon order={job} fallback={serviceMeta.icon} size={24} color="#0053AD" />
-              </View>
-              <View style={styles.customerEstimateHeroInfo}>
-                <Text style={styles.customerEstimateService} numberOfLines={1}>{serviceMeta.title}</Text>
-                <Text style={styles.customerEstimateVehicle} numberOfLines={2}>{vehicleParts.main}{!!vehicleParts.suffix && <Text style={styles.serviceTypeSuffix}>{vehicleParts.suffix}</Text>}</Text>
-                {hasVin && <Text style={styles.customerEstimateLocation} numberOfLines={1}>VIN {vin}</Text>}
-                <Text style={styles.customerEstimateLocation} numberOfLines={1}>{job.pickup?.address || 'Service location'}</Text>
-              </View>
-            </View>
-
-            <View style={[styles.customerEstimateNotice, notice.style]}>
-              <Ionicons name={notice.icon} size={16} color={notice.color} />
-              <Text style={styles.customerEstimateNoticeText}>{notice.text}</Text>
-            </View>
-
-            <CustomerPreviewSection title="From / To">
-              <InvoicePartyLine label="From" name={provider?.company || 'Provider'} sub={formatPhone(provider?.phone)} />
-              <InvoicePartyLine label="To" name={job.customer?.name || 'Customer'} sub={formatPhone(job.customer?.phone)} />
-            </CustomerPreviewSection>
-
-            {sections.map(section => (
-              <CustomerPreviewSection key={section.title} title={section.title}>
-                {section.items.map((item, index) => <CustomerPreviewLine key={`${section.title}-${item.id || item.label}-${index}`} {...item} />)}
-              </CustomerPreviewSection>
-            ))}
-
-            <View style={styles.customerEstimateTotals}>
-              <CustomerPreviewLine label="Subtotal" amount={invoiceSubtotal} strong />
-              <CustomerPreviewLine label={`Tax (${taxRateLabel(estimateTaxRate(invoiceEstimate))})`} amount={invoiceTax} />
-              {/* The job cost less than the service call fee: the fee is the minimum (backend orderMoney.normalizeEstimate). */}
-              {invoiceEstimate?.minimumApplied && <CustomerPreviewLine label="Minimum charge (service call fee)" amount={invoiceEstimate.minimumCharge} />}
-              <CustomerPreviewLine label="Total" amount={finalTotal} total />
-            </View>
-
-            <View style={styles.customerPreviewOnlyNote}>
-              <Ionicons name="card-outline" size={15} color="#5E646D" />
-              <Text style={styles.customerPreviewOnlyText}>Payment method: {paymentMethod}</Text>
-            </View>
-            {!!warrantyText && (
-              <View style={[styles.customerPreviewOnlyNote, styles.invoiceNoteGap]}>
-                <Ionicons name="shield-checkmark-outline" size={15} color="#16A34A" />
-                <Text style={styles.customerPreviewOnlyText}>{warrantyText}</Text>
-              </View>
-            )}
-          </ScrollView>
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-// A From / To row in the estimate's line style: the role, then the name and contact.
-function InvoicePartyLine({ label, name, sub }) {
-  return (
-    <View style={styles.customerPreviewLine}>
-      <View style={styles.customerPreviewLineInfo}>
-        <Text style={styles.customerPreviewLineMeta}>{label}</Text>
-        <Text style={styles.customerPreviewLineLabel} numberOfLines={1}>{name}</Text>
-      </View>
-      {!!sub && <Text style={styles.invoicePartyContact} numberOfLines={1}>{sub}</Text>}
-    </View>
-  );
-}
 
 export default JobPopupScreen;
 

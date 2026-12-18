@@ -290,7 +290,7 @@ const styles = StyleSheet.create({
   verifBadgeTextVerified: { color: '#16A34A' },
   verifBadgeTextPending: { color: '#D97706' },
 
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: '#5E646D', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 8 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', color: '#5E646D', marginBottom: 8 },
   fieldHint: { fontSize: 12, color: '#9CA3AF', marginTop: 6, marginBottom: 4, lineHeight: 16 },
 
   fieldGroup: {

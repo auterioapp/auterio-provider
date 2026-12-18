@@ -582,7 +582,7 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   pageNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginBottom: 12 },
   content: { paddingHorizontal: 16, paddingBottom: 48 },
-  sectionLabel: { color: '#001941', fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 4, marginTop: 20 },
+  sectionLabel: { color: '#001941', fontSize: 13, fontWeight: '700', marginBottom: 4, marginTop: 20 },
 
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, gap: 12 },

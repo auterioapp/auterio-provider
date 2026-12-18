@@ -548,7 +548,7 @@ const s = StyleSheet.create({
   stepDesc: { fontSize: 14, color: '#5E646D', lineHeight: 20, marginBottom: 24 },
   sectionLabel: {
     fontSize: 12, fontWeight: '700', color: '#374151',
-    textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10,
+    marginBottom: 10,
   },
 
   // Business type
@@ -631,7 +631,7 @@ const s = StyleSheet.create({
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
   reviewIcon: { width: 38, height: 38, borderRadius: 10, backgroundColor: 'rgba(0,83,173,0.1)', alignItems: 'center', justifyContent: 'center' },
   reviewInfo: { flex: 1 },
-  reviewTitle: { color: '#5E646D', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', marginBottom: 3 },
+  reviewTitle: { color: '#5E646D', fontSize: 11, fontWeight: '700', marginBottom: 3 },
   reviewValue: { color: '#001941', fontSize: 13, lineHeight: 18, fontWeight: '600' },
   reviewEdit: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: '#FFF3E8' },
   reviewEditText: { color: '#0053AD', fontSize: 12, fontWeight: '800' },

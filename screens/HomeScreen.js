@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
   viewAllBadge: { backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
   viewAllBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
   demoPromoWrap: { gap: 8, marginBottom: 10 },
-  demoPromoHeading: { color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginLeft: 2, marginBottom: 2 },
+  demoPromoHeading: { color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginLeft: 2, marginBottom: 2 },
   demoPromoCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF7F0', borderRadius: 10, borderWidth: 1.5, borderColor: '#FDCBA6', paddingHorizontal: 14, paddingVertical: 13 },
   demoPromoCardBlue: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
   demoPromoIcon: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },

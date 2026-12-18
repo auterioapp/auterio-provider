@@ -241,7 +241,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingBottom: 48, gap: 24 },
 
   section: { gap: 10 },
-  sectionLabel: { color: '#5E646D', fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.6, marginLeft: 2 },
+  sectionLabel: { color: '#5E646D', fontSize: 12, fontWeight: '600', marginLeft: 2 },
 
   accountCard: {
     flexDirection: 'row', alignItems: 'center', gap: 14,

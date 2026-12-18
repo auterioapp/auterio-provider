@@ -27,7 +27,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
             <Text style={{ color: '#001941', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Suggest Another Time</Text>
             <Text style={{ color: '#5E646D', fontSize: 14, marginBottom: 20 }}>Pick a date and time that works for you.</Text>
 
-            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 }}>Select Date</Text>
+            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Select Date</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }} contentContainerStyle={{ gap: 8 }}>
               {days.map((d, i) => {
                 const sel = selectedDate && d.toDateString() === selectedDate.toDateString();
@@ -42,7 +42,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
               })}
             </ScrollView>
 
-            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 }}>Select Time</Text>
+            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Select Time</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
               {COUNTER_SLOTS.map(slot => {
                 const sel = selectedSlot === slot;
@@ -55,7 +55,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
               })}
             </View>
 
-            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: 10 }}>Message to Client (optional)</Text>
+            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Message to Client (optional)</Text>
             <TextInput
               style={{ backgroundColor: '#F5F6F8', borderRadius: 12, padding: 14, fontSize: 14, color: '#001941', minHeight: 72, textAlignVertical: 'top', borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 20 }}
               placeholder="e.g. We're fully booked on your selected date, but can fit you in on this day!"

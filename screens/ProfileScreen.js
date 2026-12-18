@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
   profileOnlineSwitch: { transform: [{ scaleX: 0.72 }, { scaleY: 0.72 }], marginLeft: -3 },
 
   menuSection: { marginBottom: 6, marginTop: 18 },
-  menuSectionTitle: { color: '#5E646D', fontSize: 11, fontWeight: '700', letterSpacing: 0.6, textTransform: 'uppercase', marginBottom: 8, marginLeft: 2 },
+  menuSectionTitle: { color: '#5E646D', fontSize: 11, fontWeight: '700', marginBottom: 8, marginLeft: 2 },
   menuList: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden' },
   menuItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
   menuItemRequired: { backgroundColor: '#FFFBEB' },

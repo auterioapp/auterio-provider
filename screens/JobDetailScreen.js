@@ -140,9 +140,6 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
           </View>
         </View>
 
-        <View style={styles.jobCard}>
-          <JobStepper steps={JOB_STEPS} currentIndex={currentStepIndex} />
-        </View>
 
         <View style={styles.jobBriefCard}>
           <Text style={styles.jobDetailHeading}>Job Details</Text>
@@ -382,7 +379,7 @@ const styles = StyleSheet.create({
   noteModalTitle: { color: '#001941', fontSize: 15, fontWeight: '700' },
   noteModalText: { color: '#001941', fontSize: 14, lineHeight: 20, fontWeight: '400' },
   noteFilesBlock: { marginTop: 14, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#ECEEF0' },
-  noteFilesTitle: { color: '#8B9098', fontSize: 10, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 8 },
+  noteFilesTitle: { color: '#8B9098', fontSize: 10, fontWeight: '700', marginBottom: 8 },
   noteFileRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   noteFileIcon: { width: 28, height: 28, borderRadius: 7, backgroundColor: '#FFF0EB', alignItems: 'center', justifyContent: 'center' },
   noteFileName: { flex: 1, color: '#001941', fontSize: 13, fontWeight: '500' },
