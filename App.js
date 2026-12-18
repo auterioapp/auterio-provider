@@ -940,7 +940,7 @@ function AppInner() {
     } else if (['estimate_approved', 'estimate_declined', 'change_request', 'order_status', 'order_cancelled', 'order_confirmed', 'order_released'].includes(data.type)) {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'jobs')));
       loadProviderJobsFromBackend(provider.id);
-    } else if (data.type === 'verification_update') {
+    } else if (data.type === 'verification_update' || data.type === 'auto_offline') {
       syncProviderProfile();
     } else if (data.type === 'new_review') {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile')));
@@ -995,6 +995,11 @@ function AppInner() {
       if (data?.type === 'order_released') {
         refreshAfterCancelRef.current?.();
         showToast(notification.request.content.title || 'The customer chose another provider.', 'info');
+      }
+      // Working hours over (backend jobs/autoOfflineJob.js): the switch shows Offline.
+      if (data?.type === 'auto_offline') {
+        setOnlineState(false);
+        showToast("Your working hours are over. You're offline now.", 'info');
       }
       // The customer cancelled: refresh so the job leaves the list right away.
       if (data?.type === 'order_cancelled') {

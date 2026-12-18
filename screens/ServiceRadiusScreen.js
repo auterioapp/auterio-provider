@@ -35,6 +35,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
   const [here, setHere] = useState(null); // the phone's position, until there's an address
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [locating, setLocating] = useState(false);
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
@@ -82,6 +83,36 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
       } catch {}
     })();
   }, [visible]);
+
+  // "Use my current location": the phone's position and the street there
+  // (server GET /geocode/reverse), into the address field; Save keeps both.
+  const useCurrentLocation = async () => {
+    if (locating) return;
+    setLocating(true);
+    setError('');
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        setError('Allow location access in Settings to use your current location.');
+        return;
+      }
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      const point = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
+      const res = await authorizedFetch(`${API_URL}/geocode/reverse?lat=${point.latitude}&lng=${point.longitude}`);
+      const found = res.ok ? (await res.json())?.address : null;
+      if (!found) {
+        setError("Couldn't find the address here. Type it instead.");
+        return;
+      }
+      setAddress(found);
+      setSpot(point);
+      setHere(point);
+    } catch {
+      setError("Couldn't get your location. Try again or type the address.");
+    } finally {
+      setLocating(false);
+    }
+  };
 
   const center = spot || here || FALLBACK_CENTER;
   const hasAddress = address.trim().length > 0;
@@ -143,6 +174,10 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
             onFocus={() => setTimeout(() => scrollRef.current?.scrollTo({ y: 0, animated: true }), 250)}
             placeholder="123 Main St, City, State"
           />
+          <TouchableOpacity style={styles.locateBtn} onPress={useCurrentLocation} disabled={locating} activeOpacity={0.7} accessibilityRole="button">
+            {locating ? <ActivityIndicator size="small" color={ICON.primary} /> : <Ionicons name="locate" size={18} color={ICON.primary} />}
+            <Text style={styles.locateText}>{locating ? 'Finding your location…' : 'Use my current location'}</Text>
+          </TouchableOpacity>
 
           {showRadius && !keyboardOpen && (
             <View style={styles.sliderCard}>
@@ -214,6 +249,8 @@ const styles = StyleSheet.create({
   topContent: { paddingHorizontal: 16, paddingBottom: 12 },
   subtitle: { color: '#5E646D', fontSize: 14, lineHeight: 20, marginBottom: 14 },
   label: { color: '#001941', fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  locateBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 10 },
+  locateText: { color: '#0053AD', fontSize: 14, fontWeight: '600' },
   sliderCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', padding: 14, marginTop: 12 },
   sliderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sliderLabel: { color: '#001941', fontSize: 15, fontWeight: '700' },
