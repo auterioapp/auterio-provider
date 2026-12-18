@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 
 const TYPES = [
-  { key: 'mobile', icon: 'car-outline', title: 'Mobile Provider', sub: 'You drive to the customer\'s location', color: '#0053AD', bg: 'rgba(0,83,173,0.08)' },
-  { key: 'shop', icon: 'business-outline', title: 'Shop / Service Center', sub: 'Customers bring their vehicle to you', color: '#008DDC', bg: 'rgba(0,141,220,0.08)' },
-  { key: 'both', icon: 'git-merge-outline', title: 'Mobile + Shop', sub: 'You offer both on-site and in-shop service', color: '#16A34A', bg: 'rgba(22,163,74,0.08)' },
+  { key: 'mobile', icon: 'navigate-outline', title: 'Mobile Service', sub: 'You drive to the customer\'s location', color: '#0053AD', bg: 'rgba(0,83,173,0.08)' },
+  { key: 'shop', icon: 'business-outline', title: 'Repair Shop', sub: 'Customers bring their vehicle to you', color: '#008DDC', bg: 'rgba(0,141,220,0.08)' },
+  { key: 'both', icon: 'git-merge-outline', title: 'Mobile Service + Shop', sub: 'You offer both on-site and in-shop service', color: '#16A34A', bg: 'rgba(22,163,74,0.08)' },
 ];
 
 export default function BusinessProfileScreen({ visible, providerType, onClose, onSave }) {
@@ -49,7 +49,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
       >
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Business Type</Text>
           <View style={{ width: 36 }} />
@@ -71,7 +71,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
                   onPress={() => selectType(t.key)}
                 >
                   <View style={[styles.typeIcon, { backgroundColor: selected ? t.bg : '#F2F5F9' }]}>
-                    <Ionicons name={t.icon} size={20} color={selected ? t.color : '#5E646D'} />
+                    <AppIcon name={t.icon} size={20} color={selected ? t.color : '#5E646D'} />
                   </View>
                   <View style={styles.typeInfo}>
                     <Text style={[styles.typeTitle, selected && { color: t.color }]}>{t.title}</Text>
@@ -85,7 +85,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
             })}
           </View>
 
-          <Text style={styles.subtitle}>Choose how customers find and book you. Mobile providers get dispatched to the customer, Shop providers get walk-ins and scheduled visits, and Mobile + Shop covers both. Changes apply immediately.</Text>
+          <Text style={styles.subtitle}>Choose how customers find and book you. Mobile Service goes to the customer, a Repair Shop gets walk-ins and scheduled visits, and Mobile Service + Shop covers both. Changes apply immediately.</Text>
         </ScrollView>
       </KeyboardAvoidingView>
       </Animated.View>

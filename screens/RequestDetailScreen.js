@@ -137,7 +137,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
       value: String(item.value),
     }));
   const locationRows = [
-    { key: 'pickup', icon: 'location-outline', color: '#7C3AED', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
+    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#EF4444', label: 'Drop-off Location', value: dropoffAddress }] : []),
     // Distance and payout are in the summary card at the top.
   ];

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 
 export default function AppSettingsScreen({ visible, onClose }) {
   const [pushEnabled, setPushEnabled] = useState(true);
@@ -25,7 +25,7 @@ export default function AppSettingsScreen({ visible, onClose }) {
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>App Settings</Text>
           <View style={styles.headerRight} />
@@ -100,7 +100,7 @@ function SelectRow({ label, value, onPress }) {
       <Text style={styles.rowLabel}>{label}</Text>
       <View style={styles.selectRight}>
         <Text style={styles.selectValue}>{value}</Text>
-        <Ionicons name="chevron-forward" size={16} color="#C8CDD4" />
+        <AppIcon name="chevron-forward" size={16} color="#C8CDD4" />
       </View>
     </TouchableOpacity>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authorizedFetch } from '../apiClient';
 import { API_URL } from '../constants';
@@ -97,7 +97,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={20} color="#001941" />
+            <AppIcon name="arrow-back" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Account Info</Text>
           <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.7} disabled={isDemoAccount}>
@@ -113,7 +113,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
               activeOpacity={0.8}
               onPress={() => Alert.alert('Profile Photo', 'This feature is coming soon.')}
             >
-              <Ionicons name="camera-outline" size={26} color="#5E646D" />
+              <AppIcon name="camera-outline" size={26} color="#5E646D" />
             </TouchableOpacity>
             <View style={styles.heroInfo}>
               <View style={styles.heroNameRow}>
@@ -124,7 +124,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
                 verificationStatus === 'verified' && styles.verifBadgeVerified,
                 verificationStatus === 'pending_review' && styles.verifBadgePending,
               ]}>
-                <Ionicons
+                <AppIcon
                   name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'}
                   size={11}
                   color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : '#9CA3AF'}
@@ -143,11 +143,11 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
 
           <Text style={styles.sectionLabel}>Personal Information</Text>
           <View style={styles.fieldGroup}>
-            <FieldRow icon="person-outline" label="Full Name" value={name || provider.name} right={<Ionicons name="lock-closed-outline" size={16} color="#C4C9D1" />} />
+            <FieldRow icon="person-outline" label="Full Name" value={name || provider.name} right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />} />
             <View style={styles.sep} />
-            <FieldRow icon="mail-outline" label="Email" value={email} right={<Ionicons name="lock-closed-outline" size={16} color="#C4C9D1" />} />
+            <FieldRow icon="mail-outline" label="Email" value={email} right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />} />
             <View style={styles.sep} />
-            <FieldRow icon="call-outline" label="Phone" value={formatPhone(phone || provider.phone)} right={<Ionicons name="lock-closed-outline" size={16} color="#C4C9D1" />} />
+            <FieldRow icon="call-outline" label="Phone" value={formatPhone(phone || provider.phone)} right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />} />
           </View>
           <Text style={styles.fieldHint}>Name, email and phone can only be changed through Support for security reasons.</Text>
 
@@ -158,14 +158,14 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
               label="Business Name"
               value={companyName}
               hint="This name is shown to customers when they search for providers."
-              right={<Ionicons name="lock-closed-outline" size={16} color="#C4C9D1" />}
+              right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />}
               iconMid
             />
             <View style={styles.sep} />
             {editingDescription ? (
               <View style={[styles.fieldRow, styles.fieldIconTopRow]}>
                 <View style={[styles.fieldIcon, styles.fieldIconTop]}>
-                  <Ionicons name="document-text-outline" size={18} color="#5E646D" />
+                  <AppIcon name="document-text-outline" size={18} color="#5E646D" />
                 </View>
                 <View style={styles.fieldContent}>
                   <Text style={styles.fieldLabel}>Business Description (Optional)</Text>
@@ -187,7 +187,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
                   activeOpacity={0.7}
                   onPress={() => { saveDescription(description); setEditingDescription(false); }}
                 >
-                  <Ionicons name="checkmark" size={18} color="#16A34A" />
+                  <AppIcon name="checkmark" size={18} color="#16A34A" />
                 </TouchableOpacity>
               </View>
             ) : (
@@ -197,13 +197,13 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
                 onPress={() => !isDemoAccount && setEditingDescription(true)}
               >
                 <View style={styles.fieldIcon}>
-                  <Ionicons name="document-text-outline" size={18} color="#5E646D" />
+                  <AppIcon name="document-text-outline" size={18} color="#5E646D" />
                 </View>
                 <View style={styles.fieldContent}>
                   <Text style={styles.fieldLabel}>Business Description (Optional)</Text>
                   <Text style={styles.fieldValue} numberOfLines={1}>{description || 'Add a description'}</Text>
                 </View>
-                {!isDemoAccount && <Ionicons name="chevron-forward" size={16} color="#C4C9D1" />}
+                {!isDemoAccount && <AppIcon name="chevron-forward" size={16} color="#C4C9D1" />}
               </TouchableOpacity>
             )}
             <View style={styles.sep} />
@@ -224,16 +224,16 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
               onPress={() => Alert.alert('Change Password', 'This feature is coming soon.')}
             >
               <View style={styles.fieldIcon}>
-                <Ionicons name="lock-closed-outline" size={18} color="#5E646D" />
+                <AppIcon name="lock-closed-outline" size={18} color="#5E646D" />
               </View>
               <Text style={styles.navRowLabel}>Change Password</Text>
-              <Ionicons name="chevron-forward" size={16} color="#C4C9D1" />
+              <AppIcon name="chevron-forward" size={16} color="#C4C9D1" />
             </TouchableOpacity>
           </View>
 
           {!isDemoAccount && (
             <TouchableOpacity style={styles.deleteCard} activeOpacity={0.84} onPress={handleDeleteAccount}>
-              <Ionicons name="trash-outline" size={20} color="#DC2626" />
+              <AppIcon name="trash-outline" size={20} color="#DC2626" />
               <Text style={styles.deleteText}>Delete Account</Text>
             </TouchableOpacity>
           )}
@@ -250,7 +250,7 @@ function FieldRow({ icon, label, value, mono, hint, right, iconTop, iconMid }) {
     <View>
       <View style={[styles.fieldRow, !!hint && styles.fieldRowNoBottomPad]}>
         <View style={[styles.fieldIcon, iconTop && styles.fieldIconTop, iconMid && styles.fieldIconMid]}>
-          <Ionicons name={icon} size={18} color="#5E646D" />
+          <AppIcon name={icon} size={18} color="#5E646D" />
         </View>
         <View style={styles.fieldContent}>
           <Text style={styles.fieldLabel}>{label}</Text>

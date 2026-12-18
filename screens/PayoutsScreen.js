@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, AppState, Dimensions, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { authorizedFetch } from '../apiClient';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -96,7 +96,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
 
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Payout & Banking</Text>
           <View style={styles.headerRight} />
@@ -111,7 +111,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
             {bank ? (
               <View style={styles.accountCard}>
                 <View style={styles.accountIconWrap}>
-                  <Ionicons name="card-outline" size={20} color="#008DDC" />
+                  <AppIcon name="card-outline" size={20} color="#008DDC" />
                 </View>
                 <View style={styles.accountInfo}>
                   <Text style={styles.accountName}>{bank.bankName} Checking</Text>
@@ -134,7 +134,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
             ) : (
               <View style={styles.emptyAccountCard}>
                 <View style={styles.emptyIconWrap}>
-                  <Ionicons name="card-outline" size={24} color="#9CA3AF" />
+                  <AppIcon name="card-outline" size={24} color="#9CA3AF" />
                 </View>
                 <Text style={styles.emptyAccountTitle}>No bank account linked</Text>
                 <Text style={styles.emptyAccountSub}>Add a bank account to receive payouts</Text>
@@ -150,7 +150,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
               >
                 {connecting
                   ? <ActivityIndicator size="small" color="#0053AD" />
-                  : <Ionicons name="add-circle-outline" size={17} color="#0053AD" />
+                  : <AppIcon name="add-circle-outline" size={17} color="#0053AD" />
                 }
                 <Text style={styles.addAccountText}>
                   {connecting ? 'Opening setup...' : bank ? 'Add another account' : 'Add bank account'}
@@ -166,7 +166,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
 
               <View style={[styles.optionRow, styles.optionRowDisabled]}>
                 <View style={[styles.optionIcon, styles.optionIconDisabled]}>
-                  <Ionicons name="flash" size={19} color="#B9BFC8" />
+                  <AppIcon name="flash" size={19} color="#B9BFC8" />
                 </View>
                 <View style={styles.optionInfo}>
                   <View style={styles.optionTitleRow}>
@@ -184,7 +184,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
 
               <View style={[styles.optionRow, styles.optionRowDisabled]}>
                 <View style={[styles.optionIcon, styles.optionIconDisabled]}>
-                  <Ionicons name="calendar-outline" size={19} color="#B9BFC8" />
+                  <AppIcon name="calendar-outline" size={19} color="#B9BFC8" />
                 </View>
                 <View style={styles.optionInfo}>
                   <View style={styles.optionTitleRow}>
@@ -204,7 +204,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
           {/* Account status */}
           {!isDemo && account?.connected && !account?.payoutsEnabled && (
             <View style={styles.warningCard}>
-              <Ionicons name="time-outline" size={20} color="#D97706" />
+              <AppIcon name="time-outline" size={20} color="#D97706" />
               <View style={styles.warningInfo}>
                 <Text style={styles.warningTitle}>Verification in progress</Text>
                 <Text style={styles.warningSub}>Stripe is reviewing your account. Payouts will be enabled shortly.</Text>
@@ -215,7 +215,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
           {/* Security */}
           <View style={styles.securityCard}>
             <View style={styles.securityIconWrap}>
-              <Ionicons name="shield-checkmark" size={20} color="#008DDC" />
+              <AppIcon name="shield-checkmark" size={20} color="#008DDC" />
             </View>
             <View style={styles.securityInfo}>
               <Text style={styles.securityTitle}>Your earnings are protected</Text>

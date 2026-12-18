@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   incomingBtnDecline: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: 'rgba(0,83,173,0.15)' },
   incomingBtnDeclineText: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
   incomingBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRightWidth: 1, borderRightColor: 'rgba(0,83,173,0.15)' },
-  incomingBtnScheduleText: { color: '#7C3AED', fontSize: 13, fontWeight: '700' },
+  incomingBtnScheduleText: { color: '#0053AD', fontSize: 13, fontWeight: '700' },
   incomingBtnAccept: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A' },
   incomingBtnAcceptText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   incomingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },

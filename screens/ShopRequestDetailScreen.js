@@ -1070,7 +1070,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               <EstimateLine label="Parts Subtotal" amount={estimate.partsSubtotal} strong mutedLabel />
             </EstimateSection>
 
-            <EstimateSection title="Fees" icon="cash-outline" color="#7C3AED">
+            <EstimateSection title="Fees" icon="cash-outline" color="#0053AD">
               {estimate.fees.map((item, i) => <EstimateLine key={`${item.label}-${i}`} {...item} />)}
               {estimate.fees.length === 0 && <EstimateLine label="No fees applied" amount={0} mutedLabel />}
             </EstimateSection>

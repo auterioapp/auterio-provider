@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Modal, RefreshControl, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { authorizedFetch } from '../apiClient';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -123,33 +123,33 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
         {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Calendar</Text>
           <TouchableOpacity onPress={() => loadAppointments(true)} style={styles.refreshBtn} activeOpacity={0.7}>
-            <Ionicons name="refresh-outline" size={20} color="#001941" />
+            <AppIcon name="refresh-outline" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
         {providerType === 'mobile' ? (
           <View style={styles.unavailableBox}>
-            <Ionicons name="calendar-outline" size={32} color="#C8CDD4" />
+            <AppIcon name="calendar-outline" size={32} color="#C8CDD4" />
             <Text style={styles.unavailableTitle}>Scheduling isn't available for Mobile providers</Text>
-            <Text style={styles.unavailableText}>Mobile jobs are handled on-demand. Switch to Shop or Mobile + Shop in Business Type to start accepting scheduled appointments.</Text>
+            <Text style={styles.unavailableText}>Mobile Service jobs are handled on demand. Switch to Repair Shop or Mobile Service + Shop in Business Type to start accepting scheduled appointments.</Text>
           </View>
         ) : (
         <>
         {/* Week navigator */}
         <View style={styles.weekNav}>
           <TouchableOpacity style={styles.weekArrow} onPress={() => changeWeek(-1)} activeOpacity={0.7}>
-            <Ionicons name="chevron-back" size={20} color="#001941" />
+            <AppIcon name="chevron-back" size={20} color="#001941" />
           </TouchableOpacity>
           <View style={styles.weekLabelWrap}>
             <Text style={styles.weekLabel}>{fmtWeekRange(weekStart)}</Text>
             <Text style={styles.weekCount}>{weekTotal} appointment{weekTotal !== 1 ? 's' : ''}</Text>
           </View>
           <TouchableOpacity style={styles.weekArrow} onPress={() => changeWeek(1)} activeOpacity={0.7}>
-            <Ionicons name="chevron-forward" size={20} color="#001941" />
+            <AppIcon name="chevron-forward" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -172,7 +172,7 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
 
         {loading ? (
           <View style={styles.loadingBox}>
-            <ActivityIndicator size="large" color="#7C3AED" />
+            <ActivityIndicator size="large" color="#0053AD" />
           </View>
         ) : (
           <ScrollView
@@ -182,7 +182,7 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
           >
             {loadError && (
               <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
+                <AppIcon name="alert-circle-outline" size={16} color="#DC2626" />
                 <Text style={styles.errorBannerText}>Couldn't refresh appointments — showing the last loaded data. Pull down to retry.</Text>
               </View>
             )}
@@ -269,13 +269,13 @@ const styles = StyleSheet.create({
   dayStrip: { flexDirection: 'row', backgroundColor: '#FFFFFF', paddingVertical: 10, paddingHorizontal: 8, borderBottomWidth: 1, borderBottomColor: '#ECEEF0' },
   dayStripCell: { flex: 1, alignItems: 'center', gap: 4 },
   dayStripName: { color: '#9CA3AF', fontSize: 11, fontWeight: '600' },
-  dayStripNameToday: { color: '#7C3AED' },
+  dayStripNameToday: { color: '#0053AD' },
   dayStripNum: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  dayStripNumToday: { backgroundColor: '#7C3AED' },
-  dayStripNumBusy: { borderWidth: 1.5, borderColor: '#7C3AED' },
+  dayStripNumToday: { backgroundColor: '#0053AD' },
+  dayStripNumBusy: { borderWidth: 1.5, borderColor: '#0053AD' },
   dayStripNumText: { color: '#001941', fontSize: 14, fontWeight: '700' },
   dayStripNumTextToday: { color: '#FFFFFF' },
-  dayDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#7C3AED' },
+  dayDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: '#0053AD' },
 
   loadingBox: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 40 },
@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   daySection: { marginBottom: 16 },
   daySectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 },
   daySectionTitle: { color: '#001941', fontSize: 14, fontWeight: '700' },
-  daySectionTitleToday: { color: '#7C3AED' },
+  daySectionTitleToday: { color: '#0053AD' },
   daySectionTitlePast: { color: '#9CA3AF' },
   daySectionDate: { color: '#9CA3AF', fontSize: 12, fontWeight: '600' },
 

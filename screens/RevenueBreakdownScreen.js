@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   periodOption: { paddingHorizontal: 16, paddingVertical: 12 },
   periodOptionActive: { backgroundColor: '#F3EEFF' },
   periodOptionText: { color: '#374151', fontSize: 14, fontWeight: '500' },
-  periodOptionTextActive: { color: '#7C3AED', fontWeight: '700' },
+  periodOptionTextActive: { color: '#0053AD', fontWeight: '700' },
   chartWrapper: { alignItems: 'center', marginVertical: 8 },
   periodEmpty: { alignItems: 'center', paddingVertical: 48 },
   legendCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16, marginBottom: 12 },

@@ -6,7 +6,7 @@ import CalendarPickerModal from './CalendarPickerModal';
 const QUICK_OPTIONS = [
   { icon: 'partly-sunny-outline', color: '#F97316', label: 'Tomorrow\nMorning', sub: '8:00 AM – 12:00 PM', day: 1, time: '8:00 AM' },
   { icon: 'sunny-outline',        color: '#F97316', label: 'Tomorrow\nAfternoon', sub: '12:00 PM – 5:00 PM', day: 1, time: '12:00 PM' },
-  { icon: 'calendar-outline',     color: '#7C3AED', label: 'Pick Custom\nDate & Time', sub: 'Choose manually', day: null, time: null },
+  { icon: 'calendar-outline',     color: '#0053AD', label: 'Pick Custom\nDate & Time', sub: 'Choose manually', day: null, time: null },
 ];
 
 function AppointmentModal({ order, onClose, onConfirm }) {

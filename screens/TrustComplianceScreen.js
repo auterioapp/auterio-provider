@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 
 const DEMO_DOCUMENTS = [
   { id: 'license',    title: 'Driver License',    icon: 'document-text-outline',    status: 'Verified',   meta: 'Expires Sep 18, 2026' },
@@ -45,7 +45,7 @@ export default function TrustComplianceScreen({ visible, onClose, verificationSt
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Trust & Compliance</Text>
           <View style={styles.headerRight} />
@@ -54,7 +54,7 @@ export default function TrustComplianceScreen({ visible, onClose, verificationSt
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {!isVerified && (
             <View style={[styles.statusBanner, isPending ? styles.statusBannerPending : styles.statusBannerUnverified]}>
-              <Ionicons name={isPending ? 'time-outline' : 'alert-circle-outline'} size={18} color={isPending ? '#D97706' : '#9CA3AF'} />
+              <AppIcon name={isPending ? 'time-outline' : 'alert-circle-outline'} size={18} color={isPending ? '#D97706' : '#9CA3AF'} />
               <Text style={[styles.statusBannerText, isPending && styles.statusBannerTextPending]}>
                 {isPending ? 'Your documents are under review. We\'ll notify you once verified.' : 'Upload your documents to activate your account and start receiving orders.'}
               </Text>
@@ -70,7 +70,7 @@ export default function TrustComplianceScreen({ visible, onClose, verificationSt
                 onPress={() => Alert.alert(doc.title, `Status: ${doc.status}${doc.meta ? '\n' + doc.meta : ''}`)}
               >
                 <View style={styles.iconBox}>
-                  <Ionicons name={doc.icon} size={22} color="#001941" />
+                  <AppIcon name={doc.icon} size={22} color="#001941" />
                 </View>
                 <View style={styles.info}>
                   <Text style={styles.docTitle}>{doc.title}</Text>
@@ -79,7 +79,7 @@ export default function TrustComplianceScreen({ visible, onClose, verificationSt
                   </Text>
                 </View>
                 {!!doc.meta && <Text style={styles.docMeta}>{doc.meta}</Text>}
-                <Ionicons name="chevron-forward" size={16} color="#C8CDD4" style={styles.chevron} />
+                <AppIcon name="chevron-forward" size={16} color="#C8CDD4" style={styles.chevron} />
               </TouchableOpacity>
             ))}
           </View>

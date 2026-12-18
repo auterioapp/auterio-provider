@@ -67,8 +67,8 @@ function fmtTime(h, m, p) {
 function Step1_BusinessType({ value, onChange }) {
   const options = [
     { id: 'mobile', icon: 'car-outline',            title: 'Mobile Service', desc: 'You travel to the customer' },
-    { id: 'shop',   icon: 'business-outline',        title: 'Shop',   desc: 'Customer comes to you' },
-    { id: 'both',   icon: 'swap-horizontal-outline', title: 'Both',   desc: 'Mobile Service and shop' },
+    { id: 'shop',   icon: 'business-outline',        title: 'Repair Shop',   desc: 'Customer comes to you' },
+    { id: 'both',   icon: 'swap-horizontal-outline', title: 'Mobile Service + Shop',   desc: 'You go to customers and they come to you' },
   ];
   return (
     <View style={s.stepContent}>
@@ -258,7 +258,7 @@ function ReviewRow({ icon, title, value, onEdit }) {
 }
 
 function Step5_Review({ providerType, services, vehicles, days, radius, address, onEdit }) {
-  const typeLabel = providerType === 'mobile' ? 'Mobile Provider' : providerType === 'shop' ? 'Shop / Service Center' : 'Mobile + Shop';
+  const typeLabel = providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop';
   const activeDays = days.filter(day => day.enabled).map(day => day.label.slice(0, 3)).join(', ');
   const area = providerType === 'mobile' ? `${radius} mile service radius` : providerType === 'shop' ? address : `${radius} mile radius · ${address || 'No shop address'}`;
   return (

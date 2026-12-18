@@ -1,5 +1,5 @@
 import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // A temporary page for what isn't ready yet (Support, Performance, the Privacy
@@ -20,14 +20,14 @@ export default function ComingSoonScreen({ page, onClose }) {
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>{info?.title}</Text>
           <View style={styles.backBtn} />
         </View>
         <View style={styles.body}>
           <View style={styles.icon}>
-            <Ionicons name={info?.icon || 'time-outline'} size={30} color="#0053AD" />
+            <AppIcon name={info?.icon || 'time-outline'} size={30} color="#0053AD" />
           </View>
           <Text style={styles.title}>Coming soon</Text>
           <Text style={styles.text}>{info?.text}</Text>

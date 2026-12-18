@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Keyboard, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MapView, { Circle, Marker } from 'react-native-maps';
 import { MAP_PROVIDER } from '../components/mapProvider';
@@ -156,7 +155,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={[styles.header, { paddingTop: Math.max(insets.top, 44) + 8 }]}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7} accessibilityLabel="Back">
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Location</Text>
           <View style={styles.headerRight} />
@@ -175,7 +174,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
             placeholder="123 Main St, City, State"
           />
           <TouchableOpacity style={styles.locateBtn} onPress={useCurrentLocation} disabled={locating} activeOpacity={0.7} accessibilityRole="button">
-            {locating ? <ActivityIndicator size="small" color={ICON.primary} /> : <Ionicons name="locate" size={18} color={ICON.primary} />}
+            {locating ? <ActivityIndicator size="small" color={ICON.primary} /> : <AppIcon name="locate" size={18} color={ICON.primary} />}
             <Text style={styles.locateText}>{locating ? 'Finding your location…' : 'Use my current location'}</Text>
           </TouchableOpacity>
 
@@ -212,7 +211,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
                 )}
                 {(spot || here) && (
                   <Marker coordinate={center} anchor={{ x: 0.5, y: 1 }}>
-                    <Ionicons name="location" size={34} color={ICON.primary} />
+                    <AppIcon name="location" size={34} color={ICON.primary} />
                   </Marker>
                 )}
               </MapView>

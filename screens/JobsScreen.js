@@ -93,6 +93,15 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
           )}
         </View>
 
+        {/* The calendar of bookings (also the icon in the header). */}
+        {tabKey === 'scheduled' && (
+          <TouchableOpacity style={styles.openCalendarRow} activeOpacity={0.7} onPress={() => setCalendarOpen(true)}>
+            <AppIcon name="calendar-outline" size={16} color={ICON.primary} />
+            <Text style={styles.openCalendarText}>Open calendar</Text>
+            <AppIcon name="chevron-forward" size={14} color={ICON.primary} />
+          </TouchableOpacity>
+        )}
+
         {tabKey === 'scheduled' && !!pageJobs.length && (
           <View style={styles.scheduleNoticeBanner}>
             <AppIcon name="information-circle-outline" size={16} color={ICON.secondary} />
@@ -408,6 +417,8 @@ const styles = StyleSheet.create({
   jobCardAside: { alignItems: 'flex-end', flexShrink: 0 },
   jobCardPrice: { color: '#001941', fontSize: 15, fontWeight: '800' },
   jobCardNum: { color: '#5E646D', fontSize: 11, fontWeight: '600', marginTop: 4 },
+  openCalendarRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, marginTop: 4 },
+  openCalendarText: { color: '#0053AD', fontSize: 14, fontWeight: '600' },
   scheduleNoticeBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', borderRadius: 10, padding: 11, marginTop: 12 },
   scheduleNoticeText: { color: '#1D4ED8', fontSize: 12, fontWeight: '600', flex: 1 },
   miniProgressRow: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 8, position: 'relative', paddingTop: 1 },

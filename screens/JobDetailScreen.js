@@ -29,7 +29,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
 
   const noteRow = { key: 'note', icon: 'chatbox-outline', color: '#008DDC', label: 'Customer Note', value: customerNote || 'No additional info', chevron: !!(customerNote || customerFiles.length), onPress: (customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined };
   const locationRows = [
-    { key: 'pickup', icon: 'location-outline', color: '#7C3AED', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
+    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#EF4444', label: 'Drop-off Location', value: dropoffAddress }] : []),
     { key: 'payment', icon: 'card-outline', color: '#EAB308', label: 'Payment', value: job.payment?.method ? `${job.payment.method} · Card on file` : 'Card on file' },
     { key: 'payout', icon: 'cash-outline', color: '#EAB308', label: 'Est. Payout', value: total ? formatCurrency(total) : 'TBD' },

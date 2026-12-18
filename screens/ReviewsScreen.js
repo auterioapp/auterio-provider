@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { authorizedFetch } from '../apiClient';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -115,7 +115,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Reviews</Text>
           <View style={styles.headerRight} />
@@ -123,7 +123,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
 
         {!hasReviews ? (
           <View style={styles.emptyState}>
-            <Ionicons name={loadState === 'error' ? 'cloud-offline-outline' : 'star-outline'} size={48} color="#C8CDD4" />
+            <AppIcon name={loadState === 'error' ? 'cloud-offline-outline' : 'star-outline'} size={48} color="#C8CDD4" />
             <Text style={styles.emptyTitle}>
               {loadState === 'loading' ? 'Loading reviews…' : loadState === 'error' ? 'Couldn\'t load reviews' : 'No reviews yet'}
             </Text>
@@ -138,7 +138,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
           <View style={styles.summaryCard}>
             <View style={styles.summaryTop}>
               <Text style={styles.ratingBig}>{ratingData.average}</Text>
-              <Ionicons name="star" size={30} color="#F5B301" style={styles.ratingBigStar} />
+              <AppIcon name="star" size={30} color="#F5B301" style={styles.ratingBigStar} />
             </View>
             <View style={styles.summaryMeta}>
               <Text style={styles.ratingLabel}>{ratingData.label}</Text>
@@ -148,7 +148,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
               {ratingData.distribution.map(({ stars, count }) => (
                 <View key={stars} style={styles.barRow}>
                   <Text style={styles.barStar}>{stars}</Text>
-                  <Ionicons name="star" size={12} color="#F5B301" />
+                  <AppIcon name="star" size={12} color="#F5B301" />
                   <View style={styles.barTrack}>
                     <View style={[styles.barFill, { flex: count || 0.01 }]} />
                     <View style={{ flex: ratingData.total - count }} />
@@ -174,7 +174,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
                 <View style={styles.reviewTop}>
                   <View style={[styles.avatar, { backgroundColor: review.avatarColor }]}>
                     {review.anonymous
-                      ? <Ionicons name="person" size={18} color="#FFFFFF" />
+                      ? <AppIcon name="person" size={18} color="#FFFFFF" />
                       : <Text style={styles.avatarText}>{review.initials}</Text>}
                   </View>
                   <View style={styles.reviewMeta}>
@@ -183,7 +183,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
                   </View>
                   <View style={styles.reviewStars}>
                     {Array.from({ length: review.rating }).map((_, i) => (
-                      <Ionicons key={i} name="star" size={14} color="#F5B301" />
+                      <AppIcon key={i} name="star" size={14} color="#F5B301" />
                     ))}
                   </View>
                 </View>
@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
   barCount: { color: '#5E646D', fontSize: 13, fontWeight: '500', width: 24, textAlign: 'right' },
   recentHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   recentTitle: { color: '#001941', fontSize: 16, fontWeight: '700' },
-  seeAll: { color: '#7C3AED', fontSize: 13, fontWeight: '700' },
+  seeAll: { color: '#0053AD', fontSize: 13, fontWeight: '700' },
   reviewsCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16 },
   reviewItem: { paddingVertical: 16 },
   reviewItemBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },

@@ -33,10 +33,10 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
                 const sel = selectedDate && d.toDateString() === selectedDate.toDateString();
                 return (
                   <TouchableOpacity key={i} onPress={() => setSelectedDate(d)} activeOpacity={0.8}
-                    style={{ width: 56, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: sel ? '#7C3AED' : '#ECEEF0', backgroundColor: sel ? '#F5F0FF' : '#F9FAFB', gap: 3 }}>
-                    <Text style={{ fontSize: 11, fontWeight: '600', color: sel ? '#7C3AED' : '#5E646D' }}>{DAY_NAMES[d.getDay()]}</Text>
-                    <Text style={{ fontSize: 18, fontWeight: '800', color: sel ? '#7C3AED' : '#001941' }}>{d.getDate()}</Text>
-                    <Text style={{ fontSize: 10, fontWeight: '600', color: sel ? '#7C3AED' : '#9CA3AF' }}>{MONTH_NAMES[d.getMonth()]}</Text>
+                    style={{ width: 56, alignItems: 'center', paddingVertical: 10, borderRadius: 12, borderWidth: 1.5, borderColor: sel ? '#0053AD' : '#ECEEF0', backgroundColor: sel ? '#EAF2FC' : '#F9FAFB', gap: 3 }}>
+                    <Text style={{ fontSize: 11, fontWeight: '600', color: sel ? '#0053AD' : '#5E646D' }}>{DAY_NAMES[d.getDay()]}</Text>
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: sel ? '#0053AD' : '#001941' }}>{d.getDate()}</Text>
+                    <Text style={{ fontSize: 10, fontWeight: '600', color: sel ? '#0053AD' : '#9CA3AF' }}>{MONTH_NAMES[d.getMonth()]}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -48,8 +48,8 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
                 const sel = selectedSlot === slot;
                 return (
                   <TouchableOpacity key={slot} onPress={() => setSelectedSlot(slot)} activeOpacity={0.8}
-                    style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1.5, borderColor: sel ? '#7C3AED' : '#ECEEF0', backgroundColor: sel ? '#F5F0FF' : '#F9FAFB' }}>
-                    <Text style={{ fontSize: 13, fontWeight: '700', color: sel ? '#7C3AED' : '#5E646D' }}>{slot}</Text>
+                    style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10, borderWidth: 1.5, borderColor: sel ? '#0053AD' : '#ECEEF0', backgroundColor: sel ? '#EAF2FC' : '#F9FAFB' }}>
+                    <Text style={{ fontSize: 13, fontWeight: '700', color: sel ? '#0053AD' : '#5E646D' }}>{slot}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -67,7 +67,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
             />
 
             <TouchableOpacity
-              style={{ backgroundColor: canSend ? '#7C3AED' : '#D1D5DB', borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginBottom: 10 }}
+              style={{ backgroundColor: canSend ? '#0053AD' : '#D1D5DB', borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginBottom: 10 }}
               activeOpacity={0.84}
               disabled={!canSend}
               onPress={() => {

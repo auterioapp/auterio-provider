@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authorizedFetch } from '../apiClient';
-import PricingScreen from './PricingScreen';
 import { loadPricing } from '../utils/pricingStore';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -161,7 +160,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
   const [shopEnabled, setShopEnabled] = useState(new Set());
   // Vehicles worked on; none saved on the server means every class.
   const [vehicleClasses, setVehicleClasses] = useState(new Set(ALL_VEHICLE_CLASS_IDS));
-  const [pricingOpen, setPricingOpen] = useState(false);
   const [warrantyId, setWarrantyId] = useState('none');
   const [customDays, setCustomDays] = useState('');
   const [customMiles, setCustomMiles] = useState('');
@@ -359,7 +357,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Services</Text>
           <View style={{ width: 36 }} />
@@ -374,7 +372,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
             {VEHICLE_CLASSES.map((item, index) => (
               <View key={item.id} style={[styles.row, index > 0 && styles.rowBorder]}>
                 <View style={styles.iconBox}>
-                  <Ionicons name={item.icon} size={22} color="#001941" />
+                  <AppIcon name={item.icon} size={22} color="#001941" />
                 </View>
                 <View style={styles.info}>
                   <Text style={styles.svcTitle}>{item.title}</Text>
@@ -400,7 +398,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                 {MOBILE_SERVICES.map((svc, index) => (
                   <View key={svc.id} style={[styles.row, index > 0 && styles.rowBorder]}>
                     <View style={styles.iconBox}>
-                      <Ionicons name={svc.icon} size={22} color="#001941" />
+                      <AppIcon name={svc.icon} size={22} color="#001941" />
                     </View>
                     <View style={styles.info}>
                       <Text style={styles.svcTitle}>{svc.title}</Text>
@@ -454,13 +452,13 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                     activeOpacity={0.84}
                     onPress={() => selectWarranty(opt)}
                   >
-                    <Ionicons
+                    <AppIcon
                       name={opt.id === 'none' ? 'shield-outline' : opt.id === 'custom' ? 'create-outline' : 'shield-checkmark-outline'}
                       size={20}
                       color={selected ? '#16A34A' : '#5E646D'}
                     />
                     <Text style={[styles.warrantyLabel, selected && styles.warrantyLabelSelected]}>{opt.label}</Text>
-                    {selected && <Ionicons name="checkmark-circle" size={18} color="#16A34A" style={{ marginLeft: 'auto' }} />}
+                    {selected && <AppIcon name="checkmark-circle" size={18} color="#16A34A" style={{ marginLeft: 'auto' }} />}
                   </TouchableOpacity>
                   {opt.id === 'custom' && selected && (
                     <View style={styles.customWarrantyRow}>
@@ -495,19 +493,8 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
             })}
           </View>
 
-          <TouchableOpacity style={styles.pricingBtn} activeOpacity={0.88} onPress={() => setPricingOpen(true)}>
-            <Ionicons name="settings-outline" size={20} color="#FFFFFF" />
-            <Text style={styles.pricingBtnText}>Pricing & Rates</Text>
-          </TouchableOpacity>
-
-          <View style={styles.infoCard}>
-            <Ionicons name="information-circle-outline" size={16} color="#5E646D" />
-            <Text style={styles.infoText}>Pricing & Rates are used to calculate estimates for all selected services.</Text>
-          </View>
-
         </ScrollView>
 
-        <PricingScreen visible={pricingOpen} onClose={() => setPricingOpen(false)} isDemoAccount={isDemoAccount} />
       </KeyboardAvoidingView>
       </Animated.View>
     </Modal>
@@ -531,7 +518,7 @@ function CategoryList({ enabledIds, expandedIds, onToggleExpand, onToggleService
               activeOpacity={0.84}
             >
               <View style={styles.catIconBox}>
-                <Ionicons name={cat.icon} size={18} color="#001941" />
+                <AppIcon name={cat.icon} size={18} color="#001941" />
               </View>
               <Text style={styles.catLabel}>{cat.label}</Text>
               {enabledCount > 0 && (
@@ -544,7 +531,7 @@ function CategoryList({ enabledIds, expandedIds, onToggleExpand, onToggleService
                   {allOn ? 'Deselect all' : 'Select all'}
                 </Text>
               </TouchableOpacity>
-              <Ionicons
+              <AppIcon
                 name={expanded ? 'chevron-up' : 'chevron-down'}
                 size={16}
                 color="#9CA3AF"
@@ -612,8 +599,4 @@ const styles = StyleSheet.create({
   customWarrantyLabel: { color: '#5E646D', fontSize: 11, fontWeight: '600', marginBottom: 4 },
   customWarrantyInput: { backgroundColor: '#F5F6F8', borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 12, paddingVertical: 9, fontSize: 14, color: '#001941' },
 
-  pricingBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#7C3AED', borderRadius: 16, paddingVertical: 18, marginTop: 20, marginBottom: 14 },
-  pricingBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  infoCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  infoText: { flex: 1, color: '#5E646D', fontSize: 13, lineHeight: 19 },
 });

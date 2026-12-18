@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { authorizedFetch, fetchJson } from '../apiClient';
 import { loadPricing, savePricing, DEFAULT_PRICING } from '../utils/pricingStore';
 import { API_URL } from '../constants';
@@ -11,7 +11,7 @@ function Section({ icon, iconColor, title, children }) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <Ionicons name={icon} size={16} color={iconColor} />
+        <AppIcon name={icon} size={16} color={iconColor} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       <View style={styles.sectionCard}>{children}</View>
@@ -191,7 +191,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Pricing & Rates</Text>
           <TouchableOpacity style={styles.saveBtn} activeOpacity={0.7} onPress={handleSave}>
@@ -263,7 +263,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Additional Fees */}
-          <Section icon="add-circle-outline" iconColor="#7C3AED" title="ADDITIONAL FEES">
+          <Section icon="add-circle-outline" iconColor="#0053AD" title="ADDITIONAL FEES">
             <FeeRow
               label="After Hours Fee"
               sub="Apply for jobs outside regular hours"
@@ -293,7 +293,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>
 
           <View style={styles.footerNote}>
-            <Ionicons name="information-circle-outline" size={16} color="#5E646D" />
+            <AppIcon name="information-circle-outline" size={16} color="#5E646D" />
             <Text style={styles.footerNoteText}>
               These rates are used to generate estimates. Final prices may vary based on job complexity and parts required.
             </Text>

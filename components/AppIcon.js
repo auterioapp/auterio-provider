@@ -52,6 +52,7 @@ const PITWELL = {
   'filter-outline': 'filter',
   'search-outline': 'search',
   refresh: 'refresh',
+  'refresh-outline': 'refresh',
   close: 'close',
   'chevron-forward': 'chevron-right',
 };

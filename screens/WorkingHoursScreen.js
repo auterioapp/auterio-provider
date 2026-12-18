@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Dimensions, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import AppIcon from '../components/AppIcon';
 import { authorizedFetch } from '../apiClient';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -41,7 +41,8 @@ function uiTimeToApi(h, m, p) {
   return `${String(hh).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-export function getHoursSummary(days) {
+export function getHoursSummary(days, { always = false } = {}) {
+  if (always) return 'Open 24/7';
   const enabled = days.filter(d => d.enabled);
   if (!enabled.length) return 'No active days';
   const first = enabled[0];
@@ -54,6 +55,98 @@ export function getHoursSummary(days) {
   const noWeekend = !days.find(d => d.id === 'sat')?.enabled && !days.find(d => d.id === 'sun')?.enabled;
   if (allWeekdays && noWeekend && enabled.length === 5) return `Mon–Fri ${timeStr}`;
   return `${enabled.length} day${enabled.length !== 1 ? 's' : ''} · ${timeStr}`;
+}
+
+// The server's { mon: { enabled, open, close }, … } as the screen's rows, and back.
+function daysFromApi(apiDays, base = INITIAL_DAYS) {
+  return base.map(day => {
+    const d = apiDays?.[day.id];
+    if (!d) return day;
+    const start = apiTimeToUI(d.open);
+    const end = apiTimeToUI(d.close);
+    return { ...day, enabled: d.enabled, startH: start.h, startM: start.m, startP: start.p, endH: end.h, endM: end.m, endP: end.p };
+  });
+}
+function daysToApi(days) {
+  const apiDays = {};
+  days.forEach(day => {
+    apiDays[day.id] = {
+      enabled: day.enabled,
+      open: uiTimeToApi(day.startH, day.startM, day.startP),
+      close: uiTimeToApi(day.endH, day.endM, day.endP),
+    };
+  });
+  return apiDays;
+}
+
+// A switch row: a label, a line under it, the switch on the right.
+function SwitchRow({ label, note, value, onChange }) {
+  return (
+    <View style={styles.switchRow}>
+      <View style={styles.flex}>
+        <Text style={styles.switchLabel}>{label}</Text>
+        {!!note && <Text style={styles.switchNote}>{note}</Text>}
+      </View>
+      <Switch value={value} onValueChange={onChange} trackColor={{ false: '#E6E8EB', true: '#16A34A' }} thumbColor="#FFFFFF" />
+    </View>
+  );
+}
+
+// The seven days, each with a switch and its hours (tap to change them).
+function DayList({ days, setDays, editingId, setEditingId, idPrefix }) {
+  const toggle = (id) => setDays(prev => prev.map(d => d.id === id ? { ...d, enabled: !d.enabled } : d));
+  return (
+    <View style={styles.card}>
+      {days.map((day, index) => {
+        const key = `${idPrefix}-${day.id}`;
+        return (
+          <View key={day.id} style={[styles.dayRow, index > 0 && styles.rowBorder]}>
+            <View style={styles.dayTop}>
+              <Switch
+                value={day.enabled}
+                onValueChange={() => toggle(day.id)}
+                trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
+                thumbColor="#FFFFFF"
+              />
+              <Text style={[styles.dayLabel, !day.enabled && styles.dayLabelOff]}>{day.label}</Text>
+              {day.enabled ? (
+                <TouchableOpacity
+                  style={styles.timeRange}
+                  activeOpacity={0.84}
+                  onPress={() => setEditingId(editingId === key ? null : key)}
+                >
+                  <Text style={styles.timeText}>{fmt(day.startH, day.startM, day.startP)} – {fmt(day.endH, day.endM, day.endP)}</Text>
+                  <AppIcon name={editingId === key ? 'chevron-up' : 'chevron-down'} size={14} color="#0053AD" />
+                </TouchableOpacity>
+              ) : (
+                <Text style={styles.closedText}>Closed</Text>
+              )}
+            </View>
+
+            {editingId === key && day.enabled && (
+              <View style={styles.pickerRow}>
+                <TimeColumn
+                  label="Start"
+                  h={day.startH} m={day.startM} p={day.startP}
+                  onChange={({ h, m, p }) => setDays(prev =>
+                    prev.map(d => d.id === day.id ? { ...d, startH: h, startM: m, startP: p } : d)
+                  )}
+                />
+                <View style={styles.pickerDivider} />
+                <TimeColumn
+                  label="End"
+                  h={day.endH} m={day.endM} p={day.endP}
+                  onChange={({ h, m, p }) => setDays(prev =>
+                    prev.map(d => d.id === day.id ? { ...d, endH: h, endM: m, endP: p } : d)
+                  )}
+                />
+              </View>
+            )}
+          </View>
+        );
+      })}
+    </View>
+  );
 }
 
 function stepHour(h, dir) {
@@ -77,11 +170,11 @@ function TimeColumn({ label, h, m, p, onChange }) {
       <View style={styles.timeBox}>
         <View style={styles.spinnerGroup}>
           <TouchableOpacity onPress={() => onChange({ h: stepHour(h, 1), m, p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-up" size={20} color="#001941" />
+            <AppIcon name="chevron-up" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.timeNum}>{h}</Text>
           <TouchableOpacity onPress={() => onChange({ h: stepHour(h, -1), m, p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-down" size={20} color="#001941" />
+            <AppIcon name="chevron-down" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -89,11 +182,11 @@ function TimeColumn({ label, h, m, p, onChange }) {
 
         <View style={styles.spinnerGroup}>
           <TouchableOpacity onPress={() => onChange({ h, m: stepMinute(m, 1), p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-up" size={20} color="#001941" />
+            <AppIcon name="chevron-up" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.timeNum}>{m.toString().padStart(2, '0')}</Text>
           <TouchableOpacity onPress={() => onChange({ h, m: stepMinute(m, -1), p })} style={styles.arrowBtn} activeOpacity={0.7}>
-            <Ionicons name="chevron-down" size={20} color="#001941" />
+            <AppIcon name="chevron-down" size={20} color="#001941" />
           </TouchableOpacity>
         </View>
 
@@ -118,10 +211,18 @@ function TimeColumn({ label, h, m, p, onChange }) {
   );
 }
 
-export default function WorkingHoursScreen({ visible, onClose, onSave }) {
+// providerType: the business type from the server profile (Profile passes it);
+// without it, the one saved on this phone.
+export default function WorkingHoursScreen({ visible, onClose, onSave, providerType: typeFromProfile }) {
   const { provider } = useProvider();
   const [hasAppointments, setHasAppointments] = useState(false);
+  // 'mobile' | 'shop' | 'both': what the screen asks for (see the render).
+  const [providerType, setProviderType] = useState('mobile');
   const [days, setDays] = useState(INITIAL_DAYS);
+  // Roadside hours: around the clock, or (Mobile & Shop) their own days.
+  const [mobileAlways, setMobileAlways] = useState(false);
+  const [mobileSame, setMobileSame] = useState(true);
+  const [mobileDays, setMobileDays] = useState(INITIAL_DAYS);
   const [slotDuration, setSlotDuration] = useState(60);
   const [editingId, setEditingId] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -144,7 +245,8 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
   useEffect(() => {
     if (visible) {
       loadPricing().then(p => {
-        const pt = p.providerType || 'mobile';
+        const pt = typeFromProfile || p.providerType || 'mobile';
+        setProviderType(pt);
         setHasAppointments(pt === 'shop' || pt === 'both');
       });
       loadSchedule();
@@ -157,14 +259,11 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
     try {
       const res = await authorizedFetch(`${API_URL}/schedules/${provider.id}`);
       const data = await res.json();
-      const newDays = INITIAL_DAYS.map(day => {
-        const d = data.days?.[day.id];
-        if (!d) return day;
-        const start = apiTimeToUI(d.open);
-        const end = apiTimeToUI(d.close);
-        return { ...day, enabled: d.enabled, startH: start.h, startM: start.m, startP: start.p, endH: end.h, endM: end.m, endP: end.p };
-      });
+      const newDays = daysFromApi(data.days);
       setDays(newDays);
+      setMobileAlways(!!data.mobileAlways);
+      setMobileSame(!data.mobileDays);
+      setMobileDays(data.mobileDays ? daysFromApi(data.mobileDays) : newDays);
       setSlotDuration(data.slotDuration || 60);
     } catch {
       setLoadError(true);
@@ -176,16 +275,14 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
   async function handleSave() {
     setSaving(true);
     try {
-      const apiDays = {};
-      days.forEach(day => {
-        apiDays[day.id] = {
-          enabled: day.enabled,
-          open: uiTimeToApi(day.startH, day.startM, day.startP),
-          close: uiTimeToApi(day.endH, day.endM, day.endP),
-        };
-      });
-      const body = { days: apiDays, timezone: deviceTimeZone() };
+      const body = { days: daysToApi(days), timezone: deviceTimeZone() };
       if (hasAppointments) body.slotDuration = slotDuration;
+      // Roadside hours: a shop has none; Mobile uses its days; Mobile & Shop its own
+      // days unless they're the shop's.
+      if (providerType !== 'shop') {
+        body.mobileAlways = mobileAlways;
+        body.mobileDays = providerType === 'both' && !mobileSame && !mobileAlways ? daysToApi(mobileDays) : null;
+      }
       const res = await authorizedFetch(`${API_URL}/schedules/${provider.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -196,7 +293,7 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
         Alert.alert('Couldn\'t save hours', data.error || 'Check your connection and try again.');
         return;
       }
-      onSave?.(days);
+      onSave?.(days, { always: providerType === 'mobile' && mobileAlways });
       Alert.alert('Saved', 'Schedule updated.');
       onClose();
     } catch {
@@ -206,18 +303,15 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
     }
   }
 
-  const toggle = (id) => {
-    setDays(prev => prev.map(d => d.id === id ? { ...d, enabled: !d.enabled } : d));
-  };
 
   return (
     <Modal visible={modalVisible} animationType="none" transparent onRequestClose={onClose}>
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={22} color="#001941" />
+            <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Schedule Settings</Text>
+          <Text style={styles.headerTitle}>Working Hours</Text>
           <TouchableOpacity
             style={styles.saveBtn}
             activeOpacity={0.7}
@@ -225,7 +319,7 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
             disabled={saving}
           >
             {saving
-              ? <ActivityIndicator size="small" color="#7C3AED" />
+              ? <ActivityIndicator size="small" color="#0053AD" />
               : <Text style={styles.saveBtnText}>Save</Text>
             }
           </TouchableOpacity>
@@ -233,66 +327,41 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
 
         {loading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#7C3AED" />
+            <ActivityIndicator size="large" color="#0053AD" />
           </View>
         ) : (
           <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
             {loadError && (
               <View style={styles.errorBanner}>
-                <Ionicons name="alert-circle-outline" size={16} color="#DC2626" />
+                <AppIcon name="alert-circle-outline" size={16} color="#DC2626" />
                 <Text style={styles.errorBannerText}>Couldn't load your saved hours — showing defaults. Close and reopen to retry.</Text>
               </View>
             )}
-            <Text style={styles.sectionNote}>Set your working days, hours, and appointment slot duration.</Text>
+            {/* Mobile: when they take roadside requests (24/7, or by day).
+                Shop: the shop's hours, when customers can book.
+                Mobile & Shop: the shop's hours, then the roadside ones (the same by default). */}
+            <Text style={styles.sectionNote}>
+              {providerType === 'mobile'
+                ? 'When you take roadside requests. At the end of your day you go offline on your own.'
+                : providerType === 'shop'
+                  ? 'When your shop is open. Customers can book only during these hours.'
+                  : 'When your shop is open, and when you take roadside requests.'}
+            </Text>
 
-            <Text style={styles.sectionTitle}>Working Hours</Text>
-            <View style={styles.card}>
-              {days.map((day, index) => (
-                <View key={day.id} style={[styles.dayRow, index > 0 && styles.rowBorder]}>
-                  <View style={styles.dayTop}>
-                    <Switch
-                      value={day.enabled}
-                      onValueChange={() => toggle(day.id)}
-                      trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
-                      thumbColor="#FFFFFF"
-                    />
-                    <Text style={[styles.dayLabel, !day.enabled && styles.dayLabelOff]}>{day.label}</Text>
-                    {day.enabled ? (
-                      <TouchableOpacity
-                        style={styles.timeRange}
-                        activeOpacity={0.84}
-                        onPress={() => setEditingId(editingId === day.id ? null : day.id)}
-                      >
-                        <Text style={styles.timeText}>{fmt(day.startH, day.startM, day.startP)} – {fmt(day.endH, day.endM, day.endP)}</Text>
-                        <Ionicons name={editingId === day.id ? 'chevron-up' : 'chevron-down'} size={14} color="#7C3AED" />
-                      </TouchableOpacity>
-                    ) : (
-                      <Text style={styles.closedText}>Closed</Text>
-                    )}
-                  </View>
-
-                  {editingId === day.id && day.enabled && (
-                    <View style={styles.pickerRow}>
-                      <TimeColumn
-                        label="Start"
-                        h={day.startH} m={day.startM} p={day.startP}
-                        onChange={({ h, m, p }) => setDays(prev =>
-                          prev.map(d => d.id === day.id ? { ...d, startH: h, startM: m, startP: p } : d)
-                        )}
-                      />
-                      <View style={styles.pickerDivider} />
-                      <TimeColumn
-                        label="End"
-                        h={day.endH} m={day.endM} p={day.endP}
-                        onChange={({ h, m, p }) => setDays(prev =>
-                          prev.map(d => d.id === day.id ? { ...d, endH: h, endM: m, endP: p } : d)
-                        )}
-                      />
-                    </View>
-                  )}
+            {providerType === 'mobile' ? (
+              <>
+                <Text style={styles.sectionTitle}>Request Hours</Text>
+                <View style={styles.card}>
+                  <SwitchRow label="Open 24/7" note="Take requests at any time; you're never switched offline." value={mobileAlways} onChange={setMobileAlways} />
                 </View>
-              ))}
-            </View>
+                {!mobileAlways && <DayList days={days} setDays={setDays} editingId={editingId} setEditingId={setEditingId} idPrefix="main" />}
+              </>
+            ) : (
+              <>
+                <Text style={styles.sectionTitle}>Shop Hours</Text>
+                <DayList days={days} setDays={setDays} editingId={editingId} setEditingId={setEditingId} idPrefix="main" />
+              </>
+            )}
 
             {hasAppointments && (
               <>
@@ -315,12 +384,32 @@ export default function WorkingHoursScreen({ visible, onClose, onSave }) {
               </>
             )}
 
+            {providerType === 'both' && (
+              <>
+                <Text style={styles.sectionTitle}>Mobile Service Hours</Text>
+                <View style={styles.card}>
+                  <SwitchRow label="Open 24/7" note="Take roadside requests at any time." value={mobileAlways} onChange={setMobileAlways} />
+                  {!mobileAlways && (
+                    <View style={styles.rowBorder}>
+                      <SwitchRow
+                        label="Same as shop hours"
+                        value={mobileSame}
+                        onChange={(same) => { setMobileSame(same); if (!same) setMobileDays(days); }}
+                      />
+                    </View>
+                  )}
+                </View>
+                {!mobileAlways && !mobileSame && <DayList days={mobileDays} setDays={setMobileDays} editingId={editingId} setEditingId={setEditingId} idPrefix="mobile" />}
+              </>
+            )}
+
             <View style={styles.infoCard}>
-              <Ionicons name="information-circle-outline" size={18} color="#5E646D" />
               <Text style={styles.infoText}>
-                {hasAppointments
-                  ? 'Customers will only be able to book during your working hours. Slot duration determines how many appointments can be booked per day.'
-                  : 'Your working hours are shown to customers when they search for on-demand services.'}
+                {providerType === 'mobile'
+                  ? 'Requests reach you only while you\'re online. After your hours, many providers add an after-hours fee (Pricing).'
+                  : providerType === 'shop'
+                    ? 'Slot duration sets how many appointments can be booked per day.'
+                    : 'Shop hours are for bookings; mobile hours for roadside requests, and you go offline when they end.'}
               </Text>
             </View>
           </ScrollView>
@@ -336,7 +425,7 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   saveBtn: { paddingHorizontal: 4, minWidth: 40, alignItems: 'center' },
-  saveBtnText: { color: '#7C3AED', fontSize: 15, fontWeight: '700' },
+  saveBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   sectionNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginBottom: 14 },
@@ -351,7 +440,7 @@ const styles = StyleSheet.create({
   dayLabel: { color: '#001941', fontSize: 15, fontWeight: '600', flex: 1 },
   dayLabelOff: { color: '#9CA3AF' },
   timeRange: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  timeText: { color: '#7C3AED', fontSize: 13, fontWeight: '700' },
+  timeText: { color: '#0053AD', fontSize: 13, fontWeight: '700' },
   closedText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
 
   pickerRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14, backgroundColor: '#F5F6F8', borderRadius: 12, padding: 12 },
@@ -365,16 +454,20 @@ const styles = StyleSheet.create({
   timeSep: { color: '#001941', fontSize: 22, fontWeight: '800', marginBottom: 2 },
   ampmGroup: { gap: 6, marginLeft: 4 },
   ampmBtn: { paddingHorizontal: 8, paddingVertical: 6, borderRadius: 8, backgroundColor: '#E5E7EB' },
-  ampmBtnActive: { backgroundColor: '#7C3AED' },
+  ampmBtnActive: { backgroundColor: '#0053AD' },
   ampmText: { color: '#5E646D', fontSize: 12, fontWeight: '700' },
   ampmTextActive: { color: '#FFFFFF' },
 
   slotRow: { flexDirection: 'row', gap: 10, marginBottom: 20 },
   slotChip: { flex: 1, paddingVertical: 12, borderRadius: 12, backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#ECEEF0', alignItems: 'center' },
-  slotChipActive: { borderColor: '#7C3AED', backgroundColor: '#F5F0FF' },
+  slotChipActive: { borderColor: '#0053AD', backgroundColor: '#EAF2FC' },
   slotChipText: { color: '#5E646D', fontSize: 14, fontWeight: '600' },
-  slotChipTextActive: { color: '#7C3AED', fontWeight: '700' },
+  slotChipTextActive: { color: '#0053AD', fontWeight: '700' },
 
+  flex: { flex: 1 },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  switchLabel: { color: '#001941', fontSize: 15, fontWeight: '600' },
+  switchNote: { color: '#5E646D', fontSize: 12, lineHeight: 16, marginTop: 2 },
   infoCard: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, paddingVertical: 12 },
   infoText: { flex: 1, color: '#5E646D', fontSize: 13, lineHeight: 18 },
 });

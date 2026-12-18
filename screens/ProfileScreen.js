@@ -17,7 +17,6 @@ import PricingScreen from './PricingScreen';
 import WorkingHoursScreen, { getHoursSummary } from './WorkingHoursScreen';
 import BusinessProfileScreen from './BusinessProfileScreen';
 import AccountInfoScreen from './AccountInfoScreen';
-import CalendarScreen from './CalendarScreen';
 import PayoutsScreen from './PayoutsScreen';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -37,7 +36,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [hoursSummary, setHoursSummary] = useState(null);
   const [businessOpen, setBusinessOpen] = useState(false);
   const [payoutsOpen, setPayoutsOpen] = useState(false);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [accountInfoOpen, setAccountInfoOpen] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [savedRadius, setSavedRadius] = useState(18);
@@ -92,7 +90,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         setScheduleData(scheduleRes);
         const apiDays = scheduleRes.days || {};
         const enabledDays = Object.keys(apiDays).filter(k => apiDays[k]?.enabled);
-        if (enabledDays.length) setHoursSummary(`${enabledDays.length} day${enabledDays.length !== 1 ? 's' : ''} active`);
+        if (scheduleRes.mobileAlways && (profileRes?.type || 'mobile') === 'mobile') setHoursSummary('Open 24/7');
+        else if (enabledDays.length) setHoursSummary(`${enabledDays.length} day${enabledDays.length !== 1 ? 's' : ''} active`);
       }
       setProviderType(profileRes?.type || pricing?.providerType || 'mobile');
       if (!profileRes?.businessName && !profileRes?.name && pricing?.businessName) setBusinessName(pricing.businessName);
@@ -169,7 +168,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {
           id: 'business',
           title: 'Business Type',
-          subtitle: providerType === 'mobile' ? 'Mobile Service Provider' : providerType === 'shop' ? 'Service Shop' : 'Mobile & Shop',
+          subtitle: providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop',
           icon: 'business-type',
           iconBg: '#F0F4FF',
           iconColor: ICON.primary,
@@ -177,7 +176,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {
           id: 'services',
           title: 'Services',
-          subtitle: hasServices ? 'Manage your services and pricing' : 'Add the services you offer',
+          subtitle: hasServices ? 'Manage your services' : 'Add the services you offer',
           icon: 'construct-outline',
           iconBg: hasServices ? '#EFF6FF' : '#FFF7ED',
           iconColor: hasServices ? ICON.primary : ICON.warning,
@@ -194,15 +193,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           iconColor: ICON.primary,
           required: !hasHours,
         },
-        // Appointments are for a shop (Shop, Mobile & Shop); a mobile-only provider has none.
-        ...(providerType === 'mobile' ? [] : [{
-          id: 'calendar',
-          title: 'Calendar',
-          subtitle: 'View and manage appointments',
-          icon: 'calendar-outline',
-          iconBg: '#F3EEFF',
-          iconColor: ICON.primary,
-        }]),
         {
           id: 'radius',
           title: 'Location',
@@ -349,7 +339,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             {loading && !businessName
               ? <View style={styles.skeletonSub} />
               : <Text style={styles.profileSub}>
-                  {providerType === 'mobile' ? 'Mobile Service Provider' : providerType === 'shop' ? 'Service Shop' : 'Mobile & Shop'}
+                  {providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop'}
                 </Text>
             }
             {isDemoAccount && (
@@ -456,7 +446,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                       item.id === 'payouts'     ? () => setPayoutsOpen(true) :
                       item.id === 'settings'    ? () => setSettingsOpen(true) :
                       item.id === 'pricing'     ? () => setPricingOpen(true) :
-                      item.id === 'calendar'    ? () => setCalendarOpen(true) :
                       // Not ready yet: a temporary page (screens/ComingSoonScreen).
                       ['support', 'performance', 'privacy', 'terms'].includes(item.id) ? () => setComingSoon(item.id) :
                       undefined
@@ -521,7 +510,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           loadProfileData();
         }}
       />
-      <CalendarScreen visible={calendarOpen} onClose={() => setCalendarOpen(false)} providerType={providerType} />
       <ReviewsScreen visible={reviewsOpen} onClose={() => setReviewsOpen(false)} isDemo={isDemoAccount} />
       <PayoutsScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemoAccount} />
       <ServicesScreen visible={servicesOpen} onClose={() => { setServicesOpen(false); loadProfileData(); }} isDemoAccount={isDemoAccount} />
@@ -529,8 +517,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       <PricingScreen visible={pricingOpen} onClose={() => setPricingOpen(false)} isDemoAccount={isDemoAccount} />
       <WorkingHoursScreen
         visible={hoursOpen}
+        providerType={providerType}
         onClose={() => { setHoursOpen(false); loadProfileData(); }}
-        onSave={days => setHoursSummary(getHoursSummary(days))}
+        onSave={(days, options) => setHoursSummary(getHoursSummary(days, options))}
       />
       <AppSettingsScreen
         visible={settingsOpen}
