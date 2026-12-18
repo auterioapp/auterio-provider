@@ -51,7 +51,7 @@ export function invoiceHtml(invoice, files = {}) {
       const { qty, unit } = unitsOf(item);
       return `<tr><td class="desc">${esc(item.label)}</td><td class="c">${esc(formatCurrency(unit))}</td><td class="c">${esc(qty)}</td><td class="r">${esc(formatCurrency(Number(item.amount) || 0))}</td></tr>`;
     }).join('');
-    return `<tr class="section"><td colspan="4"><span>${esc((SECTION_TITLES[section.title] || section.title).toUpperCase())}</span></td></tr>${lines}`;
+    return `<tr class="section"><td colspan="4"><span>${esc(SECTION_TITLES[section.title] || section.title)}</span></td></tr>${lines}`;
   }).join('');
   const font = (name, uri) => (uri ? `@font-face { font-family: '${name}'; src: url('${uri}') format('truetype'); }` : '');
 
@@ -64,17 +64,17 @@ ${font('GreatVibes', files.greatVibes)}
 @page { size: letter; margin: 40px 0 36px; }
 * { box-sizing: border-box; }
 body { margin: 0; padding: 0 56px; font-family: 'Poppins', -apple-system, Helvetica, Arial, sans-serif; color: #5E646D; font-size: 11px; line-height: 1.55; }
-.cap { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; font-size: 10px; letter-spacing: 1.4px; margin-bottom: 4px; }
+.cap { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; font-size: 10px; margin-bottom: 4px; }
 .strong { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; }
 .brand { text-align: center; margin-bottom: 22px; }
 .ring { width: 70px; height: 70px; border: 1px solid #001941; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-family: 'GreatVibes', cursive; font-size: 32px; color: #001941; }
-.brand-name { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; font-size: 15px; letter-spacing: 4px; }
+.brand-name { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; font-size: 15px; }
 .row { display: flex; justify-content: space-between; gap: 24px; margin-bottom: 14px; }
 .row .right { text-align: right; }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-th { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; font-size: 10px; letter-spacing: 1.2px; font-weight: normal; padding: 8px 0; border-top: 1px solid #C9D0D9; border-bottom: 1px solid #C9D0D9; }
+th { font-family: 'PoppinsSemi', 'Poppins', sans-serif; color: #001941; font-size: 10px; font-weight: normal; padding: 8px 0; border-top: 1px solid #C9D0D9; border-bottom: 1px solid #C9D0D9; }
 td { padding: 3px 0; color: #001941; vertical-align: bottom; }
-tr.section td { font-family: 'PoppinsSemi', 'Poppins', sans-serif; font-size: 10px; letter-spacing: 1.4px; padding: 0; color: #0053AD; }
+tr.section td { font-family: 'PoppinsSemi', 'Poppins', sans-serif; font-size: 10px; padding: 0; color: #0053AD; }
 tr.section td span { display: block; background: #F2F6FB; border-radius: 4px; padding: 3px 8px; margin: 9px 0 2px; }
 .desc { width: 46%; padding-left: 10px; }
 .c { text-align: center; }
@@ -85,7 +85,7 @@ th.desc { text-align: left; padding-left: 0; }
 .sums { width: 44%; margin: 10px 0 0 auto; }
 .sums div { display: flex; justify-content: space-between; padding: 2px 0; }
 .foot { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 24px; }
-.status { display: inline-block; font-family: 'PoppinsSemi', 'Poppins', sans-serif; font-size: 10px; letter-spacing: 1.4px; border: 1.5px solid; border-radius: 6px; padding: 1px 8px; margin-top: 8px; }
+.status { display: inline-block; font-family: 'PoppinsSemi', 'Poppins', sans-serif; font-size: 10px; border: 1.5px solid; border-radius: 6px; padding: 1px 8px; margin-top: 8px; }
 .paid { color: #15803D; } .unpaid { color: #DC2626; } .none { color: #5E646D; }
 .thanks { font-family: 'GreatVibes', cursive; color: #001941; font-size: 42px; line-height: 0.95; text-align: right; transform: rotate(-8deg); padding-right: 12px; }
 .platform { text-align: center; color: #9AA3AE; font-size: 9px; margin-top: 22px; }
@@ -97,7 +97,7 @@ tr.section { break-after: avoid; page-break-after: avoid; }
 </style></head><body>
 <div class="brand">
   <div class="ring">${esc(initialsOf(invoice.from.name))}</div>
-  <div class="brand-name">${esc(String(invoice.from.name || '').toUpperCase())}</div>
+  <div class="brand-name">${esc(invoice.from.name || '')}</div>
 </div>
 <div class="row">
   <div><div class="cap">ISSUED TO:</div>${esc(invoice.to.name)}<br/>${invoice.to.phone ? `${esc(invoice.to.phone)}<br/>` : ''}${invoice.to.email ? esc(invoice.to.email) : ''}</div>
@@ -108,10 +108,10 @@ tr.section { break-after: avoid; page-break-after: avoid; }
   ${invoice.vehicle ? `<div class="right"><div class="cap">VEHICLE:</div>${esc(invoice.vehicle)}${invoice.vin ? `<br/>VIN ${esc(invoice.vin)}` : ''}</div>` : ''}
 </div>
 <table>
-  <thead><tr><th class="desc">DESCRIPTION</th><th class="c">UNIT PRICE</th><th class="c">QTY</th><th class="r">TOTAL</th></tr></thead>
+  <thead><tr><th class="desc">Description</th><th class="c">Unit Price</th><th class="c">Qty</th><th class="r">Total</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
-<div class="total"><span class="cap" style="margin:0">TOTAL</span><span class="strong">${esc(formatCurrency(invoice.subtotal))}</span></div>
+<div class="total"><span class="cap" style="margin:0">Total</span><span class="strong">${esc(formatCurrency(invoice.subtotal))}</span></div>
 <div class="sums">
   <div><span>Subtotal</span><span>${esc(formatCurrency(invoice.subtotal))}</span></div>
   ${invoice.minimumCharge != null ? `<div><span>Minimum charge</span><span>${esc(formatCurrency(invoice.minimumCharge))}</span></div>` : ''}
@@ -120,9 +120,9 @@ tr.section { break-after: avoid; page-break-after: avoid; }
 </div>
 <div class="foot">
   <div>
-    <div class="cap">PAYMENT</div>${esc(invoice.paymentMethod)}${invoice.date && paid ? ` · ${esc(invoice.date)}` : ''}<br/>
+    <div class="cap">Payment</div>${esc(invoice.paymentMethod)}${invoice.date && paid ? ` · ${esc(invoice.date)}` : ''}<br/>
     <span class="status ${paid ? 'paid' : unpaid ? 'unpaid' : 'none'}">${esc(invoice.status.label)}</span>
-    ${invoice.warranty ? `<div class="cap" style="margin-top:14px">WARRANTY</div>${esc(invoice.warranty)}` : ''}
+    ${invoice.warranty ? `<div class="cap" style="margin-top:14px">Warranty</div>${esc(invoice.warranty)}` : ''}
   </div>
   <div class="thanks">thank<br/>you</div>
 </div>

@@ -435,7 +435,7 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
       <View style={styles.incomingTop}>
         <View style={styles.incomingLabelWrap}>
           <View style={[styles.newBadge, { backgroundColor: mode.color }]}>
-            <Text style={styles.newBadgeText}>{isScheduledBooking ? 'APPOINTMENT' : mode.label.toUpperCase()}</Text>
+            <Text style={styles.newBadgeText}>{isScheduledBooking ? 'Appointment' : mode.label}</Text>
           </View>
           <Text style={styles.incomingLabel}>{isScheduledBooking ? 'Booking Request' : 'New Request'}</Text>
         </View>
@@ -551,13 +551,6 @@ const styles = StyleSheet.create({
   incomingCard: { borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1.6, padding: 12, paddingLeft: 15, marginBottom: 10, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4, overflow: 'hidden' },
   incomingStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
   incomingModeText: { fontSize: 11, fontWeight: '700' },
-  incomingBtnRow: { flexDirection: 'row', marginHorizontal: -12, marginTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(0,83,173,0.15)' },
-  incomingBtnDecline: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: 'rgba(0,83,173,0.15)' },
-  incomingBtnDeclineText: { color: '#EF4444', fontSize: 13, fontWeight: '700' },
-  incomingBtnSchedule: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 11, borderRightWidth: 1, borderRightColor: 'rgba(0,83,173,0.15)' },
-  incomingBtnScheduleText: { color: '#0053AD', fontSize: 13, fontWeight: '700' },
-  incomingBtnAccept: { flex: 1, paddingVertical: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: '#16A34A' },
-  incomingBtnAcceptText: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
   incomingTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
   incomingLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: 9, flex: 1, minWidth: 0 },
   newBadge: { height: 17, borderRadius: 8, backgroundColor: '#001941', paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },

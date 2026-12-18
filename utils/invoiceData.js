@@ -2,14 +2,14 @@
 // components/tracking/invoiceData.js (kept in step with it): the provider's
 // Payment Summary and the customer's add up the same way.
 
-// PAID / UNPAID / NOT CHARGED YET, and what the total is called.
+// Paid / Unpaid / Not Charged Yet, and what the total is called.
 const paymentBadge = (order) => {
   const status = order?.payment?.status;
-  if (status === 'payment_failed') return { label: 'UNPAID', tone: 'unpaid', totalLabel: 'Total Due', icon: 'alert-circle', color: '#DC2626' };
-  if (status === 'voided') return { label: 'NO CHARGE', tone: 'none', totalLabel: 'Total', icon: 'remove-circle-outline', color: '#5E646D' };
+  if (status === 'payment_failed') return { label: 'Unpaid', tone: 'unpaid', totalLabel: 'Total Due', icon: 'alert-circle', color: '#DC2626' };
+  if (status === 'voided') return { label: 'No Charge', tone: 'none', totalLabel: 'Total', icon: 'remove-circle-outline', color: '#5E646D' };
   // Held or saved, not charged yet (the job isn't done).
-  if (['authorized', 'card_saved', 'awaiting_payment'].includes(status)) return { label: 'NOT CHARGED YET', tone: 'none', totalLabel: 'Total', icon: 'time-outline', color: '#5E646D' };
-  return { label: 'PAID', tone: 'paid', totalLabel: 'Total Paid', icon: 'checkmark-circle', color: '#16A34A' };
+  if (['authorized', 'card_saved', 'awaiting_payment'].includes(status)) return { label: 'Not Charged Yet', tone: 'none', totalLabel: 'Total', icon: 'time-outline', color: '#5E646D' };
+  return { label: 'Paid', tone: 'paid', totalLabel: 'Total Paid', icon: 'checkmark-circle', color: '#16A34A' };
 };
 
 // The rate the order's estimate was priced with (backend routes/orderMoney.js

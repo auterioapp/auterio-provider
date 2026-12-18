@@ -117,13 +117,13 @@ export default function ServiceTimeline({ job }) {
     ) },
     (workRows.length > 0 || partRows.length > 0 || addedRows.length > 0) && { key: 'work', title: 'Work', time: timeOf(o.startedAt || o.estimateApprovedAt), body: (
       <>
-        {workRows.length > 0 && <Text style={styles.caption}>WORK</Text>}
+        {workRows.length > 0 && <Text style={styles.caption}>Work</Text>}
         {workRows.map((row, n) => <Row key={`w${n}`} row={row} orderId={orderId} />)}
-        {partRows.length > 0 && <Text style={[styles.caption, workRows.length > 0 && styles.partsStart]}>PARTS</Text>}
+        {partRows.length > 0 && <Text style={[styles.caption, workRows.length > 0 && styles.partsStart]}>Parts</Text>}
         {partRows.map((row, n) => <Row key={`p${n}`} row={row} orderId={orderId} />)}
         {addedRows.length > 0 && (
           <>
-            <Text style={[styles.caption, (workRows.length > 0 || partRows.length > 0) && styles.partsStart]}>ADDED DURING THE JOB</Text>
+            <Text style={[styles.caption, (workRows.length > 0 || partRows.length > 0) && styles.partsStart]}>Added During the Job</Text>
             {addedRows.map((row, n) => <Row key={`a${n}`} row={row} orderId={orderId} />)}
             <View style={[styles.approved, styles.approvedTop]}>
               <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
@@ -135,14 +135,14 @@ export default function ServiceTimeline({ job }) {
     ) },
     o.completedAt && { key: 'completed', title: 'Completed', time: timeOf(o.completedAt), body: (
       <>
-        <Text style={styles.caption}>YOUR NOTES</Text>
+        <Text style={styles.caption}>Your Notes</Text>
         {sd.providerNotes
           ? <Text style={styles.text}>{sd.providerNotes}</Text>
           : <Text style={styles.muted}>No notes</Text>}
         <OrderPhotos orderId={orderId} kind="work" bare />
         {!!sd.noteForCustomer && (
           <View style={styles.noteBox}>
-            <Text style={styles.caption}>NOTE TO THE CUSTOMER</Text>
+            <Text style={styles.caption}>Note to the Customer</Text>
             <Text style={styles.text}>{sd.noteForCustomer}</Text>
           </View>
         )}
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 },
   checkText: { color: '#001941', fontSize: 14, flexShrink: 1 },
   evidence: { marginTop: 6 },
-  caption: { color: '#5E646D', fontSize: 11, fontWeight: '700', letterSpacing: 1, marginTop: 4, marginBottom: 2 },
+  caption: { color: '#5E646D', fontSize: 11, fontWeight: '700', marginTop: 4, marginBottom: 2 },
   partsStart: { borderTopWidth: 1, borderTopColor: '#ECEEF0', marginTop: 6, paddingTop: 10 },
   approved: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   approvedText: { color: '#16A34A', fontSize: 13, fontWeight: '600' },

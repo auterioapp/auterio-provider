@@ -206,12 +206,12 @@ function getRequestedService(job) {
 }
 
 const SHOP_STATUS_BADGE = {
-  checked_in:       { label: 'CHECKED IN',      color: '#008DDC' },
-  inspection:       { label: 'WORKING',          color: '#0053AD' },
-  estimate:         { label: 'BUILD ESTIMATE',   color: '#0053AD' },
-  waiting_approval: { label: 'WAITING APPROVAL', color: '#1F6BFF' },
-  in_progress:      { label: 'IN PROGRESS',      color: '#008DDC' },
-  completed:        { label: 'COMPLETED',        color: '#22C55E' },
+  checked_in:       { label: 'Checked In',      color: '#008DDC' },
+  inspection:       { label: 'Working',          color: '#0053AD' },
+  estimate:         { label: 'Build Estimate',   color: '#0053AD' },
+  waiting_approval: { label: 'Waiting Approval', color: '#1F6BFF' },
+  in_progress:      { label: 'In Progress',      color: '#008DDC' },
+  completed:        { label: 'Completed',        color: '#22C55E' },
 };
 
 function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
@@ -225,7 +225,7 @@ function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
   const paidCancel = isPaidCancellation(job);
   const rawBadgeLabel = paidCancel ? closedJobLabel(job) : isShopJob && job.shopStatus
     ? (SHOP_STATUS_BADGE[job.shopStatus]?.label || statusTitle(status))
-    : (completed ? 'COMPLETED' : meta.label);
+    : (completed ? 'Completed' : meta.label);
   // "Customer Didn't Answer", not "Didn'T": a letter after an apostrophe stays small.
   const badgeLabel = rawBadgeLabel.toLowerCase().replace(/(^|[\s-])(\w)/g, (m, sep, c) => sep + c.toUpperCase());
   const badgeColor = paidCancel
@@ -265,7 +265,6 @@ function ActiveJobCard({ job, workflow, onOpen, completed, timeOnly }) {
         <View style={styles.jobCardBody}>
           <Text style={styles.jobCardTitle} numberOfLines={1}>{serviceType}</Text>
           <View style={styles.jobCardMetaRow}>
-            <AppIcon name="car-outline" size={12} color="#5E646D" />
             <Text style={styles.jobCardMetaText} numberOfLines={1}>{vehicle}</Text>
           </View>
           {/* The customer is in the job itself. */}

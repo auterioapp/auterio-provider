@@ -366,7 +366,6 @@ const styles = StyleSheet.create({
   customerPopupActions: { width: 110, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 8 },
   customerPopupActionBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E1E4E8', alignItems: 'center', justifyContent: 'center' },
   vehicleInfoCard: { height: 84, borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', shadowColor: '#0B2545', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 1, padding: 12, marginBottom: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  requestVehicleIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
   vehicleMetaBox: { width: 110, minHeight: 44, borderLeftWidth: 1, borderLeftColor: '#E1E4E8', paddingLeft: 8, justifyContent: 'center' },
   requestSpecRow: { alignItems: 'center', justifyContent: 'center', gap: 4 },
   requestSpecLabel: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600', textAlign: 'center' },

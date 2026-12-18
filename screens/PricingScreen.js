@@ -203,7 +203,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           <Text style={styles.pageNote}>Set your base rates and fees. These are used to build estimates for your customers.</Text>
 
           {/* Service Call — mobile only */}
-          {isMobile && <Section icon="call-outline" iconColor="#F97316" title="SERVICE CALL">
+          {isMobile && <Section icon="call-outline" iconColor="#F97316" title="Service Call">
             <PriceRow
               label="Service Call Fee"
               sub="Held when the customer accepts you. Counted toward the job if they approve your estimate; yours if they decline."
@@ -213,7 +213,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Labor */}
-          <Section icon="construct-outline" iconColor="#008DDC" title="LABOR">
+          <Section icon="construct-outline" iconColor="#008DDC" title="Labor">
             <PriceRow
               label="Hourly Labor Rate"
               sub="Your standard rate for labor per hour"
@@ -238,7 +238,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>
 
           {/* Towing — mobile only */}
-          {isMobile && <Section icon="car-outline" iconColor="#374151" title="TOWING">
+          {isMobile && <Section icon="car-outline" iconColor="#374151" title="Towing">
             <PriceRow
               label="Hook-Up Fee"
               sub="Flat fee to hook up the vehicle"
@@ -263,7 +263,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Additional Fees */}
-          <Section icon="add-circle-outline" iconColor="#0053AD" title="ADDITIONAL FEES">
+          <Section icon="add-circle-outline" iconColor="#0053AD" title="Additional Fees">
             <FeeRow
               label="After Hours Fee"
               sub="Apply for jobs outside regular hours"

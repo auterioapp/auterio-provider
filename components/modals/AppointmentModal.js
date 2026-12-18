@@ -91,7 +91,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
             <Text style={apptStyles.instructionText}>Choose a different time to propose to the customer.</Text>
 
             {/* Select day */}
-            <Text style={apptStyles.sectionLabel}>SELECT DAY</Text>
+            <Text style={apptStyles.sectionLabel}>Select Day</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={apptStyles.daysRow}>
               {days.map((d, i) => (
                 <TouchableOpacity
@@ -126,7 +126,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
             </ScrollView>
 
             {/* Select time */}
-            <Text style={[apptStyles.sectionLabel, { marginTop: 22 }]}>SELECT TIME</Text>
+            <Text style={[apptStyles.sectionLabel, { marginTop: 22 }]}>Select Time</Text>
             <View style={apptStyles.timesGrid}>
               {timeRows.map((row, ri) => (
                 <View key={ri} style={apptStyles.timeRow}>
@@ -217,7 +217,7 @@ const apptStyles = StyleSheet.create({
   requestedLabel: { color: '#374151', fontSize: 12, fontWeight: '600', marginBottom: 2 },
   requestedTime: { color: '#F97316', fontSize: 15, fontWeight: '800' },
   instructionText: { color: '#5E646D', fontSize: 13, lineHeight: 19, marginBottom: 18 },
-  sectionLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginBottom: 12 },
+  sectionLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '800', marginBottom: 12 },
   quickRow: { flexDirection: 'row', gap: 8, marginBottom: 4 },
   quickCard: { flex: 1, borderRadius: 10, backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#ECEEF0', padding: 10, gap: 4 },
   quickLabel: { color: '#001941', fontSize: 12, fontWeight: '700', lineHeight: 16 },

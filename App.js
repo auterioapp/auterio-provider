@@ -864,12 +864,13 @@ function AppInner() {
     return () => clearInterval(timer);
   }, [authState, isDemo, provider.id]);
 
-  // Push isn't set up yet, so while the customer is deciding on this provider's
-  // price the order is checked every 5 s: accepted → the job opens as theirs;
-  // another provider chosen or the offer expired → it leaves the list.
+  // While the customer is deciding on this provider's price the order is checked
+  // every 5 s: accepted → the job opens as theirs; another provider chosen or the
+  // offer expired → it leaves the list. A demo provider too: their offers are real
+  // orders of demo customers (the made-up demo jobs never wait for a customer).
   const waitingIds = acceptedJobs.filter(job => job.status === 'awaiting_customer').map(job => String(job.id)).join(',');
   useEffect(() => {
-    if (isDemo || !provider.id || !waitingIds) return undefined;
+    if (!provider.id || !waitingIds) return undefined;
     const ids = waitingIds.split(',');
     const check = async () => {
       for (const id of ids) {
@@ -897,7 +898,7 @@ function AppInner() {
     };
     const timer = setInterval(check, 5000);
     return () => clearInterval(timer);
-  }, [isDemo, provider.id, waitingIds]);
+  }, [provider.id, waitingIds]);
 
   // While online and doing mobile work, periodically share the provider's live position so
   // customer search can prefer it over the static geocoded business address. Foreground only —

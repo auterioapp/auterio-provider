@@ -253,6 +253,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   const [batteryVoltage, setBatteryVoltage] = useState(workflow.batteryVoltage || '');
   const [providerTypeCached, setProviderTypeCached] = useState('mobile');
   const [workTimer, setWorkTimer] = useState(0);
+  // Repair screen: the change request whose details are open.
+  const [openChangeId, setOpenChangeId] = useState(null);
   // The job's workflow keeps the photos (and their saved state) across screens.
   useEffect(() => {
     if (workPhotos.length) onWorkflowChange?.({ workPhotos });
@@ -624,7 +626,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   };
   const route = useDriveRoute(job.id, providerMapCoord, { enabled: headingOut });
   const estimateMi = roadMilesBetween(providerMapCoord, customerMapCoord);
-  const liveRoadMi = route && headingOut ? route.miles : estimateMi;
   const liveEta = route && headingOut ? `${route.minutes} min` : (estimateMi != null ? `~${driveMinutesFor(estimateMi)} min` : null);
   const mapPoints = [customerMapCoord, providerMapCoord].filter(Boolean);
   const jobMapRegion = mapPoints.length ? (() => {
@@ -714,17 +715,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
       </View>
   );
-  // What the provider keeps, as on the new request card (RequestDetailScreen):
-  // the customer's total less the platform commission.
-  const jobTotal = Number(job.payment?.total || 0);
-  const estimatedEarnings = Math.max(0, jobTotal - Math.round(jobTotal * (provider?.commissionRate ?? 0.15) * 100) / 100);
   const locationDetailRows = [
     { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#0053AD', label: 'Drop-off Location', value: dropoffAddress }] : []),
-    ...(!isCompleted ? [
-      { key: 'distance', icon: 'trail-sign-outline', color: '#0053AD', label: 'Distance', value: liveRoadMi != null ? `${liveRoadMi.toFixed(1)} mi away` : (job.distance || '—') },
-      { key: 'earnings', icon: 'cash-outline', color: '#0053AD', label: 'Est. Earnings', value: estimatedEarnings > 0 ? formatCurrency(estimatedEarnings) : '—' },
-    ] : []),
   ];
   const openNavigationApp = async (provider) => {
     const destination = encodeURIComponent(address);
@@ -1506,48 +1499,42 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       optionalParts: persistedEstimate.optionalParts || [],
     } : estimate;
     const approvedAdditionalTotal = sumAmounts(additionalApprovals.filter(item => item.status === 'approved'));
+    // A change request: the customer's answer on top, the work and its price, the
+    // reason under "View details".
     const renderChangeRequest = (item) => {
       const isApproved = item.status === 'approved';
       const isDeclined = item.status === 'declined';
-      const isPending = item.status === 'pending';
+      const open = openChangeId === item.id;
+      const tone = isApproved ? localStyles.rcApproved : isDeclined ? localStyles.rcDeclined : localStyles.rcPending;
+      const color = isApproved ? '#16A34A' : isDeclined ? '#DC2626' : '#D97706';
       return (
-        <View key={item.id} style={[styles.crCard, isApproved && styles.crCardApproved, isDeclined && styles.crCardDeclined]}>
-          <Text style={styles.crTitle}>Additional Work Required</Text>
-          {/* What's needed on the left; the price and the customer's answer on the right, centred. */}
-          <View style={styles.crBody}>
-            <View style={styles.crFields}>
-              <View style={styles.crFieldGroup}>
-                <Text style={styles.crFieldLabel}>Work or part needed</Text>
-                <Text style={styles.crSubtitle} numberOfLines={1}>{item.title}</Text>
-              </View>
-              {item.description ? (
-                <View style={styles.crFieldGroup}>
-                  <Text style={styles.crFieldLabel}>Why is it required?</Text>
-                  <Text style={styles.crDesc}>{item.description}</Text>
-                </View>
-              ) : null}
-              {item.evidence ? (
-                <View style={styles.crFieldGroup}>
-                  <Text style={styles.crFieldLabel}>Evidence</Text>
-                  <View style={styles.crEvidenceRow}>
-                    <Ionicons name="camera-outline" size={13} color="#5E646D" />
-                    <Text style={styles.crEvidenceText}>{item.evidence}</Text>
-                  </View>
-                </View>
-              ) : null}
-            </View>
-            <View style={styles.crPriceCol}>
-              <Text style={[styles.crAmount, isApproved && styles.crAmountApproved, isDeclined && styles.crAmountDeclined]}>
-                {formatCurrency(item.amount)}
-              </Text>
-              <Text style={styles.crStatusText}>
-                {isApproved ? 'Approved by customer' : isDeclined ? 'Declined by customer' : 'Waiting for customer...'}
-              </Text>
-            </View>
+        <View key={item.id} style={[localStyles.rcCard, tone]}>
+          <View style={localStyles.rcStatusRow}>
+            <Ionicons name={isApproved ? 'checkmark-circle' : isDeclined ? 'close-circle' : 'time-outline'} size={18} color={color} />
+            <Text style={[localStyles.rcStatusText, { color }]}>
+              {isApproved ? 'Approved by customer' : isDeclined ? 'Declined by customer' : 'Awaiting customer approval'}
+            </Text>
           </View>
+          <View style={localStyles.rcMainRow}>
+            <Text style={localStyles.rcTitle} numberOfLines={2}>{item.title || 'Additional work'}</Text>
+            <Text style={[localStyles.rcAmount, isApproved && { color: '#16A34A' }, isDeclined && localStyles.rcAmountDeclined]}>{formatCurrency(item.amount)}</Text>
+          </View>
+          {!!item.description && (
+            <TouchableOpacity style={localStyles.rcDetailsBtn} onPress={() => setOpenChangeId(open ? null : item.id)} activeOpacity={0.7}>
+              <Text style={localStyles.rcDetailsText}>{open ? 'Hide details' : 'View details'}</Text>
+              <Ionicons name={open ? 'chevron-up' : 'chevron-forward'} size={14} color="#5E646D" />
+            </TouchableOpacity>
+          )}
+          {open && !!item.description && (
+            <View style={localStyles.rcDetails}>
+              <Text style={localStyles.rcDetailsLabel}>Why is it required?</Text>
+              <Text style={localStyles.rcDetailsValue}>{item.description}</Text>
+            </View>
+          )}
         </View>
       );
     };
+    const hasPendingChange = additionalApprovals.some(item => item.status === 'pending');
     const pendingAdditionalTotal = sumAmounts(additionalApprovals.filter(item => item.status === 'pending'));
     const saveAdditionalApprovals = (nextItems) => {
       setAdditionalApprovals(nextItems);
@@ -1618,14 +1605,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </TouchableOpacity>
           <View style={styles.jobPopupHeaderTextWrap}>
             <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
-            <Text style={styles.jobPopupAcceptedText}>
-              {(() => {
-                const approvedAt = job.estimateApprovedAt ?? workflow.estimateApprovedAt;
-                return approvedAt && !isNaN(new Date(approvedAt).getTime())
-                  ? 'Approved ' + new Date(approvedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ' + new Date(approvedAt).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-                  : 'Estimate approved';
-              })()}
-            </Text>
+            <Text style={styles.jobPopupAcceptedText}>Repair in Progress</Text>
           </View>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={[styles.requestHeaderIconBtn, styles.requestHeaderCloseBtn]} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color="#001941" />
@@ -1634,80 +1614,95 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.workContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
 
-          <TouchableOpacity style={styles.approvedEstimateCard} activeOpacity={0.84} onPress={() => setEstimatePreviewOpen(true)}>
-            <View style={styles.approvedEstimateLeft}>
-              <View style={styles.approvedEstimateIconWrap}>
-                <Ionicons name="checkmark-circle" size={20} color="#16A34A" />
+          {/* What's being repaired. */}
+          <Text style={localStyles.rpContext} numberOfLines={1}>
+            {[serviceMeta.title, vehicleDisplayParts.main].filter(Boolean).join(' · ')}
+          </Text>
+
+          {/* The time on the repair; waiting for the customer's answer to extra work shows here too. */}
+          <View style={localStyles.rpCard}>
+            <View style={localStyles.rpTimerRow}>
+              <View style={localStyles.rpTimerIcon}>
+                <Ionicons name="stopwatch-outline" size={24} color="#16A34A" />
               </View>
-              <View>
-                <Text style={styles.approvedEstimateTitle}>Estimate Approved</Text>
-                <Text style={styles.approvedEstimateAmount}>{formatCurrency(originalTotal)}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={localStyles.rpMuted}>Repair duration</Text>
+                <Text style={localStyles.rpTimer}>{formatWorkTimer(workTimer)}</Text>
+              </View>
+              <View style={[localStyles.rpPill, hasPendingChange && localStyles.rpPillWaiting]}>
+                <View style={[localStyles.rpPillDot, hasPendingChange && { backgroundColor: '#D97706' }]} />
+                <Text style={[localStyles.rpPillText, hasPendingChange && { color: '#D97706' }]}>{hasPendingChange ? 'Awaiting approval' : 'In progress'}</Text>
               </View>
             </View>
-            <View style={styles.approvedEstimateRight}>
-              <View style={[styles.approvedEstimateBadge, !approveOptional && styles.approvedEstimateBadgePartial]}>
-                <Text style={[styles.approvedEstimateBadgeText, !approveOptional && styles.approvedEstimateBadgeTextPartial]}>
-                  {approveOptional ? 'Full Estimate' : 'Required Only'}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={16} color="#5E646D" />
+          </View>
+
+          {/* What the customer approved: the estimate, plus the extra work they approved. */}
+          <TouchableOpacity style={localStyles.rpCard} activeOpacity={0.84} onPress={() => setEstimatePreviewOpen(true)}>
+            <View style={localStyles.rpTotalHead}>
+              <Ionicons name="checkmark-circle" size={22} color="#16A34A" />
+              <Text style={localStyles.rpTotalTitle}>Total Approved Estimate</Text>
+              <Ionicons name="chevron-forward" size={18} color="#5E646D" />
             </View>
+            <Text style={localStyles.rpTotalAmount}>{formatCurrency(originalTotal + approvedAdditionalTotal)}</Text>
+            <Text style={localStyles.rpMuted}>{approveOptional ? 'Full estimate' : 'Required items only'}</Text>
+            {approvedAdditionalTotal > 0 && (
+              <View style={localStyles.rpBreakdown}>
+                <View style={localStyles.rpBreakdownRow}>
+                  <Text style={localStyles.rpBreakdownLabel}>Original estimate</Text>
+                  <Text style={localStyles.rpBreakdownValue}>{formatCurrency(originalTotal)}</Text>
+                </View>
+                <View style={localStyles.rpBreakdownRow}>
+                  <Text style={localStyles.rpBreakdownLabel}>Additional work</Text>
+                  <Text style={[localStyles.rpBreakdownValue, { color: '#16A34A' }]}>+{formatCurrency(approvedAdditionalTotal)}</Text>
+                </View>
+              </View>
+            )}
           </TouchableOpacity>
 
-          {/* Extra work the customer approved is part of the job: right under the estimate. */}
-          {additionalApprovals.some(item => item.status === 'approved') && (
-            <View style={styles.approvedChangesWrap}>
-              {additionalApprovals.filter(item => item.status === 'approved').map(renderChangeRequest)}
-            </View>
-          )}
-
-          <View style={styles.additionalApprovalCard}>
-            <Text style={styles.changeRequestsSectionTitle}>Required change requests</Text>
-            <Text style={styles.additionalApprovalSubtitle}>Use this only if the approved repair cannot be completed without an extra required item. Non-urgent recommendations should be saved for a future service.</Text>
-            <View style={styles.additionalActionRow}>
-              <TouchableOpacity style={styles.additionalRequiredBtn} activeOpacity={0.86} onPress={openRequiredChangeRequest}>
-                <Ionicons name="alert-circle-outline" size={17} color="#FFFFFF" />
-                <Text style={styles.additionalRequiredText}>Request required change</Text>
-              </TouchableOpacity>
-            </View>
-            {/* Waiting for the customer, or declined; approved ones are up with the estimate. */}
-            {additionalApprovals.filter(item => item.status !== 'approved').map(renderChangeRequest)}
+          {/* Extra work the job turned out to need: each request and the customer's answer.
+              One at a time: a new one once the customer has answered. */}
+          <View style={localStyles.rpCard}>
+            <Text style={localStyles.rpSectionTitle}>Change Requests</Text>
+            {additionalApprovals.map(renderChangeRequest)}
+            <TouchableOpacity
+              style={[localStyles.rpRequestBtn, hasPendingChange && localStyles.rpRequestBtnOff]}
+              activeOpacity={0.86}
+              onPress={openRequiredChangeRequest}
+              disabled={hasPendingChange}
+            >
+              <Ionicons name="add" size={20} color={hasPendingChange ? '#9CA3AF' : '#001941'} />
+              <Text style={[localStyles.rpRequestText, hasPendingChange && { color: '#9CA3AF' }]}>Request Additional Work</Text>
+            </TouchableOpacity>
           </View>
 
-          <View style={styles.repairProgressCard}>
-            <View style={styles.repairProgressHeader}>
-              <View>
-                <Text style={styles.repairProgressTitle}>Repair in Progress</Text>
-                <Text style={styles.repairProgressMeta}>Timer</Text>
-                <Text style={styles.repairTimer}>{formatWorkTimer(workTimer)}</Text>
+          <View style={localStyles.rpCard}>
+            <View style={localStyles.rpContactRow}>
+              <View style={styles.customerPopupAvatar}>
+                <Text style={styles.customerPopupInitials}>{job.customer?.initials || 'CU'}</Text>
               </View>
-              <View style={styles.repairLivePill}>
-                <View style={styles.repairLiveDot} />
-                <Text style={styles.repairLiveText}>In progress</Text>
+              <View style={localStyles.rpContactLine} />
+              <View style={styles.workContactInfo}>
+                <Text style={styles.workContactName} numberOfLines={1}>{job.customer?.name || 'Customer'}</Text>
+                {!!job.customer?.phoneVerified && (
+                  <View style={localStyles.rpVerifiedRow}>
+                    <Ionicons name="shield-checkmark-outline" size={14} color="#008DDC" />
+                    <Text style={styles.workContactMeta}>Verified phone</Text>
+                  </View>
+                )}
+              </View>
+              <View style={styles.workContactActions}>
+                <TouchableOpacity style={styles.workContactBtn} activeOpacity={0.84} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
+                  <Ionicons name="call-outline" size={18} color="#001941" />
+                </TouchableOpacity>
+                <TouchableOpacity style={styles.workContactBtn} activeOpacity={0.84} onPress={() => phone && Linking.openURL(`sms:${phone}`)}>
+                  <Ionicons name="chatbubble-outline" size={18} color="#001941" />
+                </TouchableOpacity>
               </View>
             </View>
           </View>
 
-          <View style={styles.workContactCard}>
-            <View style={styles.customerPopupAvatar}>
-              <Text style={styles.customerPopupInitials}>{job.customer?.initials || 'CU'}</Text>
-            </View>
-            <View style={styles.workContactInfo}>
-              <Text style={styles.workContactName} numberOfLines={1}>{job.customer?.name || 'Customer'}</Text>
-              {!!job.customer?.phoneVerified && <Text style={styles.workContactMeta}>Verified phone</Text>}
-            </View>
-            <View style={styles.workContactActions}>
-              <TouchableOpacity style={styles.workContactBtn} activeOpacity={0.84} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
-                <Ionicons name="call-outline" size={18} color="#001941" />
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.workContactBtn} activeOpacity={0.84} onPress={() => phone && Linking.openURL(`sms:${phone}`)}>
-                <Ionicons name="chatbubble-outline" size={18} color="#001941" />
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          <View style={styles.repairNoteCard}>
-            <Text style={styles.repairFieldLabel}>Customer Note (Optional)</Text>
+          <View style={localStyles.rpCard}>
+            <Text style={localStyles.rpNoteTitle}>Customer Note</Text>
             <TextInput
               style={styles.repairCustomerNoteInput}
               value={workCustomerNote}
@@ -1718,7 +1713,16 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             />
           </View>
 
-          <TouchableOpacity style={styles.completeWorkBtn} activeOpacity={0.86} onPress={openCompleteReview}>
+          {/* Not while extra work waits for the customer's answer. */}
+          {hasPendingChange && (
+            <Text style={localStyles.rpCompleteHint}>Available after the customer answers the change request.</Text>
+          )}
+          <TouchableOpacity
+            style={[styles.completeWorkBtn, hasPendingChange && localStyles.rpCompleteOff]}
+            activeOpacity={0.86}
+            onPress={openCompleteReview}
+            disabled={hasPendingChange}
+          >
             <Ionicons name="checkmark-done-outline" size={18} color="#FFFFFF" />
             <Text style={styles.completeWorkText}>Complete Work</Text>
           </TouchableOpacity>
@@ -2912,9 +2916,6 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         </View>
 
         <View style={styles.vehicleInfoCard}>
-          <View style={styles.requestVehicleIcon}>
-            <ProblemIcon order={job} fallback={job.service?.icon || job.icon || 'car-outline'} size={22} color="#0053AD" />
-          </View>
           <View style={styles.serviceInfo}>
             <Text style={styles.serviceType} numberOfLines={2}>{vehicleDisplayParts.main}{!!vehicleDisplayParts.suffix && <Text style={styles.serviceTypeSuffix}>{vehicleDisplayParts.suffix}</Text>}</Text>
             {hasVin && (
@@ -3226,6 +3227,50 @@ export default JobPopupScreen;
 
 // The Labor / Part switch of an extra-work request.
 const localStyles = StyleSheet.create({
+  // Repair in progress
+  rpContext: { color: '#5E646D', fontSize: 13, fontWeight: '500', textAlign: 'center', marginBottom: 10 },
+  rpCard: { borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#FFFFFF', padding: 14, marginBottom: 10 },
+  rpTimerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  rpTimerIcon: { width: 48, height: 48, borderRadius: 12, backgroundColor: '#EAF7EE', alignItems: 'center', justifyContent: 'center' },
+  rpMuted: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
+  rpTimer: { color: '#001941', fontSize: 28, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  rpPill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: '#EAF7EE', paddingHorizontal: 10, paddingVertical: 6, alignSelf: 'flex-start' },
+  rpPillWaiting: { backgroundColor: '#FFF4E5' },
+  rpPillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#16A34A' },
+  rpPillText: { color: '#16A34A', fontSize: 12, fontWeight: '700' },
+  rpTotalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rpTotalTitle: { flex: 1, color: '#001941', fontSize: 15, fontWeight: '700' },
+  rpTotalAmount: { color: '#001941', fontSize: 28, fontWeight: '800', marginTop: 4, marginLeft: 30 },
+  rpBreakdown: { marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#ECEEF0', gap: 6 },
+  rpBreakdownRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  rpBreakdownLabel: { color: '#5E646D', fontSize: 14, fontWeight: '500' },
+  rpBreakdownValue: { color: '#001941', fontSize: 15, fontWeight: '700' },
+  rpSectionTitle: { color: '#001941', fontSize: 16, fontWeight: '700', marginBottom: 10 },
+  rpRequestBtn: { height: 48, borderRadius: 12, borderWidth: 1.5, borderColor: '#001941', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  rpRequestBtnOff: { borderColor: '#D8DBE0' },
+  rpRequestText: { color: '#001941', fontSize: 15, fontWeight: '700' },
+  rpContactRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rpContactLine: { width: 1, alignSelf: 'stretch', backgroundColor: '#ECEEF0' },
+  rpVerifiedRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
+  rpNoteTitle: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 8 },
+  rpCompleteHint: { color: '#5E646D', fontSize: 12, textAlign: 'center', marginTop: 12, marginBottom: -6 },
+  rpCompleteOff: { backgroundColor: '#B9BFC8' },
+  // A change request
+  rcCard: { borderRadius: 12, borderWidth: 1, padding: 12, marginBottom: 10 },
+  rcPending: { borderColor: '#F5C27A', backgroundColor: '#FFFAF2' },
+  rcApproved: { borderColor: '#BBE5C8', backgroundColor: '#F2FAF4' },
+  rcDeclined: { borderColor: '#ECEEF0', backgroundColor: '#F7F8FA' },
+  rcStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  rcStatusText: { fontSize: 13, fontWeight: '700' },
+  rcMainRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rcTitle: { flex: 1, color: '#001941', fontSize: 15, fontWeight: '700' },
+  rcAmount: { color: '#001941', fontSize: 17, fontWeight: '800' },
+  rcAmountDeclined: { color: '#9CA3AF', textDecorationLine: 'line-through' },
+  rcDetailsBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6, alignSelf: 'flex-start' },
+  rcDetailsText: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
+  rcDetails: { marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#ECEEF0' },
+  rcDetailsLabel: { color: '#5E646D', fontSize: 12, fontWeight: '600', marginBottom: 2 },
+  rcDetailsValue: { color: '#001941', fontSize: 13, lineHeight: 18 },
   typeRow: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: 12, backgroundColor: '#E9EDF2', marginBottom: 12 },
   typeBtn: { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   typeBtnOn: { backgroundColor: '#FFFFFF', shadowColor: '#001941', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 2 },

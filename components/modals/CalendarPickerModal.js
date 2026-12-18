@@ -95,7 +95,7 @@ function CalendarPickerModal({ visible, onClose, onSelect }) {
             {/* Time picker — shows after date selected */}
             {!!pickedDate && (
               <>
-                <Text style={calStyles.timeSectionLabel}>SELECT TIME</Text>
+                <Text style={calStyles.timeSectionLabel}>Select Time</Text>
                 <View style={calStyles.timesGrid}>
                   {timeRows.map((row, ri) => (
                     <View key={ri} style={calStyles.timeRow}>
@@ -154,7 +154,7 @@ const calStyles = StyleSheet.create({
   dayCellTextSelected: { color: '#FFF' },
   dayCellTextToday: { color: '#008DDC' },
   dayCellPast: { color: '#D1D5DB' },
-  timeSectionLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '800', letterSpacing: 0.8, marginTop: 20, marginBottom: 12 },
+  timeSectionLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '800', marginTop: 20, marginBottom: 12 },
   timesGrid: { gap: 8 },
   timeRow: { flexDirection: 'row', gap: 8 },
   timeChip: { height: 40, borderRadius: 8, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#ECEEF0', alignItems: 'center', justifyContent: 'center' },

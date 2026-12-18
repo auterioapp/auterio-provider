@@ -8,7 +8,7 @@ export default function SetupSuccessScreen({ onContinue }) {
       <View style={styles.iconRing}>
         <Ionicons name="checkmark-circle" size={64} color={colors.success} />
       </View>
-      <Text style={styles.eyebrow}>PROFILE SUBMITTED</Text>
+      <Text style={styles.eyebrow}>Profile Submitted</Text>
       <Text style={styles.title}>You're all set</Text>
       <Text style={styles.description}>
         Your provider profile is pending review. You can explore the app now, and we'll notify you when verification is complete.
@@ -21,7 +21,7 @@ export default function SetupSuccessScreen({ onContinue }) {
             <Text style={styles.statusTitle}>Application status</Text>
             <Text style={styles.statusValue}>Pending review</Text>
           </View>
-          <View style={styles.badge}><Text style={styles.badgeText}>IN REVIEW</Text></View>
+          <View style={styles.badge}><Text style={styles.badgeText}>In Review</Text></View>
         </View>
         <View style={styles.divider} />
         <View style={styles.helpRow}>
@@ -41,7 +41,7 @@ export default function SetupSuccessScreen({ onContinue }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.surfaceRaised, paddingHorizontal: 28, paddingTop: 96, paddingBottom: 40, alignItems: 'center' },
   iconRing: { width: 104, height: 104, borderRadius: 52, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', marginBottom: 26 },
-  eyebrow: { color: colors.success, fontSize: 11, fontWeight: '800', letterSpacing: 1.5, marginBottom: 10 },
+  eyebrow: { color: colors.success, fontSize: 11, fontWeight: '800', marginBottom: 10 },
   title: { color: '#111827', fontSize: 30, lineHeight: 36, fontWeight: '800', marginBottom: 12 },
   description: { color: colors.mutedText, fontSize: 15, lineHeight: 22, textAlign: 'center', marginBottom: 30 },
   statusCard: { width: '100%', backgroundColor: '#F9FAFB', borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', padding: 16, marginBottom: 24 },
@@ -50,7 +50,7 @@ const styles = StyleSheet.create({
   statusTitle: { color: colors.mutedText, fontSize: 12, fontWeight: '600', marginBottom: 2 },
   statusValue: { color: '#111827', fontSize: 15, fontWeight: '800' },
   badge: { backgroundColor: '#DBEAFE', borderRadius: 10, paddingHorizontal: 9, paddingVertical: 5 },
-  badgeText: { color: colors.info, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
+  badgeText: { color: colors.info, fontSize: 9, fontWeight: '800' },
   divider: { height: 1, backgroundColor: '#E5E7EB', marginVertical: 14 },
   helpRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   helpText: { flex: 1, color: colors.mutedText, fontSize: 12, lineHeight: 17 },

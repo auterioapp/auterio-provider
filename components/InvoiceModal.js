@@ -66,7 +66,7 @@ export default function InvoiceModal({ visible, order, onClose }) {
               <View style={s.monogram}>
                 <Text style={s.monogramText}>{initialsOf(invoice.from.name)}</Text>
               </View>
-              <Text style={s.brandName}>{String(invoice.from.name || '').toUpperCase()}</Text>
+              <Text style={s.brandName}>{invoice.from.name || ''}</Text>
             </View>
 
             {/* Issued to / invoice number and date. */}
@@ -103,14 +103,14 @@ export default function InvoiceModal({ visible, order, onClose }) {
 
             {/* The table. */}
             <View style={s.tableHead}>
-              <Text style={[s.th, s.colDesc]}>DESCRIPTION</Text>
-              <Text style={[s.th, s.colUnit]}>UNIT PRICE</Text>
-              <Text style={[s.th, s.colQty]}>QTY</Text>
-              <Text style={[s.th, s.colTotal]}>TOTAL</Text>
+              <Text style={[s.th, s.colDesc]}>Description</Text>
+              <Text style={[s.th, s.colUnit]}>Unit Price</Text>
+              <Text style={[s.th, s.colQty]}>Qty</Text>
+              <Text style={[s.th, s.colTotal]}>Total</Text>
             </View>
             {invoice.sections.map(section => (
               <View key={section.title}>
-                <Text style={s.sectionTitle}>{(SECTION_TITLES[section.title] || section.title).toUpperCase()}</Text>
+                <Text style={s.sectionTitle}>{SECTION_TITLES[section.title] || section.title}</Text>
                 {section.items.map((item, i) => {
                   if (item.included) {
                     return (
@@ -134,7 +134,7 @@ export default function InvoiceModal({ visible, order, onClose }) {
             ))}
 
             <View style={s.totalBar}>
-              <Text style={s.totalBarLabel}>TOTAL</Text>
+              <Text style={s.totalBarLabel}>Total</Text>
               <Text style={s.totalBarValue}>{formatCurrency(invoice.subtotal)}</Text>
             </View>
 
@@ -149,12 +149,12 @@ export default function InvoiceModal({ visible, order, onClose }) {
             {/* How it was paid, the warranty, and the thank you. */}
             <View style={s.footRow}>
               <View style={s.footCol}>
-                <Text style={s.caption}>PAYMENT</Text>
+                <Text style={s.caption}>Payment</Text>
                 <Text style={s.text}>{invoice.paymentMethod}{invoice.date && paid ? ` · ${invoice.date}` : ''}</Text>
                 <Text style={[s.status, paid ? s.statusPaid : unpaid ? s.statusUnpaid : s.statusNone]}>{invoice.status.label}</Text>
                 {!!invoice.warranty && (
                   <>
-                    <Text style={[s.caption, s.captionGap]}>WARRANTY</Text>
+                    <Text style={[s.caption, s.captionGap]}>Warranty</Text>
                     <Text style={s.text}>{invoice.warranty}</Text>
                   </>
                 )}
@@ -202,18 +202,18 @@ const s = StyleSheet.create({
   brand: { alignItems: 'center', marginTop: 2, marginBottom: 28 },
   monogram: { width: 76, height: 76, borderRadius: 38, borderWidth: 1, borderColor: INK, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
   monogramText: { color: INK, fontFamily: 'GreatVibes', fontSize: 34, lineHeight: 40 },
-  brandName: { color: INK, fontFamily: bold, fontSize: 13, letterSpacing: 3, textAlign: 'center' },
+  brandName: { color: INK, fontFamily: bold, fontSize: 13, textAlign: 'center' },
   headRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 16, marginBottom: 18 },
   headCol: { flex: 1, minWidth: 0 },
   right: { alignItems: 'flex-end' },
   rightText: { textAlign: 'right' },
-  caption: { color: INK, fontFamily: bold, fontSize: 10, letterSpacing: 1.2, marginBottom: 4 },
+  caption: { color: INK, fontFamily: bold, fontSize: 10, marginBottom: 4 },
   captionGap: { marginTop: 12 },
   text: { color: MUTED, fontFamily: body, fontSize: 11, lineHeight: 16 },
   textStrong: { color: INK, fontFamily: bold, fontSize: 11, lineHeight: 16 },
   tableHead: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: LINE, paddingVertical: 10, marginTop: 6 },
-  th: { color: INK, fontFamily: bold, fontSize: 9, letterSpacing: 1 },
-  sectionTitle: { color: '#0053AD', fontFamily: bold, fontSize: 10, letterSpacing: 1.2, backgroundColor: '#F2F6FB', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginTop: 12, marginBottom: 3, overflow: 'hidden' },
+  th: { color: INK, fontFamily: bold, fontSize: 9 },
+  sectionTitle: { color: '#0053AD', fontFamily: bold, fontSize: 10, backgroundColor: '#F2F6FB', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginTop: 12, marginBottom: 3, overflow: 'hidden' },
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 3 },
   td: { color: INK, fontFamily: body, fontSize: 11 },
   tdMuted: { color: MUTED, textAlign: 'right' },
@@ -223,7 +223,7 @@ const s = StyleSheet.create({
   colTotal: { flex: 1, textAlign: 'right' },
   colRest: { flex: 2.6 },
   totalBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, borderBottomWidth: 1, borderColor: LINE, paddingVertical: 11, marginTop: 14 },
-  totalBarLabel: { color: INK, fontFamily: bold, fontSize: 10, letterSpacing: 1.2 },
+  totalBarLabel: { color: INK, fontFamily: bold, fontSize: 10 },
   totalBarValue: { color: INK, fontFamily: bold, fontSize: 12 },
   sums: { alignSelf: 'flex-end', width: '62%', marginTop: 14 },
   sumRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
@@ -232,7 +232,7 @@ const s = StyleSheet.create({
   sumStrong: { color: INK, fontFamily: bold },
   footRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 30 },
   footCol: { flex: 1, minWidth: 0, paddingRight: 12 },
-  status: { alignSelf: 'flex-start', fontFamily: bold, fontSize: 10, letterSpacing: 1.2, borderWidth: 1.5, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginTop: 8, overflow: 'hidden' },
+  status: { alignSelf: 'flex-start', fontFamily: bold, fontSize: 10, borderWidth: 1.5, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, marginTop: 8, overflow: 'hidden' },
   statusPaid: { color: '#15803D', borderColor: '#15803D' },
   statusUnpaid: { color: '#DC2626', borderColor: '#DC2626' },
   statusNone: { color: MUTED, borderColor: MUTED },
