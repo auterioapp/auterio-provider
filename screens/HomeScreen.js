@@ -135,6 +135,10 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       ? { icon: 'construct-outline', color: '#EA580C', text: 'Finish setting up your profile to go online.' }
       : (verificationStatus === 'pending_review'
       ? { icon: 'time-outline', color: '#EA580C', text: "Account under review. You can go online once it's approved." }
+      : verificationStatus === 'suspended'
+      ? { icon: 'pause-circle-outline', color: '#DC2626', text: 'Account paused. Finish your active jobs; see Profile for why.' }
+      : verificationStatus === 'rejected'
+      ? { icon: 'alert-circle-outline', color: '#DC2626', text: 'Verification not approved. See Profile for what to fix.' }
       : { icon: 'lock-closed', color: '#5E646D', text: 'Upload your documents in Profile to go online.' })
     : online
       ? { icon: 'checkmark-circle', color: '#16A34A', text: "You're online and ready for requests" }
@@ -159,10 +163,17 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             online={online}
             locked={isLocked}
             onPress={needsSetup ? () => onGoToProfile && onGoToProfile() : isLocked ? () => Alert.alert(
-              'Account not verified',
+              verificationStatus === 'suspended' ? 'Account paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Account not verified',
               verificationStatus === 'pending_review'
                 ? "Your account is under review. You can go online once it's approved."
-                : 'Upload your documents in Profile to activate your account and go online.'
+                : verificationStatus === 'suspended'
+                ? "New requests are paused. Your active jobs work as usual. Open Profile to see why."
+                : verificationStatus === 'rejected'
+                ? 'Open Profile to see what to fix, then send it again.'
+                : 'Upload your documents in Profile to activate your account and go online.',
+              verificationStatus === 'pending_review'
+                ? [{ text: 'OK' }]
+                : [{ text: 'Not now', style: 'cancel' }, { text: 'Open Profile', onPress: () => onGoToProfile && onGoToProfile() }]
             ) : () => setOnline(!online)}
           />
           {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}

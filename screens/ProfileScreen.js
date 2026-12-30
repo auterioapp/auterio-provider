@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { authorizedFetch } from '../apiClient';
+import { authorizedFetch, fetchJson } from '../apiClient';
 import Constants from 'expo-constants';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
 import AppIcon, { ICON } from '../components/AppIcon';
@@ -11,7 +11,7 @@ import ServicesScreen from './ServicesScreen';
 import OnlinePill from '../components/OnlinePill';
 import ComingSoonScreen from './ComingSoonScreen';
 import ServiceRadiusScreen from './ServiceRadiusScreen';
-import TrustComplianceScreen from './TrustComplianceScreen';
+import DocumentsScreen from './DocumentsScreen';
 import AppSettingsScreen from './AppSettingsScreen';
 import PricingScreen from './PricingScreen';
 import WorkingHoursScreen, { getHoursSummary } from './WorkingHoursScreen';
@@ -30,6 +30,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [comingSoon, setComingSoon] = useState(null);
   const [radiusOpen, setRadiusOpen] = useState(false);
   const [trustOpen, setTrustOpen] = useState(false);
+  // Documents and what the review says (backend GET /profiles/:id/documents).
+  const [docInfo, setDocInfo] = useState(null);
+  const [resending, setResending] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
@@ -62,10 +65,13 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       let profileRes = null;
       let scheduleRes = null;
       if (!isDemo) {
-        [profileRes, scheduleRes] = await Promise.all([
+        let docsRes;
+        [profileRes, scheduleRes, docsRes] = await Promise.all([
           authorizedFetch(`${API_URL}/profiles/${provider.id}`).then(r => r.ok ? r.json() : null).catch(() => null),
           authorizedFetch(`${API_URL}/schedules/${provider.id}`).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetchJson(`${API_URL}/profiles/${provider.id}/documents`).catch(() => null),
         ]);
+        if (docsRes) setDocInfo(docsRes);
         setNetworkError(!profileRes && !scheduleRes);
       }
       if (profileRes) {
@@ -122,7 +128,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
 
   useEffect(() => {
     if (!profileData) return;
-    if (profileComplete && verificationStatus === 'unverified' && !isDemoAccount) {
+    if (profileComplete && verificationStatus === 'unverified' && !isDemoAccount && docInfo?.summary?.submitted) {
       authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -137,7 +143,29 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         })
         .catch(() => {});
     }
-  }, [profileComplete, verificationStatus, isDemoAccount, profileData]);
+  }, [profileComplete, verificationStatus, isDemoAccount, profileData, docInfo]);
+
+  // After a rejection: fixed, then sent again.
+  const sendAgain = async () => {
+    if (!docInfo?.summary?.submitted) { setTrustOpen(true); return; }
+    setResending(true);
+    try {
+      const data = await fetchJson(`${API_URL}/profiles/${provider.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verificationStatus: 'pending_review' }),
+      });
+      if (data?.verificationStatus) {
+        setVerificationStatus?.(data.verificationStatus);
+        AsyncStorage.setItem('@provider_verification_status', data.verificationStatus);
+      }
+      loadProfileData();
+    } catch (error) {
+      Alert.alert('Not sent', error?.message || 'Check your connection and try again.');
+    } finally {
+      setResending(false);
+    }
+  };
 
   const handleSetOnline = (val) => {
     if (val && !profileComplete) {
@@ -153,6 +181,10 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         'Account not verified',
         verificationStatus === 'pending_review'
           ? 'Your account is under review. You can go online once it\'s approved.'
+          : verificationStatus === 'suspended'
+          ? 'Your account is paused. New requests don\'t reach you until it\'s active again.'
+          : verificationStatus === 'rejected'
+          ? 'Your verification was not approved. Fix what we asked for and send it again.'
           : 'Upload your documents in Profile to activate your account before going online.',
         [{ text: 'OK' }]
       );
@@ -160,6 +192,42 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     }
     setOnline(val);
   };
+
+  // The Documents row: what needs doing first.
+  const docRows = docInfo?.summary?.rows || [];
+  const docMissing = docInfo?.summary?.missing?.length || 0;
+  const docBad = docRows.find(r => r.required && (r.status === 'rejected' || r.status === 'expired'));
+  const docSoon = docRows.find(r => r.expiringSoon && r.status === 'approved');
+  const docRow = isDemoAccount ? { subtitle: 'All approved', value: 'Verified', tone: 'ok' }
+    : !docInfo ? { subtitle: 'Business registration, ID, insurance', value: null, tone: 'none' }
+    : docBad ? { subtitle: `${docBad.label}: ${docBad.status === 'expired' ? 'expired' : 'upload again'}`, value: 'Action', tone: 'bad' }
+    : docMissing ? { subtitle: `Upload ${docMissing} required ${docMissing === 1 ? 'document' : 'documents'}`, value: null, tone: 'todo' }
+    : docInfo.summary.pending?.length ? { subtitle: 'We are checking your documents', value: 'In review', tone: 'wait' }
+    : docSoon ? { subtitle: `Insurance ends in ${docSoon.daysLeft} ${docSoon.daysLeft === 1 ? 'day' : 'days'}`, value: 'Update', tone: 'wait' }
+    : { subtitle: 'All approved', value: 'Approved', tone: 'ok' };
+  // One card under the profile for what the review says.
+  const v = docInfo?.verification || {};
+  const changedFields = (v.changesInReview || []).filter(f => !f.startsWith('document:'));
+  const FIELD_NAMES = { businessName: 'business name', businessKind: 'business structure', address: 'address' };
+  const reviewCard = isDemoAccount ? null
+    : verificationStatus === 'suspended'
+      ? { tone: 'red', icon: 'pause-circle-outline', title: 'Account paused',
+          text: v.suspendReason === 'insurance_expired'
+            ? 'Your insurance ended. Finish your active jobs and upload the new policy: requests come back once we approve it.'
+            : `${v.suspendNote ? v.suspendNote.replace(/[.!?]?$/, '. ') : ''}Finish your active jobs; new requests don’t reach you for now.`,
+          action: v.suspendReason === 'insurance_expired' ? { label: 'Upload insurance', onPress: () => setTrustOpen(true) } : null }
+    : verificationStatus === 'rejected'
+      ? { tone: 'red', icon: 'alert-circle-outline', title: 'Verification not approved',
+          text: v.rejectReason || profileData?.rejectReason || 'Check your profile and documents.',
+          action: { label: resending ? 'Sending…' : 'Send again', onPress: sendAgain } }
+    : profileComplete && verificationStatus === 'unverified' && docInfo && !docInfo.summary?.submitted
+      ? { tone: 'amber', icon: 'cloud-upload-outline', title: 'Upload your documents',
+          text: `We check ${docMissing === 1 ? 'one document' : `${docMissing} documents`} before you get requests. A photo or a PDF is fine.`,
+          action: { label: 'Open documents', onPress: () => setTrustOpen(true) } }
+    : verificationStatus === 'verified' && changedFields.length
+      ? { tone: 'blue', icon: 'time-outline', title: 'Changes in review',
+          text: `We’re checking your new ${changedFields.map(f => FIELD_NAMES[f] || f).join(' and ')}. Customers already see it, and you keep getting requests.`, action: null }
+    : null;
 
   const menuSections = [
     {
@@ -220,13 +288,14 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       items: [
         {
           id: 'trust',
-          title: 'Trust & Compliance',
-          subtitle: 'View your verification status',
+          title: 'Documents',
+          subtitle: docRow.subtitle,
           icon: 'shield-checkmark-outline',
-          iconBg: verificationStatus === 'verified' ? '#ECFDF5' : '#F5F6F7',
+          iconBg: docRow.tone === 'ok' ? '#ECFDF5' : docRow.tone === 'bad' ? '#FEF2F2' : '#FFF7ED',
           iconColor: ICON.primary,
-          value: verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : null,
-          valueColor: verificationStatus === 'verified' ? '#16A34A' : '#D97706',
+          value: docRow.value,
+          valueColor: docRow.tone === 'ok' ? '#16A34A' : docRow.tone === 'bad' ? '#DC2626' : '#D97706',
+          required: docRow.tone === 'todo',
         },
         {
           id: 'payouts',
@@ -362,18 +431,20 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
               styles.verifBadge,
               verificationStatus === 'verified' && styles.verifBadgeVerified,
               verificationStatus === 'pending_review' && styles.verifBadgePending,
+              (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeBad,
             ]}>
               <AppIcon
-                name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'}
+                name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : verificationStatus === 'suspended' ? 'pause-circle-outline' : verificationStatus === 'rejected' ? 'alert-circle-outline' : 'shield-outline'}
                 size={11}
-                color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : ICON.secondary}
+                color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : (verificationStatus === 'rejected' || verificationStatus === 'suspended') ? '#DC2626' : ICON.secondary}
               />
               <Text style={[
                 styles.verifBadgeText,
                 verificationStatus === 'verified' && styles.verifBadgeTextVerified,
                 verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
+                (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeTextBad,
               ]}>
-                {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : 'Unverified'}
+                {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
               </Text>
             </View>
           </View>
@@ -381,6 +452,22 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             <AppIcon name="chevron-forward" size={16} color="#C8CDD4" />
           </TouchableOpacity>
         </View>
+
+        {/* What the review says: paused, not approved, documents to upload, changes being checked. */}
+        {!!reviewCard && (
+          <View style={[styles.reviewCard, styles[`reviewCard_${reviewCard.tone}`]]}>
+            <View style={styles.reviewCardHead}>
+              <AppIcon name={reviewCard.icon} size={20} color={{ red: '#DC2626', amber: '#D97706', blue: '#0053AD' }[reviewCard.tone]} />
+              <Text style={styles.reviewCardTitle}>{reviewCard.title}</Text>
+            </View>
+            <Text style={styles.reviewCardText}>{reviewCard.text}</Text>
+            {!!reviewCard.action && (
+              <TouchableOpacity style={styles.reviewCardBtn} activeOpacity={0.85} onPress={reviewCard.action.onPress} disabled={resending}>
+                <Text style={styles.reviewCardBtnText}>{reviewCard.action.label}</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        )}
 
         {/* Completion banner */}
         {!profileComplete && (
@@ -420,7 +507,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
               {!profileComplete
                 ? 'Complete your profile to go online'
                 : !canGoOnline
-                ? (verificationStatus === 'pending_review' ? 'Waiting on account review' : 'Verify your account to go online')
+                ? (verificationStatus === 'pending_review' ? 'Waiting on account review' : verificationStatus === 'suspended' ? 'Account paused' : verificationStatus === 'rejected' ? 'Not approved yet' : 'Verify your account to go online')
                 : online ? 'You are visible for new requests' : 'You are not receiving requests'}
             </Text>
           </View>
@@ -513,7 +600,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       <ReviewsScreen visible={reviewsOpen} onClose={() => setReviewsOpen(false)} isDemo={isDemoAccount} />
       <PayoutsScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemoAccount} />
       <ServicesScreen visible={servicesOpen} onClose={() => { setServicesOpen(false); loadProfileData(); }} isDemoAccount={isDemoAccount} />
-      <TrustComplianceScreen visible={trustOpen} onClose={() => setTrustOpen(false)} verificationStatus={verificationStatus} isDemo={isDemoAccount} />
+      <DocumentsScreen visible={trustOpen} onClose={() => setTrustOpen(false)} providerId={provider.id} isDemo={isDemoAccount} onChanged={loadProfileData} />
       <PricingScreen visible={pricingOpen} onClose={() => setPricingOpen(false)} isDemoAccount={isDemoAccount} />
       <WorkingHoursScreen
         visible={hoursOpen}
@@ -601,6 +688,17 @@ const styles = StyleSheet.create({
   verifBadgeText: { fontSize: 11, fontWeight: '700', color: '#9CA3AF' },
   verifBadgeTextVerified: { color: '#16A34A' },
   verifBadgeTextPending: { color: '#D97706' },
+  verifBadgeBad: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  verifBadgeTextBad: { color: '#DC2626' },
+  reviewCard: { borderRadius: 12, borderWidth: 1, padding: 14, marginBottom: 10 },
+  reviewCard_red: { backgroundColor: '#FEF2F2', borderColor: '#FECACA' },
+  reviewCard_amber: { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' },
+  reviewCard_blue: { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' },
+  reviewCardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
+  reviewCardTitle: { color: '#001941', fontSize: 15, fontWeight: '700', flex: 1 },
+  reviewCardText: { color: '#3B4350', fontSize: 13.5, lineHeight: 19 },
+  reviewCardBtn: { alignSelf: 'flex-start', marginTop: 10, height: 38, paddingHorizontal: 16, borderRadius: 10, backgroundColor: '#0053AD', justifyContent: 'center' },
+  reviewCardBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   profileRatingText: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600' },
   profileDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#C8CDD4' },
 

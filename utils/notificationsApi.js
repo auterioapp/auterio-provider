@@ -27,6 +27,7 @@ const KINDS = {
   order_released: { icon: 'arrow-undo-outline', color: '#5E646D' },
   new_review: { icon: 'star', color: '#F5A524' },
   verification_update: { icon: 'shield-checkmark-outline', color: '#0053AD' },
+  document_update: { icon: 'document-text-outline', color: '#D97706' },
 };
 export const kindOf = (notification) => KINDS[notification?.type] || { icon: 'notifications-outline', color: '#5E646D' };
 

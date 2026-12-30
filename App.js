@@ -941,7 +941,7 @@ function AppInner() {
     } else if (['estimate_approved', 'estimate_declined', 'change_request', 'order_status', 'order_cancelled', 'order_confirmed', 'order_released'].includes(data.type)) {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'jobs')));
       loadProviderJobsFromBackend(provider.id);
-    } else if (data.type === 'verification_update' || data.type === 'auto_offline') {
+    } else if (data.type === 'verification_update' || data.type === 'document_update' || data.type === 'auto_offline') {
       syncProviderProfile();
     } else if (data.type === 'new_review') {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile')));
@@ -1039,7 +1039,8 @@ function AppInner() {
       }
       case 'new_review':
       case 'verification_update':
-        if (item.type === 'verification_update') syncProviderProfile();
+      case 'document_update':
+        if (item.type === 'verification_update' || item.type === 'document_update') syncProviderProfile();
         afterClose(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))));
         return true;
       default: {
