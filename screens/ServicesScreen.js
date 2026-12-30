@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AppIcon from '../components/AppIcon';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authorizedFetch } from '../apiClient';
 import { loadPricing } from '../utils/pricingStore';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses';
+import { WARRANTY_OPTIONS, COVERAGE_OPTIONS, MAX_TERMS, cleanWarranty, optionIdOf, loadWarrantyPolicy, cacheWarranty, saveWarrantyPolicy } from '../utils/warranty';
 
 // ── Roadside assistance — doesn't fit into a repair category ─────────────────
 
@@ -122,14 +122,6 @@ const SHOP_CATEGORIES = [
   },
 ];
 
-const WARRANTY_OPTIONS = [
-  { id: 'none',   label: 'No Warranty',           days: null, miles: null },
-  { id: '30d',    label: '30 days / 1,000 miles', days: 30,   miles: 1000 },
-  { id: '90d',    label: '90 days / 4,000 miles', days: 90,   miles: 4000 },
-  { id: '1y',     label: '1 year / 12,000 miles', days: 365,  miles: 12000 },
-  { id: 'custom', label: 'Custom',                days: null, miles: null },
-];
-
 function getAllShopServiceIds() {
   return SHOP_CATEGORIES.flatMap(c => c.services.map(s => s.id));
 }
@@ -163,6 +155,8 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
   const [warrantyId, setWarrantyId] = useState('none');
   const [customDays, setCustomDays] = useState('');
   const [customMiles, setCustomMiles] = useState('');
+  const [coverage, setCoverage] = useState('parts_labor');
+  const [terms, setTerms] = useState('');
   const [expandedMobileCats, setExpandedMobileCats] = useState(new Set());
   const [expandedShopCats, setExpandedShopCats] = useState(new Set());
 
@@ -181,6 +175,14 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       // No response (offline/demo) — keep whatever's already on screen rather
       // than blanking every toggle out while we wait or after a failed fetch.
       if (!data) return;
+      // The warranty on the server wins; one kept only on this phone (before it was
+      // saved on the profile) goes up once.
+      if (data.warranty) {
+        showWarranty(cleanWarranty(data.warranty));
+        cacheWarranty(cleanWarranty(data.warranty));
+      } else {
+        loadWarrantyPolicy().then(local => { if (local && !isDemoAccount) saveWarrantyPolicy(provider.id, local).catch(() => {}); });
+      }
       const savedClasses = (data.vehicleClasses || []).filter(id => ALL_VEHICLE_CLASS_IDS.includes(id));
       setVehicleClasses(new Set(savedClasses.length ? savedClasses : ALL_VEHICLE_CLASS_IDS));
       const saved = new Set(data.services || []);
@@ -210,17 +212,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       // makes goes to the server (opening it once wiped services it didn't recognise).
     });
 
-    AsyncStorage.getItem('@warranty_policy').then(val => {
-      if (!val) return;
-      try {
-        const parsed = JSON.parse(val);
-        setWarrantyId(parsed.id || '90d');
-        if (parsed.id === 'custom') {
-          setCustomDays(parsed.days != null ? String(parsed.days) : '');
-          setCustomMiles(parsed.miles != null ? String(parsed.miles) : '');
-        }
-      } catch {}
-    });
+    loadWarrantyPolicy().then(showWarranty);
   }, [visible]);
 
   const pushToApi = (mobileIds, mobileCatIds, shopIds, type = providerType) => {
@@ -331,21 +323,36 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     });
   };
 
-  const saveWarranty = (id, days, miles) => {
-    AsyncStorage.setItem('@warranty_policy', JSON.stringify({ id, days: days ?? null, miles: miles ?? null }));
+  const showWarranty = (w) => {
+    setWarrantyId(optionIdOf(w));
+    if (optionIdOf(w) === 'custom') { setCustomDays(w.days ? String(w.days) : ''); setCustomMiles(w.miles ? String(w.miles) : ''); }
+    setCoverage(w?.coverage || 'parts_labor');
+    setTerms(w?.terms || '');
+  };
+
+  // Saved on the profile at once: customers and the invoice read it from there.
+  const saveWarranty = (next = {}) => {
+    const id = next.id ?? warrantyId;
+    const preset = WARRANTY_OPTIONS.find(o => o.id === id);
+    const policy = id === 'none' ? null : {
+      days: id === 'custom' ? (next.days ?? customDays) : preset.days,
+      miles: id === 'custom' ? (next.miles ?? customMiles) : preset.miles,
+      coverage: next.coverage ?? coverage,
+      terms: next.terms ?? terms,
+    };
+    if (isDemoAccount) { cacheWarranty(cleanWarranty(policy)); return; }
+    saveWarrantyPolicy(provider.id, policy)
+      .catch(() => Alert.alert('Warranty not saved', 'Check your connection and change it again to retry.'));
   };
 
   const selectWarranty = (opt) => {
     setWarrantyId(opt.id);
-    if (opt.id === 'custom') {
-      saveWarranty('custom', customDays ? parseInt(customDays, 10) : null, customMiles ? parseInt(customMiles, 10) : null);
-    } else {
-      saveWarranty(opt.id, opt.days, opt.miles);
-    }
+    saveWarranty({ id: opt.id });
   };
 
-  const saveCustomWarranty = (days, miles) => {
-    saveWarranty('custom', days ? parseInt(days, 10) : null, miles ? parseInt(miles, 10) : null);
+  const selectCoverage = (id) => {
+    setCoverage(id);
+    saveWarranty({ coverage: id });
   };
 
   const showMobile = providerType === 'mobile' || providerType === 'both';
@@ -468,7 +475,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                           style={styles.customWarrantyInput}
                           value={customDays}
                           onChangeText={setCustomDays}
-                          onEndEditing={() => saveCustomWarranty(customDays, customMiles)}
+                          onEndEditing={() => saveWarranty()}
                           keyboardType="number-pad"
                           placeholder="e.g. 60"
                           placeholderTextColor="#9CA3AF"
@@ -480,7 +487,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                           style={styles.customWarrantyInput}
                           value={customMiles}
                           onChangeText={setCustomMiles}
-                          onEndEditing={() => saveCustomWarranty(customDays, customMiles)}
+                          onEndEditing={() => saveWarranty()}
                           keyboardType="number-pad"
                           placeholder="e.g. 2000"
                           placeholderTextColor="#9CA3AF"
@@ -492,6 +499,38 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
               );
             })}
           </View>
+
+          {warrantyId !== 'none' && (
+            <>
+              <Text style={styles.sectionLabel}>What's covered</Text>
+              <View style={styles.card}>
+                {COVERAGE_OPTIONS.map((opt, index) => {
+                  const selected = coverage === opt.id;
+                  return (
+                    <TouchableOpacity key={opt.id} style={[styles.row, index > 0 && styles.rowBorder]} activeOpacity={0.84} onPress={() => selectCoverage(opt.id)} accessibilityRole="radio" accessibilityState={{ selected }}>
+                      <Text style={[styles.warrantyLabel, styles.coverageLabel, selected && styles.warrantyLabelSelected]}>{opt.label}</Text>
+                      {selected && <AppIcon name="checkmark-circle" size={18} color="#16A34A" style={{ marginLeft: 'auto' }} />}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
+              <Text style={styles.sectionLabel}>Terms (optional)</Text>
+              <View style={[styles.card, styles.termsCard]}>
+                <TextInput
+                  style={styles.termsInput}
+                  value={terms}
+                  onChangeText={setTerms}
+                  onEndEditing={() => saveWarranty()}
+                  multiline
+                  maxLength={MAX_TERMS}
+                  placeholder="e.g. Excludes damage from accidents or misuse"
+                  placeholderTextColor="#9CA3AF"
+                />
+                <Text style={styles.termsCount}>{terms.length}/{MAX_TERMS}</Text>
+              </View>
+            </>
+          )}
 
         </ScrollView>
 
@@ -593,6 +632,10 @@ const styles = StyleSheet.create({
 
   warrantyLabel: { color: '#5E646D', fontSize: 14, fontWeight: '500', flex: 1, marginLeft: 10 },
   warrantyLabelSelected: { color: '#001941', fontWeight: '700' },
+  coverageLabel: { marginLeft: 0 },
+  termsCard: { paddingVertical: 10 },
+  termsInput: { minHeight: 64, fontSize: 14, lineHeight: 20, color: '#001941', textAlignVertical: 'top', padding: 0 },
+  termsCount: { alignSelf: 'flex-end', color: '#8A9099', fontSize: 11, marginTop: 4 },
 
   customWarrantyRow: { flexDirection: 'row', gap: 12, paddingBottom: 14, paddingTop: 2 },
   customWarrantyField: { flex: 1 },

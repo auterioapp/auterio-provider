@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Animated, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, AppState, Dimensions, Easing, Modal, Pressable, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import * as Notifications from 'expo-notifications';
 import AppIcon from '../components/AppIcon';
 import { fetchJson } from '../apiClient';
 import { API_URL } from '../constants';
@@ -121,7 +122,9 @@ function EndDateSheet({ visible, onCancel, onPick }) {
   );
 }
 
-export default function DocumentsScreen({ visible, onClose, providerId, isDemo, onChanged }) {
+// inline: drawn inside another screen's Modal (the bell) instead of its own, so it
+// slides in over that screen; a Modal over a Modal froze taps on iOS.
+export default function DocumentsScreen({ visible, onClose, providerId, isDemo, onChanged, inline }) {
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
   const [data, setData] = useState(null);
@@ -150,6 +153,17 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
     }
   }, [providerId, isDemo]);
   useEffect(() => { if (visible) load(); }, [visible, load]);
+  // While open, a review decision (push document_update / verification_update) or a
+  // return to the app shows the new status without leaving the screen.
+  useEffect(() => {
+    if (!visible || isDemo) return undefined;
+    const pushSub = Notifications.addNotificationReceivedListener(n => {
+      const type = n?.request?.content?.data?.type;
+      if (type === 'document_update' || type === 'verification_update') load();
+    });
+    const appSub = AppState.addEventListener('change', state => { if (state === 'active') load(); });
+    return () => { pushSub.remove(); appSub.remove(); };
+  }, [visible, isDemo, load]);
 
   const close = () => { onClose?.(); if (changed.current) onChanged?.(); };
 
@@ -276,8 +290,12 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
     );
   };
 
-  return (
-    <Modal visible={modalVisible} animationType="none" transparent onRequestClose={() => (sourceFor ? setSourceFor(null) : dateFor ? setDateFor(null) : close())}>
+  // Android back: a dialog first, then the screen.
+  const back = () => (sourceFor ? setSourceFor(null) : dateFor ? setDateFor(null) : close());
+  if (inline && !modalVisible) return null;
+  // One body either way (a wrapper component made here would remount it on every render).
+  const body = (
+    <>
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={close} style={styles.backBtn} activeOpacity={0.7} accessibilityLabel="Back">
@@ -349,8 +367,11 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
         onCancel={() => setDateFor(null)}
         onPick={(date) => { const job = dateFor; setDateFor(null); send(job.kind, job.file, date); }}
       />
-    </Modal>
+    </>
   );
+  return inline
+    ? <View style={StyleSheet.absoluteFill}>{body}</View>
+    : <Modal visible={modalVisible} animationType="none" transparent onRequestClose={back}>{body}</Modal>;
 }
 
 const styles = StyleSheet.create({

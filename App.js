@@ -941,7 +941,10 @@ function AppInner() {
     } else if (['estimate_approved', 'estimate_declined', 'change_request', 'order_status', 'order_cancelled', 'order_confirmed', 'order_released'].includes(data.type)) {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'jobs')));
       loadProviderJobsFromBackend(provider.id);
-    } else if (data.type === 'verification_update' || data.type === 'document_update' || data.type === 'auto_offline') {
+    } else if (data.type === 'document_update') {
+      syncProviderProfile();
+      openDocuments();
+    } else if (data.type === 'verification_update' || data.type === 'auto_offline') {
       syncProviderProfile();
     } else if (data.type === 'new_review') {
       selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile')));
@@ -1027,6 +1030,14 @@ function AppInner() {
 
   // A notification opened from the bell: to the request, the job, reviews or the
   // profile. False when it's gone (a request someone else took, a job no longer listed).
+  // A document notification opens Profile → Documents (ProfileScreen documentsSignal):
+  // Documents slides in over whatever is on screen, and the tab moves to Profile
+  // under it once it covers the screen, so Profile never flashes first.
+  const [documentsSignal, setDocumentsSignal] = useState(0);
+  const openDocuments = () => {
+    setDocumentsSignal(n => n + 1);
+    setTimeout(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))), 320);
+  };
   const openNotification = (item) => {
     const orderId = item?.orderId ? String(item.orderId) : null;
     const afterClose = (fn) => { setNotificationsOpen(false); setTimeout(fn, 350); };
@@ -1037,10 +1048,13 @@ function AppInner() {
         afterClose(() => setSelectedRequest(request));
         return true;
       }
+      case 'document_update':
+        syncProviderProfile();
+        afterClose(openDocuments);
+        return true;
       case 'new_review':
       case 'verification_update':
-      case 'document_update':
-        if (item.type === 'verification_update' || item.type === 'document_update') syncProviderProfile();
+        if (item.type === 'verification_update') syncProviderProfile();
         afterClose(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))));
         return true;
       default: {
@@ -1419,6 +1433,8 @@ function AppInner() {
         duration: currentWorkflow.workDuration || null,
         // The provider's own warranty, or none (Services → Warranty); never a default promise.
         warranty: currentWorkflow.warranty || null,
+        // The odometer at completion, optional: the warranty's miles count from it.
+        odometer: currentWorkflow.odometer || null,
         diagnosisResults: {
           batteryVoltage: currentWorkflow.batteryVoltage || null,
           diagnosisNotes: currentWorkflow.diagnosisNotes || '',
@@ -1822,7 +1838,7 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
-            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
+            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
           </View>
         </View>
 
@@ -1866,6 +1882,9 @@ function AppInner() {
           onClose={() => setNotificationsOpen(false)}
           onOpen={openNotification}
           onUnreadChange={setUnreadNotifications}
+          providerId={provider.id}
+          isDemo={isDemo}
+          onDocumentsChanged={syncProviderProfile}
         />
 
         <Modal

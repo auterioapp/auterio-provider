@@ -32,8 +32,9 @@ function PriceBreakdown({ quote, earnLabel }) {
     rows.push({ key: 'price', label: 'Your price', value: money(quote.work), strong: true,
       sub: `Hook-up ${money(quote.hookUp)}, ${quote.includedMiles} mi included, then ${money(quote.perMile)}/mi${quote.miles != null ? ` · about ${quote.miles} mi` : ''}` });
   } else {
-    rows.push({ key: 'price', label: 'Your price', value: range(quote.workMin, quote.workMax), strong: true,
-      sub: `${quote.hours?.min}–${quote.hours?.max} h × ${money(quote.laborRate)}. Final price in your estimate.` });
+    // Repair hours are diagnostic hours (admin Pricing): the repair goes in the estimate.
+    rows.push({ key: 'price', label: 'Your diagnosis', value: range(quote.workMin, quote.workMax), strong: true,
+      sub: `${quote.hours?.min}–${quote.hours?.max} h × ${money(quote.laborRate)}. The repair and parts go in your estimate.` });
   }
   (quote.surcharges || []).forEach(item => rows.push({ key: item.key, label: item.label, value: `+${money(item.amount)}`, sub: 'Included in your price' }));
   rows.push({ key: 'call', label: 'Service call fee', value: money(quote.callFee), sub: "Included. Held when the customer accepts you; yours if they decline the estimate or don't answer it within 15 min. The customer pays at least this fee." });

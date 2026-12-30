@@ -2,12 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
+import DocumentsScreen from './DocumentsScreen';
 import { dayLabel, kindOf, loadNotifications, markNotificationsRead, timeAgo } from '../utils/notificationsApi';
 
 // The bell: what happened with requests, jobs, reviews and the account, newest
 // first, by day. Opening one marks it read and takes the provider to it
 // (onOpen answers false when it's gone, e.g. a request someone else took).
-export default function NotificationsScreen({ visible, onClose, onOpen, onUnreadChange }) {
+export default function NotificationsScreen({ visible, onClose, onOpen, onUnreadChange, providerId, isDemo, onDocumentsChanged }) {
+  // A document notification opens Documents right here, sliding in over the list
+  // (back returns to it): no switch of tabs behind the bell.
+  const [docsOpen, setDocsOpen] = useState(false);
+  useEffect(() => { if (!visible) setDocsOpen(false); }, [visible]);
   const insets = useSafeAreaInsets();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -59,6 +64,7 @@ export default function NotificationsScreen({ visible, onClose, onOpen, onUnread
       setItems(current => current.map(entry => (entry.id === item.id ? { ...entry, read: true } : entry)));
       markNotificationsRead([item.id]).then(n => onUnreadChange?.(n)).catch(() => {});
     }
+    if (item.type === 'document_update' && providerId) { setDocsOpen(true); return; }
     const opened = await onOpen?.(item);
     if (opened === false) setGone(current => ({ ...current, [item.id]: true }));
   };
@@ -95,7 +101,7 @@ export default function NotificationsScreen({ visible, onClose, onOpen, onUnread
   };
 
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} animationType="slide" onRequestClose={() => (docsOpen ? setDocsOpen(false) : onClose())}>
       <View style={[styles.container, { paddingTop: insets.top }]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={onClose} style={styles.headerBtn} activeOpacity={0.7} accessibilityLabel="Back">
@@ -135,6 +141,7 @@ export default function NotificationsScreen({ visible, onClose, onOpen, onUnread
           />
         )}
       </View>
+      <DocumentsScreen inline visible={docsOpen} onClose={() => setDocsOpen(false)} providerId={providerId} isDemo={isDemo} onChanged={onDocumentsChanged} />
     </Modal>
   );
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, AppState, Linking, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { authorizedFetch, fetchJson } from '../apiClient';
 import Constants from 'expo-constants';
 // PITWELL icons where drawn, Ionicons otherwise (components/AppIcon).
@@ -12,6 +13,7 @@ import OnlinePill from '../components/OnlinePill';
 import ComingSoonScreen from './ComingSoonScreen';
 import ServiceRadiusScreen from './ServiceRadiusScreen';
 import DocumentsScreen from './DocumentsScreen';
+import { cacheWarranty, cleanWarranty } from '../utils/warranty';
 import AppSettingsScreen from './AppSettingsScreen';
 import PricingScreen from './PricingScreen';
 import WorkingHoursScreen, { getHoursSummary } from './WorkingHoursScreen';
@@ -22,7 +24,7 @@ import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 import { loadPricing, savePricing } from '../utils/pricingStore';
 
-export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete }) {
+export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete }) {
   const { provider, updateProvider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -75,6 +77,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         setNetworkError(!profileRes && !scheduleRes);
       }
       if (profileRes) {
+        // Final review reads the usual warranty from this phone (utils/warranty).
+        if (profileRes.warranty) cacheWarranty(cleanWarranty(profileRes.warranty));
         setProfileData(profileRes);
         const serverBusinessName = (profileRes.businessName || profileRes.name || '').trim();
         if (serverBusinessName) {
@@ -125,6 +129,21 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   useEffect(() => {
     onProfileComplete?.(profileComplete);
   }, [profileComplete]);
+
+  // A document notification (push or the bell) opens Documents.
+  useEffect(() => { if (documentsSignal) setTrustOpen(true); }, [documentsSignal]);
+
+  // A review decision (push) or a return to the app: the Documents row and the
+  // verification card show the new status without reopening Profile.
+  useEffect(() => {
+    if (isDemoAccount) return undefined;
+    const pushSub = Notifications.addNotificationReceivedListener(n => {
+      const type = n?.request?.content?.data?.type;
+      if (type === 'document_update' || type === 'verification_update') loadProfileData();
+    });
+    const appSub = AppState.addEventListener('change', state => { if (state === 'active') loadProfileData(); });
+    return () => { pushSub.remove(); appSub.remove(); };
+  }, [isDemoAccount, loadProfileData]);
 
   useEffect(() => {
     if (!profileData) return;
@@ -203,7 +222,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     : docBad ? { subtitle: `${docBad.label}: ${docBad.status === 'expired' ? 'expired' : 'upload again'}`, value: 'Action', tone: 'bad' }
     : docMissing ? { subtitle: `Upload ${docMissing} required ${docMissing === 1 ? 'document' : 'documents'}`, value: null, tone: 'todo' }
     : docInfo.summary.pending?.length ? { subtitle: 'We are checking your documents', value: 'In review', tone: 'wait' }
-    : docSoon ? { subtitle: `Insurance ends in ${docSoon.daysLeft} ${docSoon.daysLeft === 1 ? 'day' : 'days'}`, value: 'Update', tone: 'wait' }
+    // Insurance ending within 30 days: the days left, and what to do.
+    : docSoon ? { subtitle: 'Insurance ends soon: upload the new policy', value: `${docSoon.daysLeft} ${docSoon.daysLeft === 1 ? 'day' : 'days'} left`, tone: 'wait' }
     : { subtitle: 'All approved', value: 'Approved', tone: 'ok' };
   // One card under the profile for what the review says.
   const v = docInfo?.verification || {};
@@ -600,7 +620,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       <ReviewsScreen visible={reviewsOpen} onClose={() => setReviewsOpen(false)} isDemo={isDemoAccount} />
       <PayoutsScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemoAccount} />
       <ServicesScreen visible={servicesOpen} onClose={() => { setServicesOpen(false); loadProfileData(); }} isDemoAccount={isDemoAccount} />
-      <DocumentsScreen visible={trustOpen} onClose={() => setTrustOpen(false)} providerId={provider.id} isDemo={isDemoAccount} onChanged={loadProfileData} />
+      <DocumentsScreen visible={trustOpen} onClose={() => { setTrustOpen(false); loadProfileData(); }} providerId={provider.id} isDemo={isDemoAccount} />
       <PricingScreen visible={pricingOpen} onClose={() => setPricingOpen(false)} isDemoAccount={isDemoAccount} />
       <WorkingHoursScreen
         visible={hoursOpen}

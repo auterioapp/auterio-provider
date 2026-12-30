@@ -28,30 +28,10 @@ import { loadPricing } from '../utils/pricingStore';
 import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import OrderPhotos from '../components/OrderPhotos';
 import JobRouteMap from '../components/JobRouteMap';
+import { WARRANTY_OPTIONS, cleanWarranty, optionIdOf, warrantyTerm, coverageText, loadWarrantyPolicy } from '../utils/warranty';
 
 // Saved photos come back as /api/... paths and need the auth header to load.
 const SERVER_URL = API_URL.replace(/\/api\/?$/, '');
-
-// The provider's warranty (Services → Warranty, '@warranty_policy'), or null when
-// they offer none or never chose one: nothing is promised for them.
-async function loadWarrantyPolicy() {
-  try {
-    const saved = JSON.parse(await AsyncStorage.getItem('@warranty_policy') || 'null');
-    return saved && (saved.days || saved.miles) ? saved : null;
-  } catch {
-    return null;
-  }
-}
-
-// "90-day / 4,000-mile warranty on parts and labor", or null without a warranty.
-function warrantyLine(warranty) {
-  if (!warranty || (!warranty.days && !warranty.miles)) return null;
-  const parts = [
-    warranty.days ? (warranty.days === 365 ? '1-year' : `${warranty.days}-day`) : null,
-    warranty.miles ? `${Number(warranty.miles).toLocaleString('en-US')}-mile` : null,
-  ].filter(Boolean);
-  return `${parts.join(' / ')} warranty on parts and labor`;
-}
 
 // How often the provider's position goes to the customer while on the way.
 const SEND_EVERY_MS = 5000;
@@ -173,9 +153,15 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
   // Final review: the invoice shows the warranty the job will be completed with
   // (the provider's current one, Services → Warranty) before it's on the order.
   const [previewWarranty, setPreviewWarranty] = useState(null);
-  useEffect(() => {
-    if (completeInvoicePreviewOpen) loadWarrantyPolicy().then(setPreviewWarranty);
-  }, [completeInvoicePreviewOpen]);
+  useEffect(() => { loadWarrantyPolicy().then(setPreviewWarranty); }, [completeInvoicePreviewOpen]);
+  // This job's warranty when the provider changed it at Final review (null = none
+  // on this job; undefined = their usual one), and the odometer, optional.
+  const [jobWarranty, setJobWarranty] = useState(workflow.jobWarranty);
+  const [warrantyEditOpen, setWarrantyEditOpen] = useState(false);
+  const [jobCustomDays, setJobCustomDays] = useState(workflow.jobWarranty?.days ? String(workflow.jobWarranty.days) : '');
+  const [jobCustomMiles, setJobCustomMiles] = useState(workflow.jobWarranty?.miles ? String(workflow.jobWarranty.miles) : '');
+  const [jobCustomOn, setJobCustomOn] = useState(optionIdOf(workflow.jobWarranty) === 'custom');
+  const [odometer, setOdometer] = useState(workflow.odometer != null ? String(workflow.odometer) : (Number(job?.vehicle?.mileage) > 0 ? String(job.vehicle.mileage) : ''));
   // Final review photo grid: four square tiles and three 8pt gaps fill its width exactly.
   const [photoGridWidth, setPhotoGridWidth] = useState(0);
   const [completedInvoicePreviewOpen, setCompletedInvoicePreviewOpen] = useState(false);
@@ -1851,6 +1837,21 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       invoiceNumber, finalTotal,
     } = getInvoiceData(job, workflow, additionalApprovals, estimate);
 
+    const effectiveWarranty = jobWarranty !== undefined ? jobWarranty : previewWarranty;
+    const pickJobWarranty = (opt) => {
+      setJobCustomOn(opt.id === 'custom');
+      if (opt.id === 'custom') return;
+      const next = opt.id === 'none' ? null : { ...(previewWarranty || {}), days: opt.days, miles: opt.miles };
+      setJobWarranty(next);
+      onWorkflowChange?.({ stage: 'complete_review', jobWarranty: next });
+    };
+    const setJobCustom = (days, miles) => {
+      const next = cleanWarranty({ ...(previewWarranty || {}), days, miles });
+      setJobWarranty(next);
+      onWorkflowChange?.({ stage: 'complete_review', jobWarranty: next });
+    };
+    const selectedWarrantyId = jobCustomOn ? 'custom' : optionIdOf(effectiveWarranty);
+
     const submitCompletion = async () => {
       if (!canSubmitCompletion) return;
       pulseTabChange();
@@ -1868,7 +1869,9 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
         completedAt: 'Completed just now',
         invoiceNumber,
         workDuration,
-        warranty: await loadWarrantyPolicy(),
+        // What this job carries: the one picked here, or the usual one.
+        warranty: jobWarranty !== undefined ? jobWarranty : await loadWarrantyPolicy(),
+        odometer: odometer.replace(/\D/g, '') || null,
       });
       onBack?.();
     };
@@ -1943,6 +1946,52 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
           </View>
 
+          {/* The warranty on this job (the usual one from Services, or changed for
+              this job) and the odometer the miles count from. */}
+          <View style={styles.finCard}>
+            <View style={styles.finWarrantyHead}>
+              <Text style={[styles.finLabel, styles.finLabelFlat]}>Warranty</Text>
+              <TouchableOpacity onPress={() => setWarrantyEditOpen(open => !open)} hitSlop={8} accessibilityRole="button">
+                <Text style={styles.finWarrantyChange}>{warrantyEditOpen ? 'Done' : 'Change'}</Text>
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.finWarrantyValue}>
+              {effectiveWarranty ? `${warrantyTerm(effectiveWarranty)} · ${coverageText(effectiveWarranty)}` : 'No warranty on this job'}
+            </Text>
+            {warrantyEditOpen && (
+              <View style={styles.finWarrantyList}>
+                {WARRANTY_OPTIONS.map(opt => {
+                  const selected = selectedWarrantyId === opt.id;
+                  return (
+                    <TouchableOpacity key={opt.id} style={styles.finWarrantyRow} activeOpacity={0.84} onPress={() => pickJobWarranty(opt)} accessibilityRole="radio" accessibilityState={{ selected }}>
+                      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={20} color={selected ? '#0053AD' : '#8A9099'} />
+                      <Text style={[styles.finWarrantyOption, selected && styles.finWarrantyOptionOn]}>{opt.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+                {selectedWarrantyId === 'custom' && (
+                  <View style={styles.finWarrantyCustom}>
+                    <TextInput style={styles.finSmallInput} value={jobCustomDays} onChangeText={setJobCustomDays} onEndEditing={() => setJobCustom(jobCustomDays, jobCustomMiles)} keyboardType="number-pad" placeholder="Days" placeholderTextColor="#8A9099" />
+                    <TextInput style={styles.finSmallInput} value={jobCustomMiles} onChangeText={setJobCustomMiles} onEndEditing={() => setJobCustom(jobCustomDays, jobCustomMiles)} keyboardType="number-pad" placeholder="Miles" placeholderTextColor="#8A9099" />
+                  </View>
+                )}
+              </View>
+            )}
+            <Text style={[styles.finLabel, styles.finLabelGap]}>Odometer (optional)</Text>
+            <TextInput
+              style={styles.finSmallInput}
+              value={odometer}
+              onChangeText={(value) => {
+                const digits = value.replace(/\D/g, '').slice(0, 7);
+                setOdometer(digits);
+                onWorkflowChange?.({ stage: 'complete_review', odometer: digits || null });
+              }}
+              keyboardType="number-pad"
+              placeholder="Miles on the vehicle now"
+              placeholderTextColor="#8A9099"
+            />
+          </View>
+
           {/* The invoice the customer gets — tap to review it line by line. */}
           <TouchableOpacity style={[styles.finCard, styles.finInvoiceRow]} activeOpacity={0.84} onPress={() => setCompleteInvoicePreviewOpen(true)} accessibilityRole="button" accessibilityLabel={`Review invoice, ${formatCurrency(finalTotal)}`}>
             <View style={styles.finInvoiceIcon}>
@@ -1980,7 +2029,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             orderContext: {
               ...(job.orderContext || {}),
               additionalApprovals,
-              serviceDetails: { ...(job.orderContext?.serviceDetails || {}), warranty: job.orderContext?.serviceDetails?.warranty ?? previewWarranty },
+              serviceDetails: { ...(job.orderContext?.serviceDetails || {}), warranty: job.orderContext?.serviceDetails?.warranty ?? effectiveWarranty },
             },
           }}
         />
@@ -2636,17 +2685,25 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           {/* Warranty */}
           {(() => {
             if (!warranty || (!warranty.days && !warranty.miles)) return null;
-            const daysLabel = warranty.days === 365 ? '1 Year' : `${warranty.days} Days`;
-            const milesLabel = `${(warranty.miles || 0).toLocaleString()} Miles`;
+            // Only what was promised: days and/or miles (never "0 miles"), then until when.
+            const daysLabel = warranty.days ? (warranty.days === 365 ? '1 year' : `${warranty.days} days`) : null;
+            const milesLabel = warranty.miles ? `${Number(warranty.miles).toLocaleString('en-US')} miles` : null;
+            const until = [
+              warranty.validUntil ? new Date(warranty.validUntil).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : null,
+              warranty.validUntilMiles != null ? `${Number(warranty.validUntilMiles).toLocaleString('en-US')} mi` : null,
+            ].filter(Boolean).join(' or ');
             return (
               // Information, not a button: there's no "What's Covered" page to open.
               <View style={styles.detailWarrantyCard}>
                 <Ionicons name="shield-checkmark-outline" size={22} color="#16A34A" />
-                <Text style={styles.detailWarrantyLabel}>Warranty</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.detailWarrantyLabel}>Warranty · {coverageText(warranty)}</Text>
+                  {!!until && <Text style={styles.detailGridSub}>Until {until}</Text>}
+                </View>
                 <View style={styles.detailWarrantyRange}>
-                  <Text style={styles.detailWarrantyDays}>{daysLabel}</Text>
-                  <Text style={styles.detailWarrantyOr}>or</Text>
-                  <Text style={styles.detailWarrantyMiles}>{milesLabel}</Text>
+                  {!!daysLabel && <Text style={styles.detailWarrantyDays}>{daysLabel}</Text>}
+                  {!!daysLabel && !!milesLabel && <Text style={styles.detailWarrantyOr}>or</Text>}
+                  {!!milesLabel && <Text style={styles.detailWarrantyMiles}>{milesLabel}</Text>}
                 </View>
               </View>
             );

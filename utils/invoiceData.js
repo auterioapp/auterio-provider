@@ -2,6 +2,8 @@
 // components/tracking/invoiceData.js (kept in step with it): the provider's
 // Payment Summary and the customer's add up the same way.
 
+import { warrantyLine as baseWarrantyLine } from './warranty';
+
 // Paid / Unpaid / Not Charged Yet, and what the total is called.
 const paymentBadge = (order) => {
   const status = order?.payment?.status;
@@ -27,13 +29,10 @@ const WALLET_LABELS = { apple_pay: 'Apple Pay', google_pay: 'Google Pay' };
 const PAYMENT_METHOD_LABELS = { apple: 'Apple Pay', google: 'Google Pay', paypal: 'PayPal', efs: 'EFS', comcheck: 'Comcheck', fleet: 'Fleet One', tchek: 'T-Chek' };
 
 // "90-day / 4,000-mile warranty on parts and labor", or null when the provider gave none.
+// The line on the invoice: the term, what it covers and the provider's own terms.
 function warrantyLine(warranty) {
-  if (!warranty || (!warranty.days && !warranty.miles)) return null;
-  const parts = [
-    warranty.days ? (warranty.days === 365 ? '1-year' : `${warranty.days}-day`) : null,
-    warranty.miles ? `${Number(warranty.miles).toLocaleString('en-US')}-mile` : null,
-  ].filter(Boolean);
-  return `${parts.join(' / ')} warranty on parts and labor`;
+  const line = baseWarrantyLine(warranty);
+  return line && warranty.terms ? `${line}. ${warranty.terms}` : line;
 }
 
 function formatPhone(raw) {
