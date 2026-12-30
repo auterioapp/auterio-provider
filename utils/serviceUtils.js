@@ -1,3 +1,4 @@
+import { isHeavyClass } from './vehicleClasses';
 export function formatMoney(order) {
   // An open request priced with this provider's rates (server providerQuote):
   // one price, or a range for a repair. Nothing is held before the customer accepts.
@@ -209,20 +210,24 @@ export const SERVICE_FLOW_SCHEMAS = {
   },
 };
 
-// Vehicle class the platform priced the order with (backend services/pricing.js):
-// light (car/SUV), light_truck (pickup/van), heavy (semi, box
-// truck, straight truck, trailer). Older orders without a price: from the type.
-const HEAVY_SUBTYPES = ['semi', 'box_truck', 'straight_truck', 'trailer'];
-const LIGHT_TRUCK_SUBTYPES = ['pickup', 'van'];
+// Vehicle class the platform priced the order with (backend services/pricing.js
+// SUBTYPE_CLASS): car, motorcycle, light_truck, semi, box_truck, trailer; older
+// orders may say light or heavy. Orders without a price: from the vehicle.
+const SUBTYPE_CLASS = {
+  pickup: 'light_truck', van: 'light_truck',
+  semi: 'semi', box_truck: 'box_truck', straight_truck: 'box_truck', trailer: 'trailer',
+  street: 'motorcycle', cruiser: 'motorcycle', touring: 'motorcycle', scooter: 'motorcycle',
+};
 
 export function getVehicleClass(order) {
   const priced = order?.payment?.pricing?.vehicleClass;
   if (priced) return priced;
   const type = order?.service?.vehicleType;
   const subType = order?.service?.vehicleSubType || order?.service?.diagnosticInfo?.vehicleSubType;
-  if (HEAVY_SUBTYPES.includes(subType) || type === 'truck') return 'heavy';
-  if (LIGHT_TRUCK_SUBTYPES.includes(subType)) return 'light_truck';
-  return 'light';
+  if (SUBTYPE_CLASS[subType]) return SUBTYPE_CLASS[subType];
+  if (type === 'truck') return 'semi';
+  if (type === 'moto') return 'motorcycle';
+  return 'car';
 }
 
 // Heavy trucks: the unit's number on arrival, and their own checks per service.
@@ -437,7 +442,7 @@ export function getServiceFlowSchema(order) {
   const serviceType = getOrderServiceType(order);
   const schema = SERVICE_FLOW_SCHEMAS[serviceType] || SERVICE_FLOW_SCHEMAS.mobile_mechanic;
   const vehicleClass = getVehicleClass(order);
-  if (vehicleClass === 'heavy') {
+  if (isHeavyClass(vehicleClass)) {
     // The unit number right after the front and VIN.
     const photos = [...schema.requiredPhotos.slice(0, 2), HEAVY_UNIT_PHOTO, ...schema.requiredPhotos.slice(2)];
     return { ...schema, requiredPhotos: photos, diagnosis: HEAVY_DIAGNOSIS[serviceType] || HEAVY_DIAGNOSIS.mobile_mechanic };

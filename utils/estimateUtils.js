@@ -1,4 +1,5 @@
 import { getOrderServiceType, getVehicleClass, getServiceMeta } from './serviceUtils';
+import { isHeavyClass } from './vehicleClasses';
 import { getPricing } from './pricingStore';
 import { estimateTaxRate, getTaxRate } from './taxRate';
 
@@ -162,7 +163,7 @@ function getHeavyRecommendations(serviceType, answers, batteryVoltage) {
 
 export function getRecommendedServicesFromDiagnosis(answers, batteryVoltage, order) {
   const serviceType = getOrderServiceType(order);
-  if (getVehicleClass(order) === 'heavy') return getHeavyRecommendations(serviceType, answers, batteryVoltage);
+  if (isHeavyClass(getVehicleClass(order))) return getHeavyRecommendations(serviceType, answers, batteryVoltage);
   if (serviceType === 'tire_change') {
     const recommendations = [];
     if (answers.tireDamage === 'not_repairable') recommendations.push('Tire Replacement');
@@ -435,7 +436,7 @@ export function getEstimateCatalog(type, order) {
   const lr = accepted > 0
     ? Math.round(accepted * 100) / 100
     : Math.round(parseFloat(getPricing().laborRate || '120') * 100) / 100;
-  const heavy = getVehicleClass(order) === 'heavy';
+  const heavy = isHeavyClass(getVehicleClass(order));
   if (type === 'parts') {
     return (heavy ? TRUCK_PARTS : CAR_PARTS).map(([label, amount, category]) => ({ type: 'parts', label, amount, category }));
   }

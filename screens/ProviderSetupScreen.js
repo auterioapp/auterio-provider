@@ -290,7 +290,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
   const [providerType, setProviderType]   = useState('mobile');
   const [mobileEnabled, setMobileEnabled] = useState(new Set());
   const [shopEnabled, setShopEnabled]     = useState(new Set());
-  const [vehicleClasses, setVehicleClasses] = useState(new Set(['light']));
+  const [vehicleClasses, setVehicleClasses] = useState(new Set(['car']));
   const [days, setDays]                   = useState(WIZARD_DAYS.map(d => ({ ...d })));
   const [radius, setRadius]               = useState(18);
   const [address, setAddress]             = useState('');

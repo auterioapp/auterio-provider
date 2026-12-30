@@ -5,7 +5,7 @@ import { authorizedFetch } from '../apiClient';
 import { loadPricing } from '../utils/pricingStore';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
-import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses';
+import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS, expandVehicleClasses } from '../utils/vehicleClasses';
 import { WARRANTY_OPTIONS, COVERAGE_OPTIONS, MAX_TERMS, cleanWarranty, optionIdOf, loadWarrantyPolicy, cacheWarranty, saveWarrantyPolicy } from '../utils/warranty';
 
 // ── Roadside assistance — doesn't fit into a repair category ─────────────────
@@ -183,7 +183,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       } else {
         loadWarrantyPolicy().then(local => { if (local && !isDemoAccount) saveWarrantyPolicy(provider.id, local).catch(() => {}); });
       }
-      const savedClasses = (data.vehicleClasses || []).filter(id => ALL_VEHICLE_CLASS_IDS.includes(id));
+      const savedClasses = expandVehicleClasses(data.vehicleClasses);
       setVehicleClasses(new Set(savedClasses.length ? savedClasses : ALL_VEHICLE_CLASS_IDS));
       const saved = new Set(data.services || []);
 
