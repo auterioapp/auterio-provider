@@ -311,7 +311,7 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
             <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Working Hours</Text>
+          <Text style={styles.headerTitle}>Working hours</Text>
           <TouchableOpacity
             style={styles.saveBtn}
             activeOpacity={0.7}
@@ -350,7 +350,7 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
 
             {providerType === 'mobile' ? (
               <>
-                <Text style={styles.sectionTitle}>Request Hours</Text>
+                <Text style={styles.sectionTitle}>Request hours</Text>
                 <View style={styles.card}>
                   <SwitchRow label="Open 24/7" note="Take requests at any time; you're never switched offline." value={mobileAlways} onChange={setMobileAlways} />
                 </View>
@@ -358,14 +358,14 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
               </>
             ) : (
               <>
-                <Text style={styles.sectionTitle}>Shop Hours</Text>
+                <Text style={styles.sectionTitle}>Shop hours</Text>
                 <DayList days={days} setDays={setDays} editingId={editingId} setEditingId={setEditingId} idPrefix="main" />
               </>
             )}
 
             {hasAppointments && (
               <>
-                <Text style={styles.sectionTitle}>Appointment Slot Duration</Text>
+                <Text style={styles.sectionTitle}>Appointment slot duration</Text>
                 <Text style={styles.sectionSubNote}>How long each booked appointment takes.</Text>
                 <View style={styles.slotRow}>
                   {SLOT_OPTIONS.map(opt => (
@@ -386,7 +386,7 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
 
             {providerType === 'both' && (
               <>
-                <Text style={styles.sectionTitle}>Mobile Service Hours</Text>
+                <Text style={styles.sectionTitle}>Mobile service hours</Text>
                 <View style={styles.card}>
                   <SwitchRow label="Open 24/7" note="Take roadside requests at any time." value={mobileAlways} onChange={setMobileAlways} />
                   {!mobileAlways && (

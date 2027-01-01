@@ -24,6 +24,9 @@ const axisMoney = (n) => `$${Number(n).toLocaleString('en-US', { maximumFraction
 
 export default function EarningsChart({ values = [], labels = [], activeIndex = -1 }) {
   const [chosen, setChosen] = useState(activeIndex);
+  // The bars' width, to place the amount over its bar at full width (a bar's
+  // slot is too narrow for "$1,240.00").
+  const [barsWidth, setBarsWidth] = useState(0);
   // A new period starts on its "now".
   useEffect(() => { setChosen(activeIndex); }, [activeIndex, labels.join('|')]);
 
@@ -45,19 +48,31 @@ export default function EarningsChart({ values = [], labels = [], activeIndex = 
           ))}
         </View>
         {/* The bars, over the lines. */}
-        <View style={styles.bars}>
+        <View style={styles.bars} onLayout={(e) => setBarsWidth(e.nativeEvent.layout.width)}>
           {values.map((value, i) => {
             const height = value > 0 ? Math.max(6, Math.round((value / top) * CHART_HEIGHT)) : 3;
             const isShown = i === shown && value > 0;
+            // The amount over its bar, wider than the slot: centred on it, or held
+            // at the edge for the first and last bar, the arrow still on the bar.
+            const slot = values.length ? barsWidth / values.length : 0;
+            const edge = i === 0 ? 'start' : i === values.length - 1 ? 'end' : null;
+            const tipPlace = edge === 'start' ? { left: 0, alignItems: 'flex-start' }
+              : edge === 'end' ? { right: 0, alignItems: 'flex-end' }
+                : { left: slot / 2 - TIP_WIDTH / 2, alignItems: 'center' };
+            const arrowPlace = edge === 'start' ? { marginLeft: Math.max(0, slot / 2 - 5) }
+              : edge === 'end' ? { marginRight: Math.max(0, slot / 2 - 5) } : null;
             return (
-              <TouchableOpacity key={`${labels[i]}-${i}`} style={styles.barSlot} activeOpacity={0.8} onPress={() => setChosen(i)}>
-                {isShown && (
-                  <View style={styles.tip}>
+              <TouchableOpacity key={`${labels[i]}-${i}`} style={[styles.barSlot, isShown && styles.barSlotShown]} activeOpacity={0.8} onPress={() => setChosen(i)}>
+                {isShown && slot > 0 && (
+                  <View pointerEvents="none" style={[styles.tip, tipPlace, { bottom: height + 3 }]}>
                     <Text style={styles.tipText} numberOfLines={1}>{money(value)}</Text>
-                    <View style={styles.tipArrow} />
+                    <View style={[styles.tipArrow, arrowPlace]} />
                   </View>
                 )}
-                {value > 0 ? (
+                {/* The chosen bar in the strong blue, the others light. */}
+                {value > 0 && i !== shown ? (
+                  <View style={[styles.bar, styles.barIdle, { height }]} />
+                ) : value > 0 ? (
                   <View style={[styles.bar, { height }]}>
                     <Svg style={StyleSheet.absoluteFill} viewBox="0 0 10 10" preserveAspectRatio="none">
                       <Defs>
@@ -87,9 +102,10 @@ export default function EarningsChart({ values = [], labels = [], activeIndex = 
 }
 
 const AXIS_WIDTH = 40;
+const TIP_WIDTH = 120;
 const styles = StyleSheet.create({
   // Room above for the top label and the amount over a tall bar.
-  wrap: { marginTop: 22 },
+  wrap: { marginTop: 32 },
   // The top line is the axis' top and the bottom line $0; the bars stand on it.
   plot: { height: CHART_HEIGHT, position: 'relative' },
   grid: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'space-between' },
@@ -98,11 +114,14 @@ const styles = StyleSheet.create({
   axis: { width: AXIS_WIDTH, color: '#5E646D', fontSize: 11, textAlign: 'right' },
   gridLine: { flex: 1, height: 1, backgroundColor: '#ECEEF0' },
   bars: { position: 'absolute', left: AXIS_WIDTH + 8, right: 0, bottom: 0, height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end' },
-  barSlot: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end' },
+  barSlot: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end', overflow: 'visible' },
+  // The chosen bar's slot over its neighbours, so its amount isn't covered.
+  barSlotShown: { zIndex: 2, elevation: 2 },
   bar: { width: '62%', maxWidth: 34, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, overflow: 'hidden' },
+  barIdle: { backgroundColor: '#C9DDF7' },
   emptyBar: { width: '62%', maxWidth: 34, height: 3, borderRadius: 2, backgroundColor: '#E3ECF8' },
   // Right above its bar (the slot stacks the tip and the bar from the bottom).
-  tip: { alignItems: 'center', marginBottom: 3 },
+  tip: { position: 'absolute', width: TIP_WIDTH },
   tipText: { backgroundColor: '#001941', color: '#FFFFFF', fontSize: 11, fontWeight: '700', paddingHorizontal: 7, paddingVertical: 4, borderRadius: 7, overflow: 'hidden' },
   tipArrow: { width: 0, height: 0, borderLeftWidth: 5, borderRightWidth: 5, borderTopWidth: 5, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: '#001941' },
   labels: { flexDirection: 'row', marginLeft: AXIS_WIDTH + 8, marginTop: 10 },

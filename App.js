@@ -366,10 +366,11 @@ function AppInner() {
   const offerJobs = useMemo(() => acceptedJobs.filter(job => job.status === 'awaiting_customer'), [acceptedJobs]);
   const jobsTaken = useMemo(() => acceptedJobs.filter(job => job.status !== 'awaiting_customer'), [acceptedJobs]);
   const providerJobs = useMemo(() => isDemo ? [...DEMO_JOBS, ...jobsTaken] : [...jobsTaken, ...completedOrders], [jobsTaken, completedOrders, isDemo]);
-  const activeJobs = useMemo(() => providerJobs.filter(job =>
+  const activeJobList = useMemo(() => providerJobs.filter(job =>
     ACTIVE_SHOP_STATUSES.includes(job.shopStatus) ||
     (job.status !== 'completed' && job.status !== 'scheduled' && job.status !== 'confirmed' && job.status !== 'proposed' && job.status !== 'cancelled' && job.status !== 'declined')
-  ).length, [providerJobs]);
+  ), [providerJobs]);
+  const activeJobs = activeJobList.length;
   const pendingCount = dashboardRequests.length;
   const todayScheduledJobs = useMemo(() => {
     if (isDemo) return [];
@@ -1827,6 +1828,7 @@ function AppInner() {
               acceptingId={acceptingId}
               pendingCount={pendingCount}
               activeJobs={activeJobs}
+              activeJobList={activeJobList}
               completedOrders={completedOrders}
               scheduledJobs={todayScheduledJobs}
               onOpenRequest={setSelectedRequest}

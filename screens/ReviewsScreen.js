@@ -160,7 +160,7 @@ export default function ReviewsScreen({ visible, onClose, isDemo }) {
           </View>
 
           <View style={styles.recentHeader}>
-            <Text style={styles.recentTitle}>Recent Reviews</Text>
+            <Text style={styles.recentTitle}>Recent reviews</Text>
             {isDemo && (
               <TouchableOpacity activeOpacity={0.7}>
                 <Text style={styles.seeAll}>See all</Text>

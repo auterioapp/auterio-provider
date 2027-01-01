@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const PAGES = {
   support: { title: 'Support', icon: 'headset-outline', text: "We're setting up PITWELL support. You'll be able to reach us right from here soon." },
   performance: { title: 'Performance', icon: 'trending-up-outline', text: "Your acceptance rate, on-time arrivals and ratings over time will be here soon." },
-  privacy: { title: 'Privacy Policy', icon: 'lock-closed-outline', text: "We're finishing PITWELL's Privacy Policy. It will be here soon." },
-  terms: { title: 'Terms of Service', icon: 'document-text-outline', text: "We're finishing PITWELL's Terms of Service. They will be here soon." },
+  privacy: { title: 'Privacy policy', icon: 'lock-closed-outline', text: "We're finishing PITWELL's Privacy Policy. It will be here soon." },
+  terms: { title: 'Terms of service', icon: 'document-text-outline', text: "We're finishing PITWELL's Terms of Service. They will be here soon." },
 };
 
 export default function ComingSoonScreen({ page, onClose }) {

@@ -9,11 +9,11 @@ export const MAX_DESCRIPTION = 500; // the server's limit (routes/profiles.js)
 
 const FIELDS = {
   business: {
-    title: 'Business Name', label: 'Business Name', icon: 'storefront-outline', key: 'businessName',
+    title: 'Business name', label: 'Business name', icon: 'storefront-outline', key: 'businessName',
     placeholder: 'Your business name', required: 'Enter your business name.', max: 80,
   },
   description: {
-    title: 'Business Description', label: 'Business Description', icon: 'document-text-outline', key: 'description',
+    title: 'Business description', label: 'Business description', icon: 'document-text-outline', key: 'description',
     placeholder: 'What you do, what you\'re good at, what customers can expect.', max: MAX_DESCRIPTION, multiline: true,
   },
 };
@@ -59,7 +59,7 @@ export default function EditTextScreen({ visible, mode = 'business', providerId,
     return (
       <AccountPage visible={visible} title={field.title} onClose={onClose}>
         <Card>
-          <CurrentRow icon={field.icon} label="Business Name" value={value} />
+          <CurrentRow icon={field.icon} label="Business name" value={value} />
           {!!shortId && <Sep />}
           {!!shortId && <CurrentRow icon="finger-print-outline" label="Provider ID" value={shortId} />}
         </Card>
@@ -101,7 +101,7 @@ export default function EditTextScreen({ visible, mode = 'business', providerId,
       </Card>
       <Hint>{hint}</Hint>
       <ErrorLine>{error}</ErrorLine>
-      <MainButton label="Save Changes" onPress={save} disabled={!changed || (field.required && !clean)} busy={busy} />
+      <MainButton label="Save changes" onPress={save} disabled={!changed || (field.required && !clean)} busy={busy} />
     </AccountPage>
   );
 }

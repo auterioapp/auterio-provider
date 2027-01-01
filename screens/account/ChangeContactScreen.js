@@ -130,7 +130,7 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
               For security, we'll text a 6-digit code to {lastFour ? `your number ending in ${lastFour}` : 'your phone number'}.
             </Hint>
             <ErrorLine>{error}</ErrorLine>
-            <MainButton label="Send Code" onPress={sendReauth} busy={busy} />
+            <MainButton label="Send code" onPress={sendReauth} busy={busy} />
           </>
         )}
       </>
@@ -163,7 +163,7 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
             : 'You\'ll sign in with this email and your password. We\'ll send a code to it to confirm the change.'}
         </Hint>
         <ErrorLine>{error}</ErrorLine>
-        <MainButton label="Send Code" onPress={sendChangeCode} disabled={!input.trim()} busy={busy} />
+        <MainButton label="Send code" onPress={sendChangeCode} disabled={!input.trim()} busy={busy} />
       </>
     );
   } else {
@@ -174,7 +174,7 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
           <>
             <Hint style={styles.stepText}>We'll email a 6-digit code to this address to confirm it's yours.</Hint>
             <ErrorLine>{error}</ErrorLine>
-            <MainButton label="Send Code" onPress={sendChangeCode} busy={busy} />
+            <MainButton label="Send code" onPress={sendChangeCode} busy={busy} />
           </>
         ) : (
         <>

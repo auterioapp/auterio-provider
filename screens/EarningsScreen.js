@@ -11,6 +11,7 @@ import { finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } f
 import { getServiceMeta } from '../utils/serviceUtils';
 import { useProvider } from '../ProviderContext';
 import ProblemIcon from '../components/ProblemIcon';
+import { shortWhen } from '../utils/requestTime';
 
 const EARN_PERIODS = ['Today', 'This Week', 'This Month'];
 
@@ -148,29 +149,28 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
   // payouts on their way or arrived), instead of repeating the total above.
   // As the design: blue icons on light blue squares.
   const BLUE = '#0053AD';
-  const BLUE_BG = 'rgba(0,83,173,0.10)';
   const figures = isDemo ? chartData.kpis : [
-    { label: 'Jobs', value: chartData.kpis[0].value, icon: 'briefcase-outline', color: BLUE, bg: BLUE_BG },
-    { label: 'Avg. per job', value: chartData.kpis[1].value, icon: 'stats-chart', color: BLUE, bg: BLUE_BG },
-    { label: 'Paid out', value: formatCurrency(paidOutIn(payoutInfo?.payouts, period)), icon: 'wallet-outline', color: BLUE, bg: BLUE_BG },
+    { label: 'Jobs', value: chartData.kpis[0].value, icon: 'tab-jobs-outline', color: BLUE },
+    { label: 'Avg. per job', value: chartData.kpis[1].value, icon: 'tab-earnings-outline', color: BLUE },
+    { label: 'Paid out', value: formatCurrency(paidOutIn(payoutInfo?.payouts, period)), icon: 'profile-payout', color: BLUE },
   ];
 
 
   const transactions = isDemo ? [
-    { icon: 'car-outline', title: 'Toyota Camry - Jump Start', meta: 'Today, 10:30 AM', amount: '+$85.00' },
-    { icon: 'disc-outline', title: 'Honda Accord - Tire Change', meta: 'Today, 12:15 PM', amount: '+$140.00' },
-    { icon: 'settings-outline', title: 'BMW X5 - Diagnostics', meta: 'Today, 2:00 PM', amount: '+$220.00' },
-    { icon: 'car-sport-outline', title: 'Ford F-150 - Towing', meta: 'Yesterday, 4:45 PM', amount: '+$310.00' },
+    { title: 'Jump Start', vehicle: 'Toyota Camry', when: '10:30 AM', amount: '+$85.00' },
+    { title: 'Tire Change', vehicle: 'Honda Accord', when: '12:15 PM', amount: '+$140.00' },
+    { title: 'Diagnostics', vehicle: 'BMW X5', when: '2:00 PM', amount: '+$220.00' },
+    { title: 'Towing', vehicle: 'Ford F-150', when: 'Dec 31', amount: '+$310.00' },
   ] : [...completedOrders]
     .sort((x, y) => new Date(finishedAt(y) || 0) - new Date(finishedAt(x) || 0))
     .slice(0, 5)
     .map(o => {
-      const at = new Date(finishedAt(o));
-      const vehicle = [o.vehicle?.make, o.vehicle?.model].filter(Boolean).join(' ');
+      const vehicle = [o.vehicle?.year, o.vehicle?.make, o.vehicle?.model].filter(Boolean).join(' ');
       return {
         order: o,
-        title: [vehicle, getServiceMeta(o).title].filter(Boolean).join(' - '),
-        meta: at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+        title: getServiceMeta(o).title,
+        vehicle,
+        when: shortWhen(finishedAt(o)),
         amount: `+${formatCurrency(getProviderEarnings(o, null, o.additionalApprovals, null, provider?.commissionRate).netEarnings)}`,
         cancelled: isPaidCancellation(o),
       };
@@ -241,13 +241,15 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
           <EarningsChart values={chartData.values} labels={chartData.labels} activeIndex={chartData.activeIndex ?? -1} />
           {/* The period's figures, inside the card under the chart (as the design). */}
           <View style={[styles.earningsKpiCard, styles.earningsKpiInCard]}>
-            {/* Three equal columns, each centred, with thin lines between them. */}
+            {/* No box of their own: across the chart card's width, the first at its
+                left edge, the last at its right, thin lines between them. */}
             {figures.map((item, index) => (
               <Fragment key={item.label}>
               {index > 0 && <View style={styles.earningsKpiLine} />}
-              <View style={styles.earningsKpiItem}>
-                <View style={[styles.earningsKpiIcon, { backgroundColor: item.bg }]}>
-                  <AppIcon name={item.icon} size={14} color={item.color} />
+              <View style={[styles.earningsKpiItem, index === 0 && styles.earningsKpiFirst, index === figures.length - 1 && styles.earningsKpiLast]}>
+                {/* As the figures on Home: the line icon on its own, no square. */}
+                <View style={styles.earningsKpiIcon}>
+                  <AppIcon name={item.icon} size={26} color={item.color} />
                 </View>
                 <View style={styles.earningsKpiText}>
                   <Text style={styles.earningsKpiValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{item.value}</Text>
@@ -283,7 +285,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
         {transactions.length > 0
           ? transactions.map((item, i) => (
             <EarningsTransaction
-              key={item.title + item.meta}
+              key={item.order?.id || item.order?._id || item.title + item.when}
               {...item}
               first={i === 0}
               // A cancelled job has nothing to open (as in Jobs).
@@ -329,23 +331,30 @@ function EarningsListSection({ title, onViewAll, children }) {
   );
 }
 
-// A job in Recent transactions: its problem, the vehicle and the service, when,
-// Completed (or a paid cancellation), and what the provider earned. Opens the job.
-function EarningsTransaction({ order, title, meta, amount, cancelled, first, onPress }) {
+// A job in Recent transactions, as Recent activity on Home: its problem icon,
+// the service over the vehicle (a paid cancellation says so), what the provider
+// earned over when. Opens the job.
+function EarningsTransaction({ order, title, vehicle, when, amount, cancelled, first, onPress }) {
   const Row = onPress ? TouchableOpacity : View;
+  const sub = [vehicle, cancelled && 'Cancelled, call fee'].filter(Boolean).join(' · ');
   return (
-    <Row style={[styles.earningsTransactionRow, !first && styles.earningsTransactionBorder]} activeOpacity={0.84} onPress={onPress}>
-      <View style={styles.earningsTransactionIcon}>
-        <ProblemIcon order={order} fallback="construct-outline" size={17} color="#0053AD" />
-      </View>
-      <View style={styles.earningsTransactionInfo}>
-        <Text style={styles.earningsTransactionTitle} numberOfLines={2}>{title}</Text>
-        {/* Just the date (a paid cancellation says so). */}
-        <Text style={styles.earningsTransactionMeta} numberOfLines={1}>{cancelled ? `${meta} · Cancelled, call fee` : meta}</Text>
-      </View>
-      <Text style={styles.earningsTransactionAmount}>{amount}</Text>
-      {!!onPress && <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />}
-    </Row>
+    <>
+      {!first && <View style={styles.txDivider} />}
+      <Row style={styles.txRow} activeOpacity={0.84} onPress={onPress}>
+        <View style={styles.txIcon}>
+          <ProblemIcon order={order} fallback="construct-outline" size={20} color="#0053AD" />
+        </View>
+        <View style={styles.earningsTransactionInfo}>
+          <Text style={styles.txTitle} numberOfLines={1}>{title}</Text>
+          {!!sub && <Text style={styles.txSub} numberOfLines={1}>{sub}</Text>}
+        </View>
+        <View style={styles.txRight}>
+          <Text style={styles.txAmount}>{amount}</Text>
+          {!!when && <Text style={styles.txWhen}>{when}</Text>}
+        </View>
+        {!!onPress && <AppIcon name="chevron-forward" size={16} color={ICON.chevron} />}
+      </Row>
+    </>
   );
 }
 
@@ -404,12 +413,14 @@ const styles = StyleSheet.create({
   earningsDayText: { color: '#5E646D', fontSize: 9, lineHeight: 12, fontWeight: '700' },
   earningsDayActive: { color: '#0053AD' },
   earningsKpiCard: { minHeight: 50, borderRadius: 8, borderWidth: 1, borderColor: '#ECEEF0', backgroundColor: '#F2F5F9', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, marginBottom: 8 },
-  earningsKpiInCard: { marginTop: 14, marginBottom: 0, marginHorizontal: 0, borderWidth: 0, backgroundColor: '#F4F7FB', borderRadius: 12, shadowOpacity: 0, elevation: 0, paddingVertical: 12 },
+  earningsKpiInCard: { marginTop: 16, marginBottom: 0, marginHorizontal: 0, paddingHorizontal: 0, paddingVertical: 0, borderWidth: 0, borderRadius: 0, backgroundColor: 'transparent', shadowOpacity: 0, elevation: 0 },
+  earningsKpiFirst: { justifyContent: 'flex-start', paddingLeft: 0 },
+  earningsKpiLast: { justifyContent: 'flex-end', paddingRight: 0 },
   earningsKpiItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
   earningsKpiLine: { width: 1, alignSelf: 'stretch', marginVertical: 2, backgroundColor: '#E1E4E8' },
-  earningsKpiIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  earningsKpiIcon: { width: 28, height: 34, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   earningsKpiText: { flexShrink: 1, minWidth: 0 },
-  earningsKpiValue: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '800' },
+  earningsKpiValue: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '800' },
   earningsKpiLabel: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '500', marginTop: 1 },
   breakdownBtn: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 10, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10 },
   breakdownBtnText: { color: '#001941', fontSize: 14, fontWeight: '700' },
@@ -428,6 +439,15 @@ const styles = StyleSheet.create({
   earningsTransactionRow: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
   earningsTransactionIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#EAF2FC', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   earningsTransactionInfo: { flex: 1, minWidth: 0 },
+  // Recent transactions, as Recent activity on Home.
+  txRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  txDivider: { height: StyleSheet.hairlineWidth, backgroundColor: '#E1E4E8', marginLeft: 52 },
+  txIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#F3F6FA', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  txTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  txSub: { color: '#5E646D', fontSize: 12, lineHeight: 16, marginTop: 2 },
+  txRight: { alignItems: 'flex-end', marginLeft: 8 },
+  txAmount: { color: '#16A34A', fontSize: 14, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  txWhen: { color: '#8A94A3', fontSize: 12, lineHeight: 16, marginTop: 2 },
   earningsTransactionTitle: { color: '#001941', fontSize: 13, lineHeight: 17, fontWeight: '700' },
   earningsTransactionMeta: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 3 },
   earningsTransactionAmount: { color: '#16A34A', fontSize: 13, lineHeight: 17, fontWeight: '800', flexShrink: 0 },

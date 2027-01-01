@@ -54,24 +54,24 @@ export default function ChangePasswordScreen({ visible, onClose }) {
   const common = { secureTextEntry: true, autoCapitalize: 'none', autoCorrect: false };
 
   return (
-    <AccountPage visible={visible} title="Change Password" onClose={onClose}>
+    <AccountPage visible={visible} title="Change password" onClose={onClose}>
       <Card>
         <Field
-          {...common} icon="lock-closed-outline" label="Current Password" value={current}
+          {...common} icon="lock-closed-outline" label="Current password" value={current}
           onChangeText={(v) => { setCurrent(v); setError(null); }} secureTextEntry={!show.current}
           textContentType="password" autoComplete="current-password" placeholder="Enter current password" autoFocus
           right={<Eye shown={show.current} onPress={() => toggle('current')} />}
         />
         <Sep />
         <Field
-          {...common} icon="lock-closed-outline" label="New Password" value={next}
+          {...common} icon="lock-closed-outline" label="New password" value={next}
           onChangeText={(v) => { setNext(v); setError(null); }} secureTextEntry={!show.next}
           textContentType="newPassword" autoComplete="new-password" placeholder="Enter new password"
           right={<Eye shown={show.next} onPress={() => toggle('next')} />}
         />
         <Sep />
         <Field
-          {...common} icon="lock-closed-outline" label="Confirm New Password" value={repeat}
+          {...common} icon="lock-closed-outline" label="Confirm new password" value={repeat}
           onChangeText={(v) => { setRepeat(v); setError(null); }} secureTextEntry={!show.repeat}
           textContentType="newPassword" autoComplete="new-password" placeholder="Repeat new password"
           returnKeyType="done" onSubmitEditing={save}
@@ -97,7 +97,7 @@ export default function ChangePasswordScreen({ visible, onClose }) {
       </Card>
 
       <ErrorLine>{error}</ErrorLine>
-      <MainButton label="Update Password" onPress={save} disabled={!ready} busy={busy} />
+      <MainButton label="Update password" onPress={save} disabled={!ready} busy={busy} />
       <Hint style={styles.note}>After the change, your other devices are signed out. You stay signed in on this one.</Hint>
     </AccountPage>
   );

@@ -51,7 +51,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
             <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Business Type</Text>
+          <Text style={styles.headerTitle}>Business type</Text>
           <View style={{ width: 36 }} />
         </View>
 

@@ -170,7 +170,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
                 </View>
                 <View style={styles.optionInfo}>
                   <View style={styles.optionTitleRow}>
-                    <Text style={[styles.optionTitle, styles.optionTitleDisabled]}>Instant Transfer</Text>
+                    <Text style={[styles.optionTitle, styles.optionTitleDisabled]}>Instant transfer</Text>
                     <View style={styles.feeChip}>
                       <Text style={styles.feeChipText}>1.5% fee</Text>
                     </View>
@@ -188,7 +188,7 @@ export default function PayoutsScreen({ visible, onClose, isDemo }) {
                 </View>
                 <View style={styles.optionInfo}>
                   <View style={styles.optionTitleRow}>
-                    <Text style={[styles.optionTitle, styles.optionTitleDisabled]}>Standard Transfer</Text>
+                    <Text style={[styles.optionTitle, styles.optionTitleDisabled]}>Standard transfer</Text>
                     <View style={styles.freeChip}>
                       <Text style={styles.freeChipText}>Free</Text>
                     </View>

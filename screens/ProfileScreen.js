@@ -250,13 +250,17 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           text: `We’re checking your new ${changedFields.map(f => FIELD_NAMES[f] || f).join(' and ')}. Customers already see it, and you keep getting requests.`, action: null }
     : null;
 
+  // Four groups by what they're for. Your Business: what customers see and book
+  // by, in sign-up order (type, services, where, when, prices). Verification &
+  // Payouts: what Pitwell needs before the provider works and gets paid, with
+  // their statuses together so what's blocking shows at a glance.
   const menuSections = [
     {
-      title: 'Business',
+      title: 'Your business',
       items: [
         {
           id: 'business',
-          title: 'Business Type',
+          title: 'Business type',
           subtitle: providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop',
           icon: 'profile-business',
           iconBg: '#F0F4FF',
@@ -274,15 +278,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           required: !hasServices,
         },
         {
-          id: 'hours',
-          title: 'Working Hours',
-          subtitle: hoursSummary || 'Set your working schedule',
-          icon: 'profile-hours',
-          iconBg: hasHours ? '#FFF3E8' : '#FFF7ED',
-          iconColor: ICON.primary,
-          required: !hasHours,
-        },
-        {
           id: 'radius',
           title: 'Location',
           // The address once it's set (a mobile provider's too), else what to do.
@@ -295,6 +290,15 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           valueColor: '#16A34A',
         },
         {
+          id: 'hours',
+          title: 'Working hours',
+          subtitle: hoursSummary || 'Set your working schedule',
+          icon: 'profile-hours',
+          iconBg: hasHours ? '#FFF3E8' : '#FFF7ED',
+          iconColor: ICON.primary,
+          required: !hasHours,
+        },
+        {
           id: 'pricing',
           title: 'Pricing',
           subtitle: 'Set your rates and service fees',
@@ -305,7 +309,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       ],
     },
     {
-      title: 'Account',
+      title: 'Verification & Payouts',
       items: [
         {
           id: 'trust',
@@ -326,16 +330,11 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
         },
-        {
-          id: 'performance',
-          title: 'Performance',
-          subtitle: 'View your performance insights',
-          icon: 'profile-performance',
-          iconBg: '#F3EEFF',
-          iconColor: ICON.primary,
-          value: isDemoAccount ? '98%' : null,
-          valueColor: '#16A34A',
-        },
+      ],
+    },
+    {
+      title: 'Reviews & Performance',
+      items: [
         {
           id: 'reviews',
           title: 'Reviews',
@@ -347,30 +346,40 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           valueSub: isDemoAccount ? '128 reviews' : null,
           valueStar: isDemoAccount,
         },
+        {
+          id: 'performance',
+          title: 'Performance',
+          subtitle: 'View your performance insights',
+          icon: 'profile-performance',
+          iconBg: '#F3EEFF',
+          iconColor: ICON.primary,
+          value: isDemoAccount ? '98%' : null,
+          valueColor: '#16A34A',
+        },
       ],
     },
     {
-      title: 'Support',
+      title: 'App & Help',
       items: [
         {
-          id: 'support',
-          title: 'Support',
-          subtitle: 'Help center and contact support',
-          icon: 'profile-support',
-          iconBg: '#F5F6F7',
-          iconColor: ICON.primary,
-        },
-        {
           id: 'settings',
-          title: 'App Settings',
+          title: 'App settings',
           subtitle: 'Notifications, language and more',
           icon: 'profile-settings',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
         },
         {
+          id: 'support',
+          title: 'Help & Support',
+          subtitle: 'Help center and contact support',
+          icon: 'profile-support',
+          iconBg: '#F5F6F7',
+          iconColor: ICON.primary,
+        },
+        {
           id: 'privacy',
-          title: 'Privacy Policy',
+          title: 'Privacy policy',
           subtitle: 'How we handle your data',
           icon: 'profile-privacy',
           iconBg: '#F5F6F7',
@@ -378,7 +387,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         },
         {
           id: 'terms',
-          title: 'Terms of Service',
+          title: 'Terms of service',
           subtitle: 'Rules and conditions of use',
           icon: 'profile-terms',
           iconBg: '#F5F6F7',
@@ -577,19 +586,19 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           </View>
         ))}
 
-        {/* Logout */}
+        {/* Sign out */}
         <TouchableOpacity
           style={styles.logoutCard}
           activeOpacity={0.84}
           onPress={() => {
-            Alert.alert('Logout', 'Are you sure you want to log out?', [
+            Alert.alert('Sign out', 'Are you sure you want to sign out?', [
               { text: 'Cancel', style: 'cancel' },
-              { text: 'Logout', style: 'destructive', onPress: () => onLogout?.() },
+              { text: 'Sign out', style: 'destructive', onPress: () => onLogout?.() },
             ]);
           }}
         >
           <AppIcon name="profile-sign-out" size={24} color="#0053AD" />
-          <Text style={styles.logoutText}>Logout</Text>
+          <Text style={styles.logoutText}>Sign out</Text>
         </TouchableOpacity>
 
         {/* Version */}

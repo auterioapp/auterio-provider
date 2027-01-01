@@ -48,3 +48,14 @@ export function splitRequests(requests = []) {
     .sort((a, b) => new Date(a.scheduledAt || 0) - new Date(b.scheduledAt || 0));
   return { now, bookings };
 }
+
+// When a job finished, short: "2:30 PM" today, else the date, "Dec 31" (and
+// the year only when it isn't this year's).
+export function shortWhen(value) {
+  const at = new Date(value);
+  if (Number.isNaN(at.getTime())) return '';
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (at >= today) return at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  const sameYear = at.getFullYear() === today.getFullYear();
+  return at.toLocaleDateString('en-US', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+}

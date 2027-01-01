@@ -203,9 +203,9 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           <Text style={styles.pageNote}>Set your base rates and fees. These are used to build estimates for your customers.</Text>
 
           {/* Service Call — mobile only */}
-          {isMobile && <Section icon="call-outline" iconColor="#F97316" title="Service Call">
+          {isMobile && <Section icon="call-outline" iconColor="#F97316" title="Service call">
             <PriceRow
-              label="Service Call Fee"
+              label="Service call fee"
               sub="Held when the customer accepts you. Counted toward the job if they approve your estimate; yours if they decline."
               value={v.serviceCallFee}
               onChange={set('serviceCallFee')}
@@ -215,7 +215,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           {/* Labor */}
           <Section icon="construct-outline" iconColor="#008DDC" title="Labor">
             <PriceRow
-              label="Hourly Labor Rate"
+              label="Hourly labor rate"
               sub="Your standard rate for labor per hour"
               value={v.laborRate}
               onChange={set('laborRate')}
@@ -223,7 +223,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
             />
             <PriceRow
               border
-              label="Minimum Job Fee"
+              label="Minimum job fee"
               sub="Minimum charge for any job"
               value={v.minJobFee}
               onChange={set('minJobFee')}
@@ -247,7 +247,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
             />
             <PriceRow
               border
-              label="Mileage Rate"
+              label="Mileage rate"
               sub="Charge per mile for towing"
               value={v.towMileage}
               onChange={set('towMileage')}
@@ -255,7 +255,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
             />
             <MileRow
               border
-              label="Free Towing Miles"
+              label="Free towing miles"
               sub="Miles included in the hook-up fee"
               value={v.freeTowMiles}
               onChange={set('freeTowMiles')}
@@ -263,9 +263,9 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Additional Fees */}
-          <Section icon="add-circle-outline" iconColor="#0053AD" title="Additional Fees">
+          <Section icon="add-circle-outline" iconColor="#0053AD" title="Additional fees">
             <FeeRow
-              label="After Hours Fee"
+              label="After hours fee"
               sub="Apply for jobs outside regular hours"
               price={v.afterHoursFee}
               onPrice={set('afterHoursFee')}
@@ -274,7 +274,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
             />
             <FeeRow
               border
-              label="Weekend Fee"
+              label="Weekend fee"
               sub="Apply for jobs on weekends"
               price={v.weekendFee}
               onPrice={set('weekendFee')}
@@ -283,7 +283,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
             />
             <FeeRow
               border
-              label="Heavy Duty Surcharge"
+              label="Heavy duty surcharge"
               sub="Added to every semi, box truck or trailer job"
               price={v.heavyDutyFee}
               onPrice={set('heavyDutyFee')}

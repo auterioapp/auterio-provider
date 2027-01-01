@@ -57,7 +57,7 @@ export default function DeleteAccountScreen({ visible, accountPhone, onDeleted, 
   };
 
   return (
-    <AccountPage visible={visible} title="Delete Account" onClose={onClose}>
+    <AccountPage visible={visible} title="Delete account" onClose={onClose}>
       <View style={styles.warn}>
         <AppIcon name="warning-outline" size={22} color="#DC2626" />
         <View style={styles.flex}>
@@ -104,7 +104,7 @@ export default function DeleteAccountScreen({ visible, accountPhone, onDeleted, 
           <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} editable={!busy} />
           <DevCode code={devCode} />
           <ErrorLine>{error}</ErrorLine>
-          <MainButton tone="danger" icon="trash-outline" label="Delete Account" onPress={() => confirm()} disabled={code.length !== CODE_LENGTH} busy={busy} />
+          <MainButton tone="danger" icon="trash-outline" label="Delete account" onPress={() => confirm()} disabled={code.length !== CODE_LENGTH} busy={busy} />
           <LinkButton label={cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'} onPress={sendCode} disabled={busy || cooldown > 0} />
           <LinkButton label="Cancel" onPress={onClose} muted />
         </>

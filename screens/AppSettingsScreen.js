@@ -27,7 +27,7 @@ export default function AppSettingsScreen({ visible, onClose }) {
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
             <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>App Settings</Text>
+          <Text style={styles.headerTitle}>App settings</Text>
           <View style={styles.headerRight} />
         </View>
 
@@ -36,8 +36,8 @@ export default function AppSettingsScreen({ visible, onClose }) {
           {/* Notifications */}
           <Text style={styles.sectionLabel}>Notifications</Text>
           <View style={styles.card}>
-            <ToggleRow label="Push Notifications" value={pushEnabled} onChange={setPushEnabled} />
-            <ToggleRow label="Sound Alerts" value={soundEnabled} onChange={setSoundEnabled} border />
+            <ToggleRow label="Push notifications" value={pushEnabled} onChange={setPushEnabled} />
+            <ToggleRow label="Sound alerts" value={soundEnabled} onChange={setSoundEnabled} border />
             <ToggleRow label="Vibration" value={vibrationEnabled} onChange={setVibrationEnabled} border />
           </View>
 
@@ -45,7 +45,7 @@ export default function AppSettingsScreen({ visible, onClose }) {
           <Text style={styles.sectionLabel}>Navigation</Text>
           <View style={styles.card}>
             <SelectRow
-              label="Navigation App"
+              label="Navigation app"
               value="Google Maps"
               onPress={() => Alert.alert('Navigation App', 'This feature is coming soon.')}
             />
@@ -55,7 +55,7 @@ export default function AppSettingsScreen({ visible, onClose }) {
           <Text style={styles.sectionLabel}>Appearance</Text>
           <View style={styles.card}>
             <SelectRow
-              label="Dark Mode"
+              label="Dark mode"
               value="Follow System"
               onPress={() => Alert.alert('Dark Mode', 'This feature is coming soon.')}
             />

@@ -434,7 +434,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
           {/* ── Shop Services ── */}
           {showShop && (
             <>
-              {showMobile && <Text style={styles.sectionLabel}>Shop Services</Text>}
+              {showMobile && <Text style={styles.sectionLabel}>Shop services</Text>}
               <Text style={styles.pageNote}>Turn on only what you're equipped for — mismatches mean jobs you'll have to decline.</Text>
               <CategoryList
                 enabledIds={shopEnabled}
@@ -447,7 +447,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
           )}
 
           {/* ── Warranty ── */}
-          <Text style={styles.sectionLabel}>Warranty Policy</Text>
+          <Text style={styles.sectionLabel}>Warranty policy</Text>
           <Text style={styles.pageNote}>A clear warranty builds trust and can help you win more jobs.</Text>
           <View style={styles.card}>
             {WARRANTY_OPTIONS.map((opt, index) => {

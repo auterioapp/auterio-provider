@@ -139,9 +139,9 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
       sendLogo(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 }));
     };
     Alert.alert('Business logo', 'Customers see it next to your business name.', [
-      { text: 'Take Photo', onPress: fromCamera },
+      { text: 'Take photo', onPress: fromCamera },
       { text: 'Choose from Library', onPress: fromLibrary },
-      ...(logoUrl ? [{ text: 'Remove Logo', style: 'destructive', onPress: removeLogo }] : []),
+      ...(logoUrl ? [{ text: 'Remove logo', style: 'destructive', onPress: removeLogo }] : []),
       { text: 'Cancel', style: 'cancel' },
     ]);
   };
@@ -214,7 +214,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
             <AppIcon name="arrow-back" size={20} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Account Info</Text>
+          <Text style={styles.headerTitle}>Account info</Text>
           <View style={styles.closeBtn} />
         </View>
 
@@ -254,7 +254,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
             </View>
           </View>
 
-          <Text style={styles.sectionLabel}>Personal Information</Text>
+          <Text style={styles.sectionLabel}>Personal information</Text>
           <View style={styles.fieldGroup}>
             {editingName ? (
               <View style={styles.fieldRow}>
@@ -262,7 +262,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
                   <AppIcon name="person-outline" size={18} color="#5E646D" />
                 </View>
                 <View style={styles.fieldContent}>
-                  <Text style={styles.fieldLabel}>Full Name</Text>
+                  <Text style={styles.fieldLabel}>Full name</Text>
                   <TextInput
                     style={styles.nameInput}
                     value={nameDraft}
@@ -284,7 +284,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
                 </TouchableOpacity>
               </View>
             ) : (
-              <FieldRow icon="person-outline" label="Full Name" value={name || provider.name} right={editRight} onPress={() => { if (!isDemoAccount) { setNameDraft(name || provider.name || ''); setEditingName(true); } }} />
+              <FieldRow icon="person-outline" label="Full name" value={name || provider.name} right={editRight} onPress={() => { if (!isDemoAccount) { setNameDraft(name || provider.name || ''); setEditingName(true); } }} />
             )}
             <View style={styles.sep} />
             <FieldRow icon="mail-outline" label="Email" value={email} right={contactRight(emailVerified)} onPress={() => openEdit('email')} />
@@ -299,11 +299,11 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
           </View>
           <Text style={styles.fieldHint}>You sign in with your email and password. To change the email or phone, we first send a code to your current number.</Text>
 
-          <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Business Information</Text>
+          <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Business information</Text>
           <View style={styles.fieldGroup}>
             <FieldRow
               icon="briefcase-outline"
-              label="Business Name"
+              label="Business name"
               value={companyName}
               hint={verificationStatus === 'verified' || verificationStatus === 'suspended' ? 'Verified against your documents. To change it, contact Pitwell Support.' : 'Use the name on your business documents. Customers see it when they search.'}
               right={editRight}
@@ -313,7 +313,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
             <View style={styles.sep} />
             <FieldRow
               icon="document-text-outline"
-              label="Business Description (Optional)"
+              label="Business description (optional)"
               value={description || 'Add a description'}
               right={editRight}
               onPress={() => openEdit('description')}
@@ -338,7 +338,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
               <View style={styles.fieldIcon}>
                 <AppIcon name="lock-closed-outline" size={18} color="#5E646D" />
               </View>
-              <Text style={styles.navRowLabel}>Change Password</Text>
+              <Text style={styles.navRowLabel}>Change password</Text>
               <AppIcon name="chevron-forward" size={16} color="#8A94A3" />
             </TouchableOpacity>
           </View>
@@ -346,7 +346,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
           {!isDemoAccount && (
             <TouchableOpacity style={styles.deleteCard} activeOpacity={0.84} onPress={() => setPage('delete')}>
               <AppIcon name="trash-outline" size={20} color="#DC2626" />
-              <Text style={styles.deleteText}>Delete Account</Text>
+              <Text style={styles.deleteText}>Delete account</Text>
             </TouchableOpacity>
           )}
 

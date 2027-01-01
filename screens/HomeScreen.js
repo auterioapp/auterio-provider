@@ -9,7 +9,7 @@ import useScrollToTop from '../hooks/useScrollToTop';
 import { getServiceMeta, formatMoney, getServiceMode, getRequestDistanceLabel, getCityState, getVehicleTypeLabel } from '../utils/serviceUtils';
 import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats } from '../utils/estimateUtils';
 import { useProvider } from '../ProviderContext';
-import { bookingTimeLabel, searchTimeLeft, splitRequests } from '../utils/requestTime';
+import { bookingTimeLabel, searchTimeLeft, shortWhen, splitRequests } from '../utils/requestTime';
 import BlueWaveFill from '../components/BlueWaveFill';
 import OnlinePill from '../components/OnlinePill';
 import BellButton from '../components/BellButton';
@@ -99,10 +99,38 @@ function PayoutsSetupBanner({ onGoToProfile }) {
   );
 }
 
-export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, payoutsEnabled = true, onGoToProfile, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
+export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, activeJobList = [], completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, payoutsEnabled = true, onGoToProfile, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const todayStats = getTodayCompletedStats(completedOrders, provider?.commissionRate);
+  // Under today's money: what's still coming today (active jobs and today's
+  // bookings), else yesterday, else this week (Monday on, as on Earnings).
+  const rate = provider?.commissionRate;
+  const earned = (order) => getProviderEarnings(order, null, order.additionalApprovals, null, rate).netEarnings || 0;
+  const inProgress = [...activeJobList, ...scheduledJobs].reduce((acc, order) => acc + earned(order), 0);
+  const dayStart = new Date(); dayStart.setHours(0, 0, 0, 0);
+  const yesterdayStart = new Date(dayStart); yesterdayStart.setDate(dayStart.getDate() - 1);
+  const weekStart = new Date(dayStart); weekStart.setDate(dayStart.getDate() - ((dayStart.getDay() + 6) % 7));
+  const earnedBetween = (from, to) => completedOrders
+    .filter(o => { const d = new Date(finishedAt(o)); return d >= from && (!to || d < to); })
+    .reduce((acc, o) => acc + earned(o), 0);
+  const yesterdayTotal = earnedBetween(yesterdayStart, dayStart);
+  const weekTotal = earnedBetween(weekStart, null);
+  const revenueNote = isDemo ? '+ $380.00 in progress'
+    : !online ? 'You\'re offline — go online to get requests'
+      : inProgress > 0 ? `+ ${formatCurrency(inProgress)} in progress`
+        : yesterdayTotal > 0 ? `Yesterday ${formatCurrency(yesterdayTotal)}`
+          : weekTotal > 0 ? `This week ${formatCurrency(weekTotal)}`
+            : 'No jobs yet today';
+  // New requests: the one that runs out first, ticking.
+  const [clock, setClock] = useState(Date.now());
+  const waitingNow = splitRequests(requests).now;
+  useEffect(() => {
+    if (!waitingNow.length) return undefined;
+    const timer = setInterval(() => setClock(Date.now()), 15_000);
+    return () => clearInterval(timer);
+  }, [waitingNow.length]);
+  const firstLeft = waitingNow.length ? searchTimeLeft(waitingNow[0], clock) : null;
   const recentActivity = isDemo ? [] : [...completedOrders]
     .sort((a, b) => new Date(finishedAt(b) || 0) - new Date(finishedAt(a) || 0))
     .slice(0, 3)
@@ -116,7 +144,8 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         order,
         fallbackIcon: meta.icon,
         title: meta.title,
-        meta: [vehicle, new Date(finishedAt(order)).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })].filter(Boolean).join(' · '),
+        meta: vehicle,
+        when: shortWhen(finishedAt(order)),
         value: `+${formatCurrency(amount)}`,
       };
     });
@@ -191,16 +220,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       {profileComplete && !isDemo && verificationStatus === 'verified' && !payoutsEnabled && <PayoutsSetupBanner onGoToProfile={onGoToProfile} />}
 
       {/* Today's revenue: what the provider earned today, the first thing they look for. */}
-      <TouchableOpacity style={styles.revenueCard} activeOpacity={0.9} onPress={onGoToEarnings}>
+      <TouchableOpacity style={[styles.revenueCard, !online && !isDemo && styles.revenueCardOffline]} activeOpacity={0.9} onPress={onGoToEarnings}>
         <BlueWaveFill />
         <View style={styles.revenueBody}>
           <Text style={styles.revenueLabel}>Today's Revenue</Text>
           <Text style={styles.revenueValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {isDemo ? '$1,240.00' : formatCurrency(todayStats.total)}
           </Text>
-          <Text style={styles.revenueMeta}>
-            {isDemo ? '8 jobs today' : todayStats.count ? `${todayStats.count} job${todayStats.count === 1 ? '' : 's'} today` : 'No jobs yet today'}
-          </Text>
+          <Text style={[styles.revenueMeta, !online && !isDemo && styles.revenueMetaOffline]} numberOfLines={1}>{revenueNote}</Text>
         </View>
         {/* The coins on their own gradient square, over the wave (as in the design). */}
         <View style={styles.revenueIcon}>
@@ -214,18 +241,18 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             </Defs>
             <Rect x="0" y="0" width="10" height="10" fill="url(#revIcon)" />
           </Svg>
-          <CoinsIcon size={26} color="#FFFFFF" />
+          <CoinsIcon size={30} color="#FFFFFF" />
         </View>
       </TouchableOpacity>
 
       {/* As the figures on Earnings: one card, three equal columns with thin lines
           between them, the number first; each opens its place. */}
       <View style={styles.tiles}>
-        <Tile title="New requests" value={pendingCount} icon="file-document-plus-outline" tint="#0053AD" onPress={() => onViewAll && onViewAll()} />
+        <Tile title="New requests" value={pendingCount} icon="tab-requests-outline" tint="#0053AD" alert={pendingCount > 0} note={firstLeft?.text && firstLeft.text !== 'Just now' ? firstLeft.text : ''} noteSoon={!!firstLeft?.soon} onPress={() => onViewAll && onViewAll()} />
         <View style={styles.tileLine} />
-        <Tile title="Active jobs" value={activeJobs} icon="car-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
+        <Tile title="Active jobs" value={activeJobs} icon="tab-jobs-outline" tint="#0053AD" onPress={() => onGoToJobs && onGoToJobs('active')} />
         <View style={styles.tileLine} />
-        <Tile title="Done today" value={isDemo ? 8 : todayStats.count} icon="check-bold" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
+        <Tile title="Done today" value={isDemo ? 8 : todayStats.count} icon="home-done-today" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
       </View>
 
       {/* A new request (and bookings waiting, the demo previews) under the day's figures. */}
@@ -372,32 +399,51 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             </TouchableOpacity>
           )}
         </View>
+        {/* Rows of one height, a hairline from the text on (not under the icon);
+            the amount and when it was, right-aligned, on the right. */}
         {isDemo ? DEMO_ACTIVITY.map((item, index) => (
-          <View key={item.title} style={[styles.activityRow, index > 0 && styles.activityRowDivider]}>
-            <View style={[styles.activityIcon, { backgroundColor: item.color + '20' }]}>
-              <AppIcon name={item.icon} size={18} color={item.color} />
+          <View key={item.title}>
+            {index > 0 && <View style={styles.activityDivider} />}
+            <View style={styles.activityRow}>
+              <View style={styles.activityIcon}>
+                <AppIcon name={item.icon} size={20} color={item.color} />
+              </View>
+              <View style={styles.activityInfo}>
+                <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
+                <Text style={styles.activityMeta} numberOfLines={1}>{item.meta}</Text>
+              </View>
+              <View style={styles.activityRight}>
+                <Text style={[styles.activityValue, item.valueColor && { color: item.valueColor }]}>{item.value}</Text>
+              </View>
             </View>
-            <View style={styles.activityInfo}>
-              <Text style={styles.activityTitle}>{item.title}</Text>
-              <Text style={styles.activityMeta}>{item.meta}</Text>
-            </View>
-            <Text style={[styles.activityValue, item.valueColor && { color: item.valueColor }]}>{item.value}</Text>
           </View>
         )) : recentActivity.length ? recentActivity.map((item, index) => (
-          <View key={item.key} style={[styles.activityRow, index > 0 && styles.activityRowDivider]}>
-            <View style={[styles.activityIcon, { backgroundColor: ICON.primary + '18' }]}>
-              <ProblemIcon order={item.order} fallback={item.fallbackIcon} size={20} color={ICON.primary} />
+          <View key={item.key}>
+            {index > 0 && <View style={styles.activityDivider} />}
+            <View style={styles.activityRow}>
+              <View style={styles.activityIcon}>
+                <ProblemIcon order={item.order} fallback={item.fallbackIcon} size={20} color={ICON.primary} />
+              </View>
+              <View style={styles.activityInfo}>
+                <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
+                {!!item.meta && <Text style={styles.activityMeta} numberOfLines={1}>{item.meta}</Text>}
+              </View>
+              <View style={styles.activityRight}>
+                <Text style={[styles.activityValue, styles.activityEarned]}>{item.value}</Text>
+                {!!item.when && <Text style={styles.activityWhen}>{item.when}</Text>}
+              </View>
             </View>
-            <View style={styles.activityInfo}>
-              <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
-              <Text style={styles.activityMeta} numberOfLines={1}>{item.meta}</Text>
-            </View>
-            <Text style={[styles.activityValue, styles.activityEarned]}>{item.value}</Text>
           </View>
         )) : (
-          <View style={styles.emptyState}>
-            <AppIcon name="time-outline" size={28} color="#C8CDD4" />
-            <Text style={styles.emptyStateText}>No activity yet</Text>
+          // No finished jobs yet: what will show here, and how to get there.
+          <View style={styles.activityEmpty}>
+            <View style={styles.activityEmptyIcon}>
+              <AppIcon name="receipt" size={24} color="#8A94A3" />
+            </View>
+            <Text style={styles.activityEmptyTitle}>No completed jobs yet</Text>
+            <Text style={styles.activityEmptyText}>
+              {online ? 'Jobs you finish and what you earn will show up here.' : 'Go online to get requests. Jobs you finish will show up here.'}
+            </Text>
           </View>
         )}
       </View>
@@ -507,15 +553,19 @@ function CoinsIcon({ size = 24, color = '#FFFFFF' }) {
 
 // A count with its icon (New Requests, Active Jobs, Completed), drawn as in the
 // Home design: a document with a plus, a car from the front, a bold check.
-function Tile({ title, value, icon, tint, valueColor = '#001941', onPress }) {
+// alert: something waits for the provider (new requests): the tile stands out,
+// with note under its title (the time left to answer).
+function Tile({ title, value, icon, tint, valueColor = '#001941', onPress, alert, note, noteSoon }) {
   return (
-    <TouchableOpacity style={styles.tile} activeOpacity={0.7} onPress={onPress}>
-      <View style={[styles.tileIcon, { backgroundColor: tint + '1A' }]}>
-        <MaterialCommunityIcons name={icon} size={14} color={tint} />
+    <TouchableOpacity style={[styles.tile, alert && styles.tileAlert]} activeOpacity={0.7} onPress={onPress}>
+      {/* As the rows on Profile: the line icon on its own, no square behind it. */}
+      <View style={styles.tileIcon}>
+        <AppIcon name={icon} size={26} color={tint} />
       </View>
       <View style={styles.tileText}>
-        <Text style={[styles.tileValue, { color: valueColor }]}>{Number(value) || 0}</Text>
-        <Text style={styles.tileTitle} numberOfLines={2}>{title}</Text>
+        <Text style={[styles.tileValue, { color: alert ? tint : valueColor }]}>{Number(value) || 0}</Text>
+        <Text style={[styles.tileTitle, alert && styles.tileTitleAlert]} numberOfLines={2}>{title}</Text>
+        {!!note && <Text style={[styles.tileNote, noteSoon && styles.tileNoteSoon]} numberOfLines={1}>{note}</Text>}
       </View>
     </TouchableOpacity>
   );
@@ -535,19 +585,25 @@ const styles = StyleSheet.create({
   logoSubLetter: { color: '#008DDC', fontSize: 9, fontWeight: '800' },
   statusLine: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
   statusText: { flex: 1, color: '#5E646D', fontSize: 14, lineHeight: 19, fontWeight: '500' },
-  revenueCard: { borderRadius: 18, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 14, marginBottom: 10, backgroundColor: '#0053AD', shadowColor: '#0053AD', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
+  revenueCard: { borderRadius: 20, overflow: 'hidden', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 22, marginBottom: 12, backgroundColor: '#0053AD', shadowColor: '#0053AD', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 6 },
   revenueBody: { flex: 1, minWidth: 0 },
-  revenueLabel: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', opacity: 0.95 },
-  revenueValue: { color: '#FFFFFF', fontSize: 28, lineHeight: 34, fontWeight: '800', marginTop: 2 },
-  revenueMeta: { color: '#D6E8FB', fontSize: 12, fontWeight: '600', marginTop: 2 },
-  revenueIcon: { width: 46, height: 46, borderRadius: 13, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
-  tiles: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingVertical: 12, paddingHorizontal: 6, marginBottom: 12, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  revenueLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', opacity: 0.95 },
+  revenueValue: { color: '#FFFFFF', fontSize: 38, lineHeight: 46, fontWeight: '800', marginTop: 4 },
+  revenueMeta: { color: '#D6E8FB', fontSize: 13, fontWeight: '600', marginTop: 4 },
+  revenueCardOffline: { opacity: 0.62 },
+  revenueMetaOffline: { color: '#FFFFFF', fontWeight: '700' },
+  revenueIcon: { width: 56, height: 56, borderRadius: 15, overflow: 'hidden', borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center', marginLeft: 12 },
+  tiles: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#EEF1F5', paddingVertical: 14, paddingHorizontal: 6, marginBottom: 12, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   tileLine: { width: 1, alignSelf: 'stretch', marginVertical: 2, backgroundColor: '#E1E4E8' },
-  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingHorizontal: 4 },
+  tile: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 4 },
   tileText: { flexShrink: 1, minWidth: 0 },
-  tileIcon: { width: 26, height: 26, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  tileTitle: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '500', marginTop: 1 },
-  tileValue: { fontSize: 15, lineHeight: 19, fontWeight: '800' },
+  tileIcon: { width: 28, height: 36, alignItems: 'center', justifyContent: 'center' },
+  tileTitle: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '500', marginTop: 0 },
+  tileAlert: { backgroundColor: '#EEF5FF', borderRadius: 10, paddingVertical: 8, marginVertical: -8 },
+  tileTitleAlert: { color: '#0053AD', fontWeight: '700' },
+  tileNote: { color: '#0053AD', fontSize: 10, lineHeight: 13, fontWeight: '700', marginTop: 1 },
+  tileNoteSoon: { color: '#D97706' },
+  tileValue: { fontSize: 24, lineHeight: 28, fontWeight: '800' },
   softBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: '#EAF2FC', borderRadius: 12, paddingVertical: 12, marginTop: 6 },
   softBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
@@ -606,14 +662,20 @@ const styles = StyleSheet.create({
   scheduleTitle: { color: '#001941', fontSize: 14, fontWeight: '600', marginBottom: 3 },
   scheduleVehicle: { color: '#5E646D', fontSize: 12, fontWeight: '600' },
   etaText: { color: '#0053AD', fontSize: 13, fontWeight: '800' },
-  activityRow: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  activityRowDivider: { borderTopWidth: 1, borderTopColor: '#F0F1F3', marginTop: 4, paddingTop: 12 },
-  activityIcon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  activityRow: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
+  activityDivider: { height: StyleSheet.hairlineWidth, backgroundColor: '#E1E4E8', marginLeft: 52 },
+  activityIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#F3F6FA', alignItems: 'center', justifyContent: 'center' },
   activityInfo: { flex: 1, minWidth: 0 },
-  activityTitle: { color: '#001941', fontSize: 13, fontWeight: '600' },
-  activityMeta: { color: '#5E646D', fontSize: 11, marginTop: 3 },
-  activityValue: { color: '#001941', fontSize: 13, fontWeight: '700' },
-  activityEarned: { color: '#16A34A', fontSize: 14 },
+  activityEmpty: { alignItems: 'center', paddingTop: 14, paddingBottom: 10, paddingHorizontal: 16 },
+  activityEmptyIcon: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#F3F6FA', alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
+  activityEmptyTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '600', textAlign: 'center' },
+  activityEmptyText: { color: '#5E646D', fontSize: 12, lineHeight: 17, marginTop: 4, textAlign: 'center', maxWidth: 260 },
+  activityRight: { alignItems: 'flex-end', marginLeft: 8 },
+  activityWhen: { color: '#8A94A3', fontSize: 12, lineHeight: 16, marginTop: 2 },
+  activityTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  activityMeta: { color: '#5E646D', fontSize: 12, lineHeight: 16, marginTop: 2 },
+  activityValue: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  activityEarned: { color: '#16A34A' },
   emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 20, gap: 8 },
   emptyStateText: { color: '#5E646D', fontSize: 13, fontWeight: '500' },
   setupBanner: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#EFF6FF', borderRadius: 10, borderWidth: 1, borderColor: '#BFDBFE', paddingHorizontal: 14, paddingVertical: 12, marginBottom: 12 },
