@@ -236,11 +236,8 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
                   verificationStatus === 'verified' && styles.verifBadgeVerified,
                   verificationStatus === 'pending_review' && styles.verifBadgePending,
                 ]}>
-                  <AppIcon
-                    name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'}
-                    size={11}
-                    color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : '#9CA3AF'}
-                  />
+                  {/* The status in words; no shield (the verified mark is by the name on Profile). */}
+                  {verificationStatus === 'pending_review' && <AppIcon name="time-outline" size={11} color="#D97706" />}
                   <Text style={[
                     styles.verifBadgeText,
                     verificationStatus === 'verified' && styles.verifBadgeTextVerified,

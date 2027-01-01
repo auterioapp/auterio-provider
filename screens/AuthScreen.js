@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { API_URL } from '../constants';
+import { openLegal } from '../legal';
 import SignupHeader, { CREATE_ACCOUNT_STEPS } from '../components/SignupHeader';
 
 // A failed request in words for people: no connection reads as such, not "Network request failed".
@@ -351,9 +352,9 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
         {!isLogin && (
           <Text style={styles.terms}>
             By continuing, you agree to our{'\n'}
-            <Text style={styles.termsLink}>Terms of Service</Text>
+            <Text style={styles.termsLink} onPress={() => openLegal('terms')} accessibilityRole="link">Terms of Service</Text>
             {' '}and{' '}
-            <Text style={styles.termsLink}>Privacy Policy.</Text>
+            <Text style={styles.termsLink} onPress={() => openLegal('privacy')} accessibilityRole="link">Privacy Policy</Text>.
           </Text>
         )}
       </ScrollView>

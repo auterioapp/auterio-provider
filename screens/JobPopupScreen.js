@@ -29,6 +29,7 @@ import { estimateTaxRate, taxRateLabel } from '../utils/taxRate';
 import OrderPhotos from '../components/OrderPhotos';
 import JobRouteMap from '../components/JobRouteMap';
 import { WARRANTY_OPTIONS, cleanWarranty, optionIdOf, warrantyTerm, coverageText, loadWarrantyPolicy } from '../utils/warranty';
+import { NAVIGATION_APPS, getNavigationApp, openDirections } from '../utils/navigationApp';
 
 // Saved photos come back as /api/... paths and need the auth header to load.
 const SERVER_URL = API_URL.replace(/\/api\/?$/, '');
@@ -706,25 +707,14 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#0053AD', label: 'Drop-off Location', value: dropoffAddress }] : []),
   ];
   const openNavigationApp = async (provider) => {
-    const destination = encodeURIComponent(address);
-    const urls = {
-      google: {
-        app: `comgooglemaps://?daddr=${destination}&directionsmode=driving`,
-        web: `https://www.google.com/maps/dir/?api=1&destination=${destination}&travelmode=driving`,
-      },
-      apple: {
-        app: `maps://?daddr=${destination}&dirflg=d`,
-        web: `http://maps.apple.com/?daddr=${destination}&dirflg=d`,
-      },
-      waze: {
-        app: `waze://?q=${destination}&navigate=yes`,
-        web: `https://waze.com/ul?q=${destination}&navigate=yes`,
-      },
-    };
-    const target = urls[provider] || urls.google;
     setNavigationChoiceOpen(false);
-    const canOpenApp = await Linking.canOpenURL(target.app);
-    Linking.openURL(canOpenApp ? target.app : target.web);
+    openDirections(address, provider);
+  };
+  // Navigate: straight into the app chosen in App settings, else the choice.
+  const startNavigation = async () => {
+    const saved = await getNavigationApp();
+    if (saved === 'ask') setNavigationChoiceOpen(true);
+    else openDirections(address, saved);
   };
 
   // The customer hasn't accepted this provider's price yet: wait (App.js checks
@@ -2494,7 +2484,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <Text style={styles.routeAddressText} numberOfLines={2}>{address}</Text>
             </View>
             <View style={styles.routeNavigateBox}>
-              <TouchableOpacity style={styles.navigateBtn} activeOpacity={0.84} onPress={() => setNavigationChoiceOpen(true)}>
+              <TouchableOpacity style={styles.navigateBtn} activeOpacity={0.84} onPress={startNavigation}>
                 <Text style={styles.navigateBtnText}>Navigate</Text>
               </TouchableOpacity>
             </View>
@@ -2517,11 +2507,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   <Ionicons name="close" size={20} color="#001941" />
                 </TouchableOpacity>
               </View>
-              {[
-                { id: 'google', label: 'Google Maps', icon: 'map-outline' },
-                { id: 'apple', label: 'Apple Maps', icon: 'navigate-outline' },
-                { id: 'waze', label: 'Waze', icon: 'navigate-circle-outline' },
-              ].map(option => (
+              {NAVIGATION_APPS.map(option => (
                 <TouchableOpacity key={option.id} style={styles.navChoiceRow} activeOpacity={0.84} onPress={() => openNavigationApp(option.id)}>
                   <Ionicons name={option.icon} size={20} color="#0053AD" />
                   <Text style={styles.navChoiceText}>{option.label}</Text>

@@ -1,11 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, AppState, Dimensions, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as Location from 'expo-location';
+import * as Notifications from 'expo-notifications';
 import AppIcon from '../components/AppIcon';
+import { NAVIGATION_APPS, getNavigationApp, setNavigationApp } from '../utils/navigationApp';
+
+// What the phone allows PITWELL, read again when the provider comes back from
+// the phone's settings: 'on', 'off' or null (not known yet).
+async function readPermissions() {
+  const [push, place] = await Promise.all([
+    Notifications.getPermissionsAsync().catch(() => null),
+    Location.getForegroundPermissionsAsync().catch(() => null),
+  ]);
+  const state = (p) => (!p ? null : p.granted || p.status === 'granted' ? 'on' : 'off');
+  return { notifications: state(push), location: state(place) };
+}
+
+const openPhoneSettings = () => Linking.openSettings().catch(() => {});
 
 export default function AppSettingsScreen({ visible, onClose }) {
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [vibrationEnabled, setVibrationEnabled] = useState(true);
+  // Only what works: the phone's own permissions (notifications and sound,
+  // location) and the navigation app, kept on this phone.
+  const [perms, setPerms] = useState({ notifications: null, location: null });
+  const [navApp, setNavApp] = useState('ask');
+  useEffect(() => {
+    if (!visible) return undefined;
+    let live = true;
+    const refresh = () => readPermissions().then(p => { if (live) setPerms(p); });
+    refresh();
+    getNavigationApp().then(id => { if (live) setNavApp(id); });
+    const sub = AppState.addEventListener('change', (next) => { if (next === 'active') refresh(); });
+    return () => { live = false; sub.remove(); };
+  }, [visible]);
+  const chooseNavApp = (id) => {
+    setNavApp(id);
+    setNavigationApp(id).catch(() => {});
+  };
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
 
@@ -33,43 +63,43 @@ export default function AppSettingsScreen({ visible, onClose }) {
 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
 
-          {/* Notifications */}
           <Text style={styles.sectionLabel}>Notifications</Text>
           <View style={styles.card}>
-            <ToggleRow label="Push notifications" value={pushEnabled} onChange={setPushEnabled} />
-            <ToggleRow label="Sound alerts" value={soundEnabled} onChange={setSoundEnabled} border />
-            <ToggleRow label="Vibration" value={vibrationEnabled} onChange={setVibrationEnabled} border />
+            <StatusRow label="Notifications" state={perms.notifications} onText="On" offText="Off" onPress={openPhoneSettings} />
           </View>
+          <Text style={styles.hint}>
+            {perms.notifications === 'off'
+              ? 'New requests come as notifications. Turn them on in your phone\'s settings so you don\'t miss any.'
+              : 'New requests come as notifications. Sound and vibration are set in your phone\'s settings.'}
+          </Text>
 
-          {/* Navigation */}
+          <Text style={styles.sectionLabel}>Location</Text>
+          <View style={styles.card}>
+            <StatusRow label="Location" state={perms.location} onText="Allowed" offText="Off" onPress={openPhoneSettings} />
+          </View>
+          <Text style={styles.hint}>
+            {perms.location === 'off'
+              ? 'Without location, routes to customers and live tracking for them don\'t work. Allow it in your phone\'s settings.'
+              : 'Used for routes to customers and to show them you\'re on the way.'}
+          </Text>
+
           <Text style={styles.sectionLabel}>Navigation</Text>
           <View style={styles.card}>
-            <SelectRow
-              label="Navigation app"
-              value="Google Maps"
-              onPress={() => Alert.alert('Navigation App', 'This feature is coming soon.')}
-            />
+            {[{ id: 'ask', label: 'Ask every time' }, ...NAVIGATION_APPS].map((app, index) => (
+              <TouchableOpacity
+                key={app.id}
+                style={[styles.row, index > 0 && styles.rowBorder]}
+                activeOpacity={0.84}
+                onPress={() => chooseNavApp(app.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: navApp === app.id }}
+              >
+                <Text style={styles.rowLabel}>{app.label}</Text>
+                {navApp === app.id && <AppIcon name="checkmark" size={20} color="#0053AD" />}
+              </TouchableOpacity>
+            ))}
           </View>
-
-          {/* Appearance */}
-          <Text style={styles.sectionLabel}>Appearance</Text>
-          <View style={styles.card}>
-            <SelectRow
-              label="Dark mode"
-              value="Follow System"
-              onPress={() => Alert.alert('Dark Mode', 'This feature is coming soon.')}
-            />
-          </View>
-
-          {/* Language */}
-          <Text style={styles.sectionLabel}>Language</Text>
-          <View style={styles.card}>
-            <SelectRow
-              label="Language"
-              value="English"
-              onPress={() => Alert.alert('Language', 'This feature is coming soon.')}
-            />
-          </View>
+          <Text style={styles.hint}>Navigate on a job opens this app for directions.</Text>
 
         </ScrollView>
       </Animated.View>
@@ -77,29 +107,15 @@ export default function AppSettingsScreen({ visible, onClose }) {
   );
 }
 
-function ToggleRow({ label, sublabel, value, onChange, border }) {
+// A permission the phone decides: its state on the right, tapping opens the
+// phone's settings for PITWELL.
+function StatusRow({ label, state, onText, offText, onPress }) {
+  const off = state === 'off';
   return (
-    <View style={[styles.row, border && styles.rowBorder]}>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        {!!sublabel && <Text style={styles.rowSublabel}>{sublabel}</Text>}
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
-        thumbColor="#FFFFFF"
-      />
-    </View>
-  );
-}
-
-function SelectRow({ label, value, onPress }) {
-  return (
-    <TouchableOpacity style={styles.row} activeOpacity={0.84} onPress={onPress}>
+    <TouchableOpacity style={styles.row} activeOpacity={0.84} onPress={onPress} accessibilityRole="button" accessibilityHint="Opens your phone's settings">
       <Text style={styles.rowLabel}>{label}</Text>
       <View style={styles.selectRight}>
-        <Text style={styles.selectValue}>{value}</Text>
+        {!!state && <Text style={[styles.selectValue, off ? styles.valueOff : styles.valueOn]}>{off ? offText : onText}</Text>}
         <AppIcon name="chevron-forward" size={16} color="#C8CDD4" />
       </View>
     </TouchableOpacity>
@@ -113,12 +129,14 @@ const styles = StyleSheet.create({
   headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   headerRight: { width: 36 },
   content: { paddingHorizontal: 16, paddingBottom: 48 },
-  sectionLabel: { color: '#001941', fontSize: 15, fontWeight: '800', marginBottom: 8, marginTop: 20 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 16, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 14 },
+  sectionLabel: { color: '#5E646D', fontSize: 11, fontWeight: '700', marginBottom: 8, marginTop: 18, marginLeft: 2 },
+  card: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, overflow: 'hidden' },
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  rowLabel: { color: '#001941', fontSize: 15, fontWeight: '600' },
-  rowSublabel: { color: '#5E646D', fontSize: 12, marginTop: 2 },
+  rowLabel: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  hint: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '500', marginTop: 8, paddingHorizontal: 2 },
+  valueOn: { color: '#16A34A', fontWeight: '600' },
+  valueOff: { color: '#D97706', fontWeight: '600' },
   selectRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  selectValue: { color: '#5E646D', fontSize: 14, fontWeight: '500' },
+  selectValue: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
 });

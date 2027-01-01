@@ -684,6 +684,8 @@ function AppInner() {
         contactName: business.name,
         companyName: displayBusinessName,
         businessKind: business.kind,
+        // The sign-up screen says "By continuing, you agree to…" (legal.js).
+        acceptedTerms: true,
       }),
     });
     const data = await response.json().catch(() => ({}));

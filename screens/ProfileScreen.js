@@ -15,10 +15,14 @@ import ServiceRadiusScreen from './ServiceRadiusScreen';
 import DocumentsScreen from './DocumentsScreen';
 import { cacheWarranty, cleanWarranty } from '../utils/warranty';
 import AppSettingsScreen from './AppSettingsScreen';
+import HelpSupportScreen from './HelpSupportScreen';
+import VerifiedBadge from '../components/VerifiedBadge';
+import PerformanceScreen from './PerformanceScreen';
 import PricingScreen from './PricingScreen';
 import WorkingHoursScreen, { getHoursSummary } from './WorkingHoursScreen';
 import BusinessProfileScreen from './BusinessProfileScreen';
 import AccountInfoScreen from './AccountInfoScreen';
+import { openLegal } from '../legal';
 import ProviderLogo from '../components/ProviderLogo';
 import PayoutsScreen from './PayoutsScreen';
 import { API_URL } from '../constants';
@@ -37,6 +41,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [docInfo, setDocInfo] = useState(null);
   const [resending, setResending] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const [performanceOpen, setPerformanceOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [hoursSummary, setHoursSummary] = useState(null);
@@ -49,6 +55,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [profileData, setProfileData] = useState(null);
   const [scheduleData, setScheduleData] = useState(null);
   const [providerType, setProviderType] = useState('mobile');
+  // Rating (all time, as customers see it) and acceptance (last 30 days) under the
+  // business name (backend GET /profiles/:id/performance).
+  const [performance, setPerformance] = useState(null);
   const [isDemoAccount, setIsDemoAccount] = useState(provider.id === 'provider-demo-001');
   const [loading, setLoading] = useState(true);
   const [networkError, setNetworkError] = useState(false);
@@ -68,13 +77,15 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       let profileRes = null;
       let scheduleRes = null;
       if (!isDemo) {
-        let docsRes;
-        [profileRes, scheduleRes, docsRes] = await Promise.all([
+        let docsRes, perfRes;
+        [profileRes, scheduleRes, docsRes, perfRes] = await Promise.all([
           authorizedFetch(`${API_URL}/profiles/${provider.id}`).then(r => r.ok ? r.json() : null).catch(() => null),
           authorizedFetch(`${API_URL}/schedules/${provider.id}`).then(r => r.ok ? r.json() : null).catch(() => null),
           fetchJson(`${API_URL}/profiles/${provider.id}/documents`).catch(() => null),
+          authorizedFetch(`${API_URL}/profiles/${provider.id}/performance`).then(r => r.ok ? r.json() : null).catch(() => null),
         ]);
         if (docsRes) setDocInfo(docsRes);
+        if (perfRes) setPerformance(perfRes);
         setNetworkError(!profileRes && !scheduleRes);
       }
       if (profileRes) {
@@ -349,7 +360,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {
           id: 'performance',
           title: 'Performance',
-          subtitle: 'View your performance insights',
+          subtitle: 'Acceptance, on-time arrivals, rating',
           icon: 'profile-performance',
           iconBg: '#F3EEFF',
           iconColor: ICON.primary,
@@ -364,7 +375,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {
           id: 'settings',
           title: 'App settings',
-          subtitle: 'Notifications, language and more',
+          subtitle: 'Notifications, location and navigation',
           icon: 'profile-settings',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
@@ -372,7 +383,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {
           id: 'support',
           title: 'Help & Support',
-          subtitle: 'Help center and contact support',
+          subtitle: 'Call us and common questions',
           icon: 'profile-support',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
@@ -440,9 +451,11 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             {loading && !businessName
               ? <View style={styles.skeletonName} />
               : (
-                // Verified (or what the review says) right by the name.
+                // Verified: the verified mark right by the name, as customers see it.
+                // Otherwise what the review says, as a pill.
                 <View style={styles.profileNameRow}>
                   <Text style={styles.profileName} numberOfLines={1}>{businessName || provider.company}</Text>
+                {verificationStatus === 'verified' ? <VerifiedBadge size={18} /> : (
                 <View style={[
                   styles.verifBadge,
                   verificationStatus === 'verified' && styles.verifBadgeVerified,
@@ -450,7 +463,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                   (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeBad,
                 ]}>
                   <AppIcon
-                    name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : verificationStatus === 'suspended' ? 'pause-circle-outline' : verificationStatus === 'rejected' ? 'alert-circle-outline' : 'shield-outline'}
+                    name={verificationStatus === 'pending_review' ? 'time-outline' : verificationStatus === 'suspended' ? 'pause-circle-outline' : verificationStatus === 'rejected' ? 'alert-circle-outline' : 'shield-outline'}
                     size={11}
                     color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : (verificationStatus === 'rejected' || verificationStatus === 'suspended') ? '#DC2626' : ICON.secondary}
                   />
@@ -460,17 +473,34 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                     verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
                     (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeTextBad,
                   ]}>
-                    {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
+                    {verificationStatus === 'pending_review' ? 'Under Review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
                   </Text>
                 </View>
+                )}
                 </View>
               )
             }
             {loading && !businessName
               ? <View style={styles.skeletonSub} />
-              : <Text style={styles.profileSub}>
-                  {providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop'}
-                </Text>
+              : !!performance && (
+                // Tapping it opens Performance, where both are explained.
+                <TouchableOpacity style={styles.profileStats} activeOpacity={0.7} onPress={() => setPerformanceOpen(true)} accessibilityRole="button">
+                  {performance.allTime?.rating?.average != null ? (
+                    <>
+                      <AppIcon name="star" size={12} color="#F5A524" />
+                      <Text style={styles.profileStatStrong}>{performance.allTime.rating.average.toFixed(1)}</Text>
+                      <Text style={styles.profileSub}>({performance.allTime.rating.count})</Text>
+                    </>
+                  ) : <Text style={styles.profileSub}>No ratings yet</Text>}
+                  {performance.last30?.acceptance?.rate != null && (
+                    <>
+                      <Text style={styles.profileSub}>·</Text>
+                      <Text style={styles.profileStatStrong}>{performance.last30.acceptance.rate}%</Text>
+                      <Text style={styles.profileSub}>acceptance</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+              )
             }
             {isDemoAccount && (
               <View style={styles.profileRatingRow}>
@@ -574,8 +604,12 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                       item.id === 'payouts'     ? () => setPayoutsOpen(true) :
                       item.id === 'settings'    ? () => setSettingsOpen(true) :
                       item.id === 'pricing'     ? () => setPricingOpen(true) :
+                      // The published documents, as in the customer app (legal.js).
+                      item.id === 'privacy'     ? () => openLegal('privacy') :
+                      item.id === 'terms'       ? () => openLegal('terms') :
                       // Not ready yet: a temporary page (screens/ComingSoonScreen).
-                      ['support', 'performance', 'privacy', 'terms'].includes(item.id) ? () => setComingSoon(item.id) :
+                      item.id === 'support'     ? () => setHelpOpen(true) :
+                      item.id === 'performance' ? () => setPerformanceOpen(true) :
                       undefined
                     }
                   />
@@ -655,6 +689,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         onClose={() => { setHoursOpen(false); loadProfileData(); }}
         onSave={(days, options) => setHoursSummary(getHoursSummary(days, options))}
       />
+      <PerformanceScreen visible={performanceOpen} onClose={() => setPerformanceOpen(false)} />
+      <HelpSupportScreen visible={helpOpen} onClose={() => setHelpOpen(false)} shortId={isDemoAccount ? null : profileData?.shortId} />
       <AppSettingsScreen
         visible={settingsOpen}
         onClose={() => { setSettingsOpen(false); loadProfileData(); }}
@@ -719,7 +755,9 @@ const styles = StyleSheet.create({
   profileHeroInfo: { flex: 1, minWidth: 0 },
   heroEditBtn: { alignItems: 'center', justifyContent: 'center', flexShrink: 0, paddingHorizontal: 4 },
   profileName: { color: '#001941', fontSize: 18, lineHeight: 23, fontWeight: '700', flexShrink: 1 },
-  profileSub: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2 },
+  profileSub: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  profileStats: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3, alignSelf: 'flex-start' },
+  profileStatStrong: { color: '#001941', fontSize: 12, lineHeight: 16, fontWeight: '700' },
   networkErrorBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
     backgroundColor: '#FFFBEB', borderRadius: 10, borderWidth: 1, borderColor: '#FDE68A',

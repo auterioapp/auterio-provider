@@ -2,14 +2,11 @@ import { Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-// A temporary page for what isn't ready yet (Support, Performance, the Privacy
-// Policy and the Terms of Service): its name and that it's on its way, instead of
-// a tap that does nothing or an old website.
+// A temporary page for what isn't ready yet (Performance): its name and
+// that it's on its way, instead of a tap that does nothing or an old website. The
+// Privacy policy and the Terms open through legal.js.
 const PAGES = {
-  support: { title: 'Support', icon: 'headset-outline', text: "We're setting up PITWELL support. You'll be able to reach us right from here soon." },
   performance: { title: 'Performance', icon: 'trending-up-outline', text: "Your acceptance rate, on-time arrivals and ratings over time will be here soon." },
-  privacy: { title: 'Privacy policy', icon: 'lock-closed-outline', text: "We're finishing PITWELL's Privacy Policy. It will be here soon." },
-  terms: { title: 'Terms of service', icon: 'document-text-outline', text: "We're finishing PITWELL's Terms of Service. They will be here soon." },
 };
 
 export default function ComingSoonScreen({ page, onClose }) {
