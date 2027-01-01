@@ -428,7 +428,7 @@ const styles = StyleSheet.create({
   retryBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, backgroundColor: '#EFF6FF' },
   retryText: { color: '#0053AD', fontWeight: '700' },
   sheetWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 20 },
-  sheetBackdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,25,65,0.6)' },
+  sheetBackdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,25,65,0.6)' },
   sheet: { backgroundColor: '#FFFFFF', borderRadius: 20, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12, maxWidth: 440, width: '100%', alignSelf: 'center', borderWidth: 1, borderColor: '#E3E7EE', shadowColor: '#001941', shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 16 },
   sheetClose: { position: 'absolute', top: 14, right: 14, width: 32, height: 32, alignItems: 'center', justifyContent: 'center', zIndex: 1 },
   cancelBtn: { height: 50, alignItems: 'center', justifyContent: 'center', borderTopWidth: 1, borderTopColor: '#F0F1F3' },

@@ -147,6 +147,8 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   return (
     <>
     <ScrollView ref={scrollRef} style={[styles.container, styles.homeContainer]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
+      {/* The logo on the left; the online switch and the bell across from it. */}
+      <View style={styles.header}>
       {/* PITWELL with PROVIDER under the word, as on Welcome. */}
       <View style={styles.logoBlock} accessible accessibilityLabel="PITWELL Provider">
         <Image source={require('../assets/brand/pitwell_light.png')} style={styles.logo} resizeMode="contain" />
@@ -154,9 +156,6 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           {'PROVIDER'.split('').map((letter, i) => <Text key={i} style={styles.logoSubLetter}>{letter}</Text>)}
         </View>
       </View>
-
-      <View style={styles.header}>
-        <View><Text style={[styles.title, styles.homeTitle]}>Dashboard</Text></View>
         <View style={styles.headerActions}>
           {/* Whether requests come in (components/OnlinePill). */}
           <OnlinePill
@@ -529,10 +528,10 @@ const styles = StyleSheet.create({
   homeContainer: { backgroundColor: '#FBFCFE' },
   homeTitle: { color: '#001941' },
   content: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 112 },
-  header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
+  header: { minHeight: 42, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   title: { color: '#fff', fontSize: 26, lineHeight: 32, fontWeight: '800' },
   // PITWELL logo (3000 × 512); PROVIDER spread under the word (28%–98% of the width).
-  logoBlock: { width: 128, marginBottom: 12 },
+  logoBlock: { width: 128 },
   logo: { width: 128, height: 22 },
   logoSub: { marginLeft: 38, width: 85, marginTop: 1, flexDirection: 'row', justifyContent: 'space-between' },
   logoSubLetter: { color: '#008DDC', fontSize: 9, fontWeight: '800' },

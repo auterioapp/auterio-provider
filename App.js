@@ -27,6 +27,10 @@ import JobsScreen from './screens/JobsScreen';
 import JobDetailScreen from './screens/JobDetailScreen';
 import { getJobProgressIndex } from './utils/jobUtils';
 import { isPaidCancellation } from './utils/estimateUtils';
+const DROP_EASING = Easing.bezier(0.22, 1, 0.36, 1);
+// iOS 26: the drop is real Liquid Glass, as on a switch; elsewhere white glass drawn by hand.
+const LIQUID_GLASS = isLiquidGlassAvailable();
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
 import { API_URL, TAB_BAR_PADDING, TAB_INDICATOR_EXTRA_WIDTH, TAB_INDICATOR_DROP_SCALE, TABS, ACTIVE_SHOP_STATUSES } from './constants';
 
 import { getServiceMeta, getRequestLocation, getBackendStatusFromWorkflowStage, jobStatusRank, getDiagnosisSchema } from './utils/serviceUtils';
@@ -335,6 +339,15 @@ function AppInner() {
   const requestAnim = useRef(new Animated.Value(0)).current;
   const tabIndicatorX = useRef(new Animated.Value(0)).current;
   const tabIndicatorDrop = useRef(new Animated.Value(1)).current;
+  // The drop, as on a switch: under the finger the plate swells (height too)
+  // and turns to white glass; it stretches with the speed and settles on release.
+  const tabIndicatorLift = useRef(new Animated.Value(1)).current;
+  const tabIndicatorGlass = useRef(new Animated.Value(0)).current;
+  // Liquid Glass can't fade by opacity: its style switches, animated by the system.
+  const [tabGlassOn, setTabGlassOn] = useState(false);
+  // The icon under the drop grows a little, as under a lens: how much (0 at rest),
+  // spread by the drop's position, so the finger's move re-renders nothing.
+  const tabIconZoom = useRef(new Animated.Value(0)).current;
   const tabDragIndex = useRef(null);
   const tabIsDragging = useRef(false);
   const tabBarRef = useRef(null);
@@ -368,6 +381,19 @@ function AppInner() {
       .sort((a, b) => new Date(a.scheduledAt) - new Date(b.scheduledAt));
   }, [acceptedJobs, isDemo]);
   const tabWidth = tabBarWidth ? (tabBarWidth - TAB_BAR_PADDING * 2) / TABS.length : 0;
+  // The menu's animation nodes, made once per size: nodes rebuilt on a render (the
+  // glass switching on under the finger) lose a running animation.
+  const tabNodes = useMemo(() => {
+    const w = tabWidth || 1;
+    const lit = TABS.map((_, i) => tabIndicatorX.interpolate({ inputRange: [(i - 1) * w, (i - 0.35) * w, (i + 0.35) * w, (i + 1) * w], outputRange: [0, 1, 1, 0], extrapolate: 'clamp' }));
+    const near = TABS.map((_, i) => tabIndicatorX.interpolate({ inputRange: [(i - 1) * w, i * w, (i + 1) * w], outputRange: [0, 1, 0], extrapolate: 'clamp' }));
+    return {
+      lit,
+      scale: near.map(n => Animated.add(1, Animated.multiply(tabIconZoom, n))),
+      base: tabIndicatorGlass.interpolate({ inputRange: [0, 1], outputRange: [1, LIQUID_GLASS ? 0.45 : 0] }),
+      plate: [{ translateX: Animated.subtract(tabIndicatorX, TAB_INDICATOR_EXTRA_WIDTH / 2) }, { scaleX: tabIndicatorDrop }, { scaleY: tabIndicatorLift }],
+    };
+  }, [tabWidth]); // eslint-disable-line react-hooks/exhaustive-deps
   const isLightVisible = !!selectedRequest || (!selectedRequest && (activeScreen === 'home' || activeScreen === 'requests' || activeScreen === 'jobs' || activeScreen === 'earnings' || activeScreen === 'profile'));
   const [verificationStatus, setVerificationStatus] = useState('unverified');
   const [profileComplete, setProfileComplete] = useState(false);
@@ -1493,33 +1519,40 @@ function AppInner() {
     stopTabDragLoop();
     tabIndicatorX.stopAnimation();
     tabIndicatorDrop.stopAnimation();
+    tabIndicatorLift.stopAnimation();
+    tabIndicatorGlass.stopAnimation();
+    tabIconZoom.stopAnimation();
+    setTabGlassOn(false);
     const targetX = index * tabWidth;
     tabIndicatorTarget.current = targetX;
+    const to = (value, toValue, duration) => Animated.timing(value, { toValue, duration, easing: DROP_EASING, useNativeDriver: true });
     Animated.parallel([
-      Animated.timing(tabIndicatorX, {
-        toValue: targetX,
-        duration: 270,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.timing(tabIndicatorDrop, {
-          toValue: TAB_INDICATOR_DROP_SCALE,
-          duration: 120,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(tabIndicatorDrop, {
-          toValue: 1,
-          duration: 170,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: true,
-        }),
-      ]),
+      to(tabIndicatorX, targetX, 320),
+      // Stretched on the way, a little squeezed on landing, then its own size.
+      Animated.sequence([to(tabIndicatorDrop, TAB_INDICATOR_DROP_SCALE, 150), to(tabIndicatorDrop, 0.95, 150), to(tabIndicatorDrop, 1, 150)]),
+      Animated.sequence([to(tabIndicatorLift, 1.08, 150), to(tabIndicatorLift, 1.03, 150), to(tabIndicatorLift, 1, 150)]),
+      to(tabIconZoom, 0, 320),
+      // Grey again as soon as the finger is off.
+      to(tabIndicatorGlass, 0, 150),
     ]).start(({ finished }) => {
       if (finished) tabIndicatorPosition.current = targetX;
     });
   };
+
+  // The finger is down: the plate swells into the drop.
+  // The swelling starts after the one render a press makes (the glass on): a render
+  // that lands after a native animation has ended puts its view back to the value
+  // JS holds, so the icons grew only every other time.
+  const [tabPressNonce, setTabPressNonce] = useState(0);
+  const pressTabDrop = () => {
+    if (LIQUID_GLASS) setTabGlassOn(true);
+    setTabPressNonce(n => n + 1);
+  };
+  useEffect(() => {
+    if (!tabPressNonce || !tabIsDragging.current) return;
+    const to = (value, toValue) => Animated.timing(value, { toValue, duration: 150, easing: DROP_EASING, useNativeDriver: true });
+    Animated.parallel([to(tabIndicatorDrop, 1.24), to(tabIndicatorLift, 1.38), to(tabIndicatorGlass, 1), to(tabIconZoom, 0.24)], { stopTogether: false }).start();
+  }, [tabPressNonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getTabIndexFromX = (x) => {
     if (!tabWidth) return TABS.findIndex(tab => tab.key === activeTab);
@@ -1586,6 +1619,9 @@ function AppInner() {
     const smoothedX = Math.abs(delta) < 0.25 ? nextX : currentX + delta * 0.24;
     tabIndicatorPosition.current = smoothedX;
     tabIndicatorX.setValue(smoothedX);
+    if (tabIsDragging.current && tabWidth && Math.abs(delta) > 1) {
+      tabIndicatorDrop.setValue(1.24 + Math.min(Math.abs(delta) / tabWidth, 1) * 0.24);
+    }
     tabDragFrame.current = requestAnimationFrame(runTabDragLoop);
   };
 
@@ -1600,7 +1636,6 @@ function AppInner() {
     const maxX = (TABS.length - 1) * tabWidth;
     const nextX = Math.max(0, Math.min(safeX - TAB_BAR_PADDING - tabWidth / 2, maxX));
     tabIndicatorTarget.current = nextX;
-    tabIndicatorDrop.setValue(1.06);
   };
 
   const selectTabAt = (index) => {
@@ -1663,17 +1698,17 @@ function AppInner() {
       tabIndicatorPosition.current = activeIndex * tabWidth;
       tabIndicatorTarget.current = tabIndicatorPosition.current;
       startTabDragLoop();
+      pressTabDrop();
       const x = getTabLocalX(event);
-      const index = getTabIndexFromX(x);
-      tabDragIndex.current = index;
-      setPreviewTab((TABS[index] || TABS[0]).key);
+      // No setPreviewTab here: the tabs light up from the drop's position.
+      tabDragIndex.current = getTabIndexFromX(x);
       moveIndicatorWithFinger(x);
     },
     onPanResponderMove: (event) => {
+      // Nothing re-renders while the finger moves (that made the drop stop at
+      // every icon); the tab lights up on release.
       const x = getTabLocalX(event);
-      const index = getTabIndexFromX(x);
-      tabDragIndex.current = index;
-      setPreviewTab((TABS[index] || TABS[0]).key);
+      tabDragIndex.current = getTabIndexFromX(x);
       moveIndicatorWithFinger(x);
     },
     onPanResponderRelease: (event) => {
@@ -1875,17 +1910,25 @@ function AppInner() {
           {!!tabWidth && (
             <Animated.View
               pointerEvents="none"
-              style={[styles.tabIndicator, { width: tabWidth + TAB_INDICATOR_EXTRA_WIDTH, transform: [{ translateX: Animated.subtract(tabIndicatorX, TAB_INDICATOR_EXTRA_WIDTH / 2) }, { scaleX: tabIndicatorDrop }] }]}
-            />
+              style={[styles.tabIndicator, { backgroundColor: 'transparent', width: tabWidth + TAB_INDICATOR_EXTRA_WIDTH, transform: tabNodes.plate }]}
+            >
+              {/* The grey plate pales under the finger; the glass lens lies under the icons, so they stay sharp. */}
+              <Animated.View style={[styles.tabIndicatorBase, { opacity: tabNodes.base }]} />
+              {LIQUID_GLASS
+                ? <GlassView style={styles.tabIndicatorLiquid} glassEffectStyle={{ style: tabGlassOn ? 'clear' : 'none', animate: true, animationDuration: 0.15 }} colorScheme="light" />
+                : <Animated.View style={[styles.tabIndicatorGlass, { opacity: tabIndicatorGlass }]} />}
+            </Animated.View>
           )}
           {TABS.map((tab, index) => (
+            <Animated.View key={tab.key} pointerEvents="none" style={[styles.tabZoomCell, { transform: [{ scale: tabNodes.scale[index] }] }]}>
             <Tab
-              key={tab.key}
               icon={tab.icon}
               label={tab.label}
               active={previewTab === tab.key}
+              lit={tabWidth ? tabNodes.lit[index] : undefined}
               badge={tab.key === 'requests' ? pendingCount : tab.key === 'jobs' ? activeJobs : undefined}
             />
+            </Animated.View>
           ))}
         </View>
 
