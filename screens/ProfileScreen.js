@@ -257,7 +257,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'business',
           title: 'Business Type',
           subtitle: providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop',
-          icon: 'business-type',
+          icon: 'profile-business',
           iconBg: '#F0F4FF',
           iconColor: ICON.primary,
         },
@@ -265,7 +265,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'services',
           title: 'Services',
           subtitle: hasServices ? 'Manage your services' : 'Add the services you offer',
-          icon: 'construct-outline',
+          icon: 'profile-services',
           iconBg: hasServices ? '#EFF6FF' : '#FFF7ED',
           iconColor: hasServices ? ICON.primary : ICON.warning,
           value: hasServices ? String(isDemoAccount ? 6 : servicesCount) : null,
@@ -276,7 +276,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'hours',
           title: 'Working Hours',
           subtitle: hoursSummary || 'Set your working schedule',
-          icon: 'time-outline',
+          icon: 'profile-hours',
           iconBg: hasHours ? '#FFF3E8' : '#FFF7ED',
           iconColor: ICON.primary,
           required: !hasHours,
@@ -287,7 +287,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           // The address once it's set (a mobile provider's too), else what to do.
           subtitle: profileData?.address
             || (providerType === 'shop' || providerType === 'both' ? 'Shop address not set' : 'Set your address and service area'),
-          icon: 'location-outline',
+          icon: 'profile-location',
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
           value: providerType === 'shop' ? null : `${savedRadius} mi`,
@@ -297,7 +297,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'pricing',
           title: 'Pricing',
           subtitle: 'Set your rates and service fees',
-          icon: 'pricetag-outline',
+          icon: 'profile-pricing',
           iconBg: '#FFF7ED',
           iconColor: ICON.primary,
         },
@@ -310,7 +310,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'trust',
           title: 'Documents',
           subtitle: docRow.subtitle,
-          icon: 'shield-checkmark-outline',
+          icon: 'profile-documents',
           iconBg: docRow.tone === 'ok' ? '#ECFDF5' : docRow.tone === 'bad' ? '#FEF2F2' : '#FFF7ED',
           iconColor: ICON.primary,
           value: docRow.value,
@@ -321,7 +321,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'payouts',
           title: 'Payout & Banking',
           subtitle: 'Manage your bank account and withdrawals',
-          icon: 'wallet-outline',
+          icon: 'profile-payout',
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
         },
@@ -329,7 +329,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'performance',
           title: 'Performance',
           subtitle: 'View your performance insights',
-          icon: 'trending-up-outline',
+          icon: 'profile-performance',
           iconBg: '#F3EEFF',
           iconColor: ICON.primary,
           value: isDemoAccount ? '98%' : null,
@@ -339,7 +339,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'reviews',
           title: 'Reviews',
           subtitle: 'See what your customers say',
-          icon: 'chatbubble-outline',
+          icon: 'profile-reviews',
           iconBg: '#FFF3E8',
           iconColor: ICON.primary,
           value: isDemoAccount ? '4.9' : null,
@@ -355,7 +355,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'support',
           title: 'Support',
           subtitle: 'Help center and contact support',
-          icon: 'headset-outline',
+          icon: 'profile-support',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
         },
@@ -363,7 +363,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'settings',
           title: 'App Settings',
           subtitle: 'Notifications, language and more',
-          icon: 'settings-outline',
+          icon: 'profile-settings',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
         },
@@ -371,7 +371,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'privacy',
           title: 'Privacy Policy',
           subtitle: 'How we handle your data',
-          icon: 'lock-closed-outline',
+          icon: 'profile-privacy',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
         },
@@ -379,7 +379,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'terms',
           title: 'Terms of Service',
           subtitle: 'Rules and conditions of use',
-          icon: 'document-text-outline',
+          icon: 'profile-terms',
           iconBg: '#F5F6F7',
           iconColor: ICON.primary,
         },
@@ -576,7 +576,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             ]);
           }}
         >
-          <AppIcon name="log-out-outline" size={20} color="#0053AD" />
+          <AppIcon name="profile-sign-out" size={24} color="#0053AD" />
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
 
@@ -650,10 +650,10 @@ function MenuItem({ item, onPress }) {
       activeOpacity={0.84}
       onPress={onPress || (() => Alert.alert(item.title, 'This feature is coming soon.'))}
     >
-      {/* One light blue for every item, as on Home and Earnings; orange only for a
+      {/* No background, in the bottom menu's style and ink; orange only for a
           required step that isn't done. */}
-      <View style={[styles.menuIcon, { backgroundColor: item.required ? '#FFF1E2' : '#EAF2FC' }]}>
-        <AppIcon name={item.icon} size={19} color={item.required ? '#D97706' : '#0053AD'} />
+      <View style={styles.menuIcon}>
+        <AppIcon name={item.icon} size={28} color={item.required ? '#D97706' : '#001941'} />
       </View>
       <View style={styles.menuInfo}>
         <View style={styles.menuTitleRow}>
@@ -748,7 +748,7 @@ const styles = StyleSheet.create({
   menuItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
   menuItemRequired: { backgroundColor: '#FFFBEB' },
   menuSep: { height: 1, backgroundColor: '#F0F1F3', marginLeft: 62 },
-  menuIcon: { width: 40, height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  menuIcon: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   menuInfo: { flex: 1, minWidth: 0 },
   menuTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   menuTitle: { color: '#001941', fontSize: 14, lineHeight: 18, fontWeight: '700' },
