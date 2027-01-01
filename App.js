@@ -763,6 +763,10 @@ function AppInner() {
     setAllowScheduling(scheduling);
   }, [isDemo, provider.id, updateProvider]);
 
+  // For listeners registered once (push, the bell's poll).
+  const syncProviderProfileRef = useRef(null);
+  syncProviderProfileRef.current = syncProviderProfile;
+
   useEffect(() => {
     if (authState !== 'app') return;
     syncProviderProfile().then(loadRequests);
@@ -977,6 +981,8 @@ function AppInner() {
       const data = notification.request.content.data;
       // It's in the feed too: the bell's count goes up.
       refreshUnreadRef.current?.();
+      // A review decision shows at once, without a tap on the notification.
+      if (['verification_update', 'document_update'].includes(data?.type)) syncProviderProfileRef.current?.();
       if (data?.type === 'proposal_accepted' && data?.orderId) {
         setAcceptedJobs(current => current.map(job =>
           String(job.id) === String(data.orderId) ? { ...job, status: 'scheduled' } : job
@@ -1016,9 +1022,15 @@ function AppInner() {
 
   // The bell's unread count: on sign-in, every 30 s, and back in the app.
   const refreshUnreadRef = useRef(null);
+  const lastUnreadRef = useRef(null);
   refreshUnreadRef.current = () => {
     if (isDemo || authState !== 'app') return;
-    loadUnreadCount().then(setUnreadNotifications).catch(() => {});
+    loadUnreadCount().then(count => {
+      // Something new in the bell may be a review decision: the profile is read again.
+      if (lastUnreadRef.current != null && Number(count) > lastUnreadRef.current) syncProviderProfileRef.current?.();
+      lastUnreadRef.current = Number(count) || 0;
+      setUnreadNotifications(count);
+    }).catch(() => {});
   };
   useEffect(() => {
     if (isDemo || authState !== 'app') return undefined;

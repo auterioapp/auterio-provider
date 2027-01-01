@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 //   Set up your profile — 1 type, 2 services, 3 hours, 4 area, 5 review
 // The text and the dots always show the same count.
 export const CREATE_ACCOUNT_STEPS = 3;
-export const PROFILE_STEPS = 5;
+export const PROFILE_STEPS = 6;
 
 // The part's name, "2 of 3", and a dot per step (the current one long).
 export function StepProgress({ title, step, total }) {

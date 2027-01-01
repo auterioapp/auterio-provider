@@ -29,6 +29,7 @@ const STATUS = {
   expired: { text: 'Expired', color: '#DC2626', bg: '#FEF2F2' },
   missing: { text: 'Not uploaded', color: '#5E646D', bg: '#F2F4F7' },
 };
+const UPLOADED = { text: 'Uploaded', color: '#0053AD', bg: '#EAF2FC' };
 const DEMO_ROWS = [
   { kind: 'business_registration', label: 'Business registration', required: true, status: 'approved', uploadedAt: '2026-03-02' },
   { kind: 'insurance', label: 'Insurance', required: true, status: 'approved', expiresAt: '2027-09-18', daysLeft: 264 },
@@ -124,7 +125,10 @@ function EndDateSheet({ visible, onCancel, onPick }) {
 
 // inline: drawn inside another screen's Modal (the bell) instead of its own, so it
 // slides in over that screen; a Modal over a Modal froze taps on iOS.
-export default function DocumentsScreen({ visible, onClose, providerId, isDemo, onChanged, inline }) {
+// embedded: only the lists, inside another screen (the sign-up Documents step);
+// the upload dialogs then open in a Modal of their own, and onSummary gets what
+// the server says after each load.
+export default function DocumentsScreen({ visible, onClose, providerId, isDemo, onChanged, inline, embedded, onSummary }) {
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
   const [data, setData] = useState(null);
@@ -147,23 +151,25 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
     if (isDemo) { setData({ summary: { rows: DEMO_ROWS, missing: [], pending: [] }, verification: { status: 'verified' } }); return; }
     setLoadError(false);
     try {
-      setData(await fetchJson(`${API_URL}/profiles/${providerId}/documents`));
+      const next = await fetchJson(`${API_URL}/profiles/${providerId}/documents`);
+      setData(next);
+      onSummary?.(next?.summary || null);
     } catch {
       setLoadError(true);
     }
-  }, [providerId, isDemo]);
-  useEffect(() => { if (visible) load(); }, [visible, load]);
+  }, [providerId, isDemo, onSummary]);
+  useEffect(() => { if (visible || embedded) load(); }, [visible, embedded, load]);
   // While open, a review decision (push document_update / verification_update) or a
   // return to the app shows the new status without leaving the screen.
   useEffect(() => {
-    if (!visible || isDemo) return undefined;
+    if ((!visible && !embedded) || isDemo) return undefined;
     const pushSub = Notifications.addNotificationReceivedListener(n => {
       const type = n?.request?.content?.data?.type;
       if (type === 'document_update' || type === 'verification_update') load();
     });
     const appSub = AppState.addEventListener('change', state => { if (state === 'active') load(); });
     return () => { pushSub.remove(); appSub.remove(); };
-  }, [visible, isDemo, load]);
+  }, [visible, embedded, isDemo, load]);
 
   const close = () => { onClose?.(); if (changed.current) onChanged?.(); };
 
@@ -267,7 +273,8 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
           : null;
 
   const Row = ({ row, index }) => {
-    const st = STATUS[row.status] || STATUS.missing;
+    // In sign-up nothing is checked until the profile is sent, so an upload just says so.
+    const st = embedded && row.status === 'pending' ? UPLOADED : STATUS[row.status] || STATUS.missing;
     const busy = busyKind === row.kind;
     const meta = row.status === 'rejected' && row.note
       ? row.note
@@ -293,19 +300,9 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
   // Android back: a dialog first, then the screen.
   const back = () => (sourceFor ? setSourceFor(null) : dateFor ? setDateFor(null) : close());
   if (inline && !modalVisible) return null;
-  // One body either way (a wrapper component made here would remount it on every render).
-  const body = (
+  // The lists, the same on the Documents screen and in the sign-up step.
+  const lists = (
     <>
-      <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={close} style={styles.backBtn} activeOpacity={0.7} accessibilityLabel="Back">
-            <AppIcon name="arrow-back" size={22} color="#001941" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Documents</Text>
-          <View style={styles.headerRight} />
-        </View>
-
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {!data && !loadError && <ActivityIndicator style={{ marginTop: 40 }} color="#0053AD" />}
           {loadError && (
             <View style={styles.errorBox}>
@@ -315,7 +312,7 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
           )}
           {!!data && (
             <>
-              {!!banner && (
+              {!!banner && !embedded && (
                 <View style={[styles.banner, banner.tone === 'red' ? styles.bannerRed : styles.bannerAmber]}>
                   <AppIcon name={banner.icon} size={18} color={banner.tone === 'red' ? '#DC2626' : '#B45309'} />
                   <Text style={[styles.bannerText, { color: banner.tone === 'red' ? '#991B1B' : '#92400E' }]}>{banner.text}</Text>
@@ -334,8 +331,10 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
               </Text>
             </>
           )}
-        </ScrollView>
-      </Animated.View>
+    </>
+  );
+  const dialogs = (
+    <>
       <Sheet visible={!!sourceFor} onClose={() => setSourceFor(null)}>
           {!!sourceFor && (
             <>
@@ -367,6 +366,34 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
         onCancel={() => setDateFor(null)}
         onPick={(date) => { const job = dateFor; setDateFor(null); send(job.kind, job.file, date); }}
       />
+    </>
+  );
+  if (embedded) {
+    return (
+      <View>
+        {lists}
+        <Modal visible={!!sourceFor || !!dateFor} animationType="none" transparent onRequestClose={back}>
+          <View style={StyleSheet.absoluteFill}>{dialogs}</View>
+        </Modal>
+      </View>
+    );
+  }
+  // One body either way (a wrapper component made here would remount it on every render).
+  const body = (
+    <>
+      <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={close} style={styles.backBtn} activeOpacity={0.7} accessibilityLabel="Back">
+            <AppIcon name="arrow-back" size={22} color="#001941" />
+          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Documents</Text>
+          <View style={styles.headerRight} />
+        </View>
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {lists}
+        </ScrollView>
+      </Animated.View>
+      {dialogs}
     </>
   );
   return inline

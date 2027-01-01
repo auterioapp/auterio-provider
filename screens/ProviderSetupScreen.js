@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Platform,
+  ActivityIndicator, Alert, Keyboard, KeyboardAvoidingView, Modal, Platform,
   ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS } from '../utils/vehicleClasses'
 import AddressAutocomplete from '../components/AddressAutocomplete';
 import RadiusSlider from '../components/RadiusSlider';
 import { PROFILE_STEPS, StepProgress } from '../components/SignupHeader';
+import DocumentsScreen from './DocumentsScreen';
 
 const MOBILE_SERVICES = [
   { id: 'towing',      title: 'Towing',           icon: 'car-outline' },
@@ -252,12 +253,25 @@ function ReviewRow({ icon, title, value, onEdit }) {
         <Text style={s.reviewTitle}>{title}</Text>
         <Text style={s.reviewValue}>{value}</Text>
       </View>
-      <TouchableOpacity onPress={onEdit} style={s.reviewEdit}><Text style={s.reviewEditText}>Edit</Text></TouchableOpacity>
+      {!!onEdit && <TouchableOpacity onPress={onEdit} style={s.reviewEdit}><Text style={s.reviewEditText}>Edit</Text></TouchableOpacity>}
     </View>
   );
 }
 
-function Step5_Review({ providerType, services, vehicles, days, radius, address, onEdit }) {
+// Step 5: the required documents (backend GET /profiles/:id/documents), uploaded
+// right here with the Documents lists. The server takes the profile for review
+// only once every required one is in.
+function Step5_Documents({ providerId, onSummary }) {
+  return (
+    <View style={s.stepContent}>
+      <Text style={s.stepTitle}>Upload your documents</Text>
+      <Text style={s.stepDesc}>We check them before you start getting requests. Tap a document to add a photo or a PDF.</Text>
+      <DocumentsScreen embedded providerId={providerId} onSummary={onSummary} />
+    </View>
+  );
+}
+
+function Step6_Review({ business, onEditBusiness, providerType, services, vehicles, days, radius, address, onEdit }) {
   const typeLabel = providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop';
   const activeDays = days.filter(day => day.enabled).map(day => day.label.slice(0, 3)).join(', ');
   const area = providerType === 'mobile' ? `${radius} mile service radius` : providerType === 'shop' ? address : `${radius} mile radius · ${address || 'No shop address'}`;
@@ -266,11 +280,15 @@ function Step5_Review({ providerType, services, vehicles, days, radius, address,
       <Text style={s.stepTitle}>Review your profile</Text>
       <Text style={s.stepDesc}>Confirm these details before submitting your provider profile for review.</Text>
       <View style={s.reviewCard}>
+        {/* Given at sign-up; changed here in a small dialog. */}
+        {!!business?.name && <ReviewRow icon="briefcase-outline" title={business.kind === 'individual' ? 'Name · Individual' : 'Company · Business'} value={business.name} onEdit={() => onEditBusiness('name')} />}
+        {!!business?.contact && business.kind !== 'individual' && <ReviewRow icon="person-outline" title="Contact person" value={business.contact} onEdit={() => onEditBusiness('contact')} />}
         <ReviewRow icon="business-outline" title="Business type" value={typeLabel} onEdit={() => onEdit(1)} />
         <ReviewRow icon="car-sport-outline" title="Vehicles" value={vehicles.join(', ')} onEdit={() => onEdit(2)} />
         <ReviewRow icon="construct-outline" title="Services" value={services.join(', ')} onEdit={() => onEdit(2)} />
         <ReviewRow icon="time-outline" title="Availability" value={activeDays} onEdit={() => onEdit(3)} />
         <ReviewRow icon="location-outline" title="Service area" value={area} onEdit={() => onEdit(4)} />
+        <ReviewRow icon="document-text-outline" title="Documents" value="Uploaded" onEdit={() => onEdit(5)} />
       </View>
       <View style={s.reviewNotice}>
         <Ionicons name="shield-checkmark-outline" size={18} color="#008DDC" />
@@ -283,7 +301,7 @@ function Step5_Review({ providerType, services, vehicles, days, radius, address,
 const TOTAL_STEPS = PROFILE_STEPS;
 
 export default function ProviderSetupScreen({ onComplete, onSkip }) {
-  const { provider } = useProvider();
+  const { provider, updateProvider } = useProvider();
   const [step, setStep]                   = useState(1);
   const [saving, setSaving]               = useState(false);
 
@@ -307,6 +325,42 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
   }, []);
   const scrollToEnd = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
 
+  // Step 5: what the server says about the documents (DocumentsScreen onSummary).
+  const [docSummary, setDocSummary] = useState(null);
+  // Step 6: the business name and contact given at sign-up (GET /profiles/:id).
+  const [business, setBusiness] = useState(null);
+  useEffect(() => {
+    if (step !== 6) return;
+    authorizedFetch(`${API_URL}/profiles/${provider.id}`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(p => { if (p) setBusiness({ name: (p.businessName || p.name || '').trim(), contact: (p.contactName || '').trim(), kind: p.businessKind || 'company' }); })
+      .catch(() => {});
+  }, [step]);
+  // The name or the contact, edited in a dialog and saved to the profile at once.
+  const [nameEdit, setNameEdit] = useState(null); // { field: 'name'|'contact', value }
+  const [nameSaving, setNameSaving] = useState(false);
+  const saveNameEdit = async () => {
+    const value = nameEdit.value.replace(/\s+/g, ' ').trim();
+    if (!value) { Alert.alert('Enter a name', nameEdit.field === 'contact' ? 'Who we contact about jobs.' : 'The name customers see.'); return; }
+    const isIndividual = business?.kind === 'individual';
+    const body = nameEdit.field === 'contact'
+      ? { contactName: value }
+      // An individual's name is both their business name and the contact.
+      : { name: value, businessName: value, initials: value.slice(0, 2).toUpperCase(), ...(isIndividual ? { contactName: value } : {}) };
+    setNameSaving(true);
+    try {
+      const res = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error('Could not save');
+      setBusiness(prev => ({ ...prev, ...(nameEdit.field === 'contact' ? { contact: value } : { name: value, ...(isIndividual ? { contact: value } : {}) }) }));
+      if (nameEdit.field === 'name') updateProvider?.({ company: value, initials: value.slice(0, 2).toUpperCase() });
+      setNameEdit(null);
+    } catch (e) {
+      Alert.alert('Not saved', 'Check your connection and try again.');
+    } finally {
+      setNameSaving(false);
+    }
+  };
+
   const toggleDay = (i) =>
     setDays(prev => prev.map((d, idx) => idx === i ? { ...d, enabled: !d.enabled } : d));
 
@@ -326,7 +380,8 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
     // A shop (alone or with mobile work) needs its address: customers book visits there,
     // and the server won't take the profile for review without it.
     if (step === 4) return providerType === 'mobile' || address.trim().length > 0;
-    if (step === 5) return true;
+    if (step === 5) return !!docSummary?.submitted;
+    if (step === 6) return true;
     return false;
   };
 
@@ -400,6 +455,8 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
         }
         setStep(5);
       } else if (step === 5) {
+        setStep(6);
+      } else if (step === 6) {
         await onComplete();
       }
     } catch (e) {
@@ -472,7 +529,12 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
             />
           )}
           {step === 5 && (
-            <Step5_Review
+            <Step5_Documents providerId={provider.id} onSummary={setDocSummary} />
+          )}
+          {step === 6 && (
+            <Step6_Review
+              business={business}
+              onEditBusiness={(field) => setNameEdit({ field, value: field === 'contact' ? business?.contact || '' : business?.name || '' })}
               providerType={providerType}
               services={buildServices()}
               vehicles={VEHICLE_CLASSES.filter(item => vehicleClasses.has(item.id)).map(item => item.title)}
@@ -496,6 +558,9 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
                 : `${totalSelected} service${totalSelected !== 1 ? 's' : ''} selected`}
             </Text>
           )}
+          {step === 5 && !!docSummary && !docSummary.submitted && (
+            <Text style={s.hint}>Upload the required documents to continue</Text>
+          )}
           {step === 3 && (
             <Text style={s.hint}>
               {enabledDays === 0
@@ -517,6 +582,29 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
         </View>
         )}
       </KeyboardAvoidingView>
+      <Modal visible={!!nameEdit} transparent animationType="fade" onRequestClose={() => setNameEdit(null)}>
+        <KeyboardAvoidingView style={s.editWrap} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <View style={s.editCard}>
+            <Text style={s.editTitle}>{nameEdit?.field === 'contact' ? 'Contact person' : business?.kind === 'individual' ? 'Your name' : 'Company name'}</Text>
+            <TextInput
+              style={s.addressInput}
+              value={nameEdit?.value || ''}
+              onChangeText={(value) => setNameEdit(prev => ({ ...prev, value }))}
+              autoFocus
+              maxLength={80}
+              autoCapitalize="words"
+              returnKeyType="done"
+              onSubmitEditing={saveNameEdit}
+            />
+            <View style={s.editBtns}>
+              <TouchableOpacity style={s.editCancel} onPress={() => setNameEdit(null)} disabled={nameSaving}><Text style={s.editCancelText}>Cancel</Text></TouchableOpacity>
+              <TouchableOpacity style={s.editSave} onPress={saveNameEdit} disabled={nameSaving}>
+                {nameSaving ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.editSaveText}>Save</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </View>
   );
 }
@@ -635,6 +723,14 @@ const s = StyleSheet.create({
   reviewValue: { color: '#001941', fontSize: 13, lineHeight: 18, fontWeight: '600' },
   reviewEdit: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 10, backgroundColor: '#FFF3E8' },
   reviewEditText: { color: '#0053AD', fontSize: 12, fontWeight: '800' },
+  editWrap: { flex: 1, justifyContent: 'center', paddingHorizontal: 20, backgroundColor: 'rgba(0,25,65,0.6)' },
+  editCard: { backgroundColor: '#fff', borderRadius: 20, padding: 20, gap: 14 },
+  editTitle: { color: '#001941', fontSize: 18, fontWeight: '800' },
+  editBtns: { flexDirection: 'row', gap: 10 },
+  editCancel: { flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#F2F4F7' },
+  editCancelText: { color: '#5E646D', fontSize: 15, fontWeight: '700' },
+  editSave: { flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0053AD' },
+  editSaveText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   reviewNotice: { flexDirection: 'row', gap: 9, backgroundColor: '#EFF6FF', borderRadius: 12, padding: 13, marginTop: 16 },
   reviewNoticeText: { flex: 1, color: '#008DDC', fontSize: 12, lineHeight: 17, fontWeight: '600' },
 
