@@ -12,6 +12,7 @@ import { useProvider } from '../ProviderContext';
 import { bookingTimeLabel, searchTimeLeft, splitRequests } from '../utils/requestTime';
 import BlueWaveFill from '../components/BlueWaveFill';
 import OnlinePill from '../components/OnlinePill';
+import BellButton from '../components/BellButton';
 
 const DEMO_INCOMING_REQUEST = {
   id: 'demo-request-001',
@@ -176,10 +177,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
             ) : () => setOnline(!online)}
           />
           {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}
-          <TouchableOpacity style={styles.bellBtn} activeOpacity={0.84} onPress={onOpenNotifications} accessibilityLabel={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`}>
-            <AppIcon name="notifications-outline" size={19} color="#001941" />
-            {!!unreadNotifications && <View style={styles.badge}><Text style={styles.badgeText}>{unreadNotifications > 99 ? '99+' : unreadNotifications}</Text></View>}
-          </TouchableOpacity>
+          <BellButton unread={unreadNotifications} onPress={onOpenNotifications} />
         </View>
       </View>
 
@@ -554,9 +552,6 @@ const styles = StyleSheet.create({
   softBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  bellBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: '#F5F6F7', borderWidth: 1, borderColor: '#E6E8EB', alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: -5, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: '#EF4444', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
   greeting: { color: '#fff', fontSize: 19, lineHeight: 24, fontWeight: '700', marginBottom: 4 },
   incomingCard: { borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 1.6, padding: 12, paddingLeft: 15, marginBottom: 10, shadowOpacity: 0.08, shadowRadius: 14, shadowOffset: { width: 0, height: 7 }, elevation: 4, overflow: 'hidden' },
   incomingStripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },

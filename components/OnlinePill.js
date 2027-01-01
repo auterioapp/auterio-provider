@@ -1,5 +1,4 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import AppIcon, { ICON } from './AppIcon';
 
 // The Online / Offline pill (Home and Profile): green when online, the whole
@@ -18,21 +17,27 @@ export default function OnlinePill({ online, locked, onPress, accessibilityLabel
       <View style={[styles.onlinePill, on && styles.onlinePillActive, locked && styles.onlinePillLocked]}>
         {locked && <AppIcon name="lock-closed" size={12} color={ICON.secondary} />}
         <Text style={[styles.onlineText, on && styles.onlineTextActive]}>{locked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
-        <OnlineToggle on={on} disabled={locked} />
+        <OnlineToggle on={on} disabled={locked} onChange={onPress} />
       </View>
     </TouchableOpacity>
   );
 }
 
-// The pill's switch: grey and left when offline, green and right when online.
-function OnlineToggle({ on, disabled }) {
-  const x = useRef(new Animated.Value(on ? 1 : 0)).current;
-  useEffect(() => {
-    Animated.timing(x, { toValue: on ? 1 : 0, duration: 180, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [on, x]);
+// The pill's switch: the system one, as on the working days (WorkingHoursScreen),
+// a little smaller to fit the pill. Locked: it lets the touch through to the
+// pill, which says why.
+function OnlineToggle({ on, disabled, onChange }) {
   return (
-    <View style={[styles.toggleTrack, on && styles.toggleTrackOn, disabled && styles.toggleTrackOff]}>
-      <Animated.View style={[styles.toggleThumb, { transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }) }] }]} />
+    <View style={[styles.toggle, disabled && styles.toggleOff]} pointerEvents={disabled ? 'none' : 'auto'}>
+      <Switch
+        value={on}
+        onValueChange={() => onChange && onChange()}
+        trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
+        thumbColor="#FFFFFF"
+        ios_backgroundColor="#E6E8EB"
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+      />
     </View>
   );
 }
@@ -43,8 +48,7 @@ const styles = StyleSheet.create({
   onlinePillLocked: { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' },
   onlineText: { color: '#5E646D', fontSize: 12, fontWeight: '700' },
   onlineTextActive: { color: '#15803D' },
-  toggleTrack: { width: 30, height: 20, borderRadius: 10, backgroundColor: '#C9D0D9', justifyContent: 'center', paddingHorizontal: 3 },
-  toggleTrackOn: { backgroundColor: '#16A34A' },
-  toggleTrackOff: { opacity: 0.5 },
-  toggleThumb: { width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 2 },
+  // 80% of the system switch; the margins take back the room scaling leaves.
+  toggle: { transform: [{ scale: 0.8 }], marginVertical: -3, marginHorizontal: -5 },
+  toggleOff: { opacity: 0.5 },
 });
