@@ -6,19 +6,27 @@ const THUMB = 26;
 // A slider for the service radius (miles). Drag the thumb or touch anywhere on
 // the track; whole miles from min to max. It keeps the touch while dragging, so
 // the screen doesn't scroll under the finger.
-export default function RadiusSlider({ value, onChange, min = 5, max = 100, accent = '#0053AD' }) {
+// onSlide(miles): every move of the finger, not rounded (for a map that follows
+// it smoothly); onRelease(value): the finger is up (or a screen-reader step).
+export default function RadiusSlider({ value, onChange, onSlide, onRelease, min = 5, max = 100, accent = '#0053AD' }) {
   const [width, setWidth] = useState(0);
   const widthRef = useRef(0);
   const valueRef = useRef(value);
   const startX = useRef(0);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const onReleaseRef = useRef(onRelease);
+  onReleaseRef.current = onRelease;
+  const onSlideRef = useRef(onSlide);
+  onSlideRef.current = onSlide;
   useEffect(() => { valueRef.current = value; }, [value]);
 
   const setFromX = (x) => {
     const w = widthRef.current;
     if (!w) return;
-    const next = Math.round(min + (Math.max(0, Math.min(w, x)) / w) * (max - min));
+    const exact = min + (Math.max(0, Math.min(w, x)) / w) * (max - min);
+    onSlideRef.current?.(exact);
+    const next = Math.round(exact);
     if (next !== valueRef.current) {
       valueRef.current = next;
       onChangeRef.current(next);
@@ -35,6 +43,8 @@ export default function RadiusSlider({ value, onChange, min = 5, max = 100, acce
       setFromX(startX.current);
     },
     onPanResponderMove: (_, gesture) => setFromX(startX.current + gesture.dx),
+    onPanResponderRelease: () => onReleaseRef.current?.(valueRef.current),
+    onPanResponderTerminate: () => onReleaseRef.current?.(valueRef.current),
   })).current;
 
   const x = width ? ((value - min) / (max - min)) * width : 0;
@@ -56,7 +66,9 @@ export default function RadiusSlider({ value, onChange, min = 5, max = 100, acce
         accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
         onAccessibilityAction={(event) => {
           const step = event.nativeEvent.actionName === 'increment' ? 5 : -5;
-          onChange(Math.max(min, Math.min(max, value + step)));
+          const next = Math.max(min, Math.min(max, value + step));
+          onChange(next);
+          onRelease?.(next);
         }}
       >
         <View style={styles.track} pointerEvents="none" />

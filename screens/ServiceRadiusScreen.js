@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Dimensions, Keyboard, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import MapView, { Circle, Marker } from 'react-native-maps';
+import MapView, { Marker } from 'react-native-maps';
 import { MAP_PROVIDER } from '../components/mapProvider';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,6 +19,12 @@ const STORAGE_KEY = '@service_radius';
 // Chicago, where PITWELL starts: the map's last resort.
 const FALLBACK_CENTER = { latitude: 41.8781, longitude: -87.6298 };
 const milesToMeters = (miles) => miles * 1609.34;
+const METERS_PER_DEGREE_LAT = 111320;
+// The map's view for a center and radius: the whole circle with some room around it.
+const regionFor = (center, radius, showRadius) => {
+  const delta = showRadius ? Math.min((radius * 3.2) / 69, 12) : 0.03;
+  return { latitude: center.latitude, longitude: center.longitude, latitudeDelta: delta, longitudeDelta: delta };
+};
 
 // Profile → Location: the address requests are measured from (the shop, or a
 // mobile provider's base) and, for mobile work, the radius. Both are saved on the
@@ -39,6 +45,15 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
   const scrollRef = useRef(null);
+  const mapRef = useRef(null);
+  const [mapHeight, setMapHeight] = useState(0);
+  const radiusRef = useRef(DEFAULT_RADIUS); // what the circle is drawn for (exact while dragging)
+  const dragging = useRef(false);
+  const frame = useRef(null);
+  const centerRef = useRef(FALLBACK_CENTER);
+  // Meters per screen point on the map as it stands (from its real region).
+  const metersPerPoint = useRef(0);
+  const circle = useRef(new Animated.Value(0)).current; // the circle's radius, in points
 
   useEffect(() => {
     if (visible) {
@@ -114,7 +129,51 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
   };
 
   const center = spot || here || FALLBACK_CENTER;
-  const hasAddress = address.trim().length > 0;
+
+  // The circle is drawn over the map, centred on the spot, and sized from the
+  // map's scale at this very moment (onRegionChange fires through every frame
+  // of the map's own zoom): the map zooms with the slider and the circle stays
+  // true to the miles all the way, never ahead of the map.
+  centerRef.current = center;
+  if (!dragging.current) radiusRef.current = radius;
+  const pointsFor = (miles, mpp) => (mpp > 0 ? milesToMeters(miles) / mpp : 0);
+  const onMapMoved = (region) => {
+    if (!mapHeight || !region?.latitudeDelta) return;
+    metersPerPoint.current = (region.latitudeDelta * METERS_PER_DEGREE_LAT) / mapHeight;
+    circle.setValue(pointsFor(radiusRef.current, metersPerPoint.current));
+  };
+
+  // While dragging, the map follows the finger itself (not the whole miles):
+  // once per screen frame, straight to the exact radius, with no easing of its
+  // own to lag behind.
+  const onSlide = (miles) => {
+    dragging.current = true;
+    radiusRef.current = miles;
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null;
+      mapRef.current?.animateToRegion(regionFor(centerRef.current, radiusRef.current, true), 1);
+    });
+  };
+  const onRelease = (miles) => {
+    dragging.current = false;
+    radiusRef.current = miles;
+    mapRef.current?.animateToRegion(regionFor(centerRef.current, miles, true), 150);
+  };
+  useEffect(() => () => frame.current && cancelAnimationFrame(frame.current), []);
+
+  // Otherwise (the saved radius loads, a new address): the map eases there.
+  useEffect(() => {
+    if (!mapHeight || dragging.current) return;
+    mapRef.current?.animateToRegion(regionFor(center, radius, showRadius), 250);
+  }, [center.latitude, center.longitude, radius, showRadius, mapHeight]);
+
+  // Until the map reports its scale (first layout): the scale the region asks for.
+  useEffect(() => {
+    if (!mapHeight || metersPerPoint.current) return;
+    metersPerPoint.current = (regionFor(center, radius, true).latitudeDelta * METERS_PER_DEGREE_LAT) / mapHeight;
+    circle.setValue(pointsFor(radius, metersPerPoint.current));
+  }, [mapHeight]);
 
   const handleSave = async () => {
     const addr = address.trim();
@@ -144,12 +203,6 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
     setSaving(false);
   };
 
-  const summary = !hasAddress
-    ? (providerType === 'mobile' ? 'Add your base address to get requests near you.' : 'Add your shop address so customers can find you.')
-    : showRadius
-      ? `Requests within ${radius} mi of ${address.split(',')[0]}.`
-      : `Customers find you at ${address.split(',')[0]}.`;
-
   return (
     <Modal visible={modalVisible} animationType="none" transparent onRequestClose={onClose}>
       <Animated.View style={[styles.container, { transform: [{ translateX: slideAnim }] }]}>
@@ -177,38 +230,26 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
             {locating ? <ActivityIndicator size="small" color={ICON.primary} /> : <AppIcon name="locate" size={18} color={ICON.primary} />}
             <Text style={styles.locateText}>{locating ? 'Finding your location…' : 'Use my current location'}</Text>
           </TouchableOpacity>
-
-          {showRadius && !keyboardOpen && (
-            <View style={styles.sliderCard}>
-              <View style={styles.sliderTop}>
-                <Text style={styles.sliderLabel}>Service radius</Text>
-                <Text style={styles.sliderValue}>{radius} mi</Text>
-              </View>
-              <RadiusSlider value={radius} onChange={setRadius} min={MIN} max={MAX} />
-            </View>
-          )}
         </ScrollView>
 
         {!keyboardOpen && (
-          <View style={styles.mapContainer}>
+          <View style={styles.mapContainer} onLayout={(e) => setMapHeight(e.nativeEvent.layout.height)}>
             {!center ? (
               <View style={styles.mapLoading}><ActivityIndicator size="large" color={ICON.primary} /></View>
             ) : (
               <MapView
+                ref={mapRef}
                 provider={MAP_PROVIDER}
                 style={styles.map}
-                region={{
-                  latitude: center.latitude,
-                  longitude: center.longitude,
-                  latitudeDelta: showRadius ? Math.min((radius * 3.2) / 69, 12) : 0.03,
-                  longitudeDelta: showRadius ? Math.min((radius * 3.2) / 69, 12) : 0.03,
-                }}
+                initialRegion={regionFor(center, radius, showRadius)}
+                onRegionChange={onMapMoved}
+                onRegionChangeComplete={onMapMoved}
+                // A preview: fixed, so the circle drawn over it stays on the spot.
+                scrollEnabled={false}
+                zoomEnabled={false}
                 pitchEnabled={false}
                 rotateEnabled={false}
               >
-                {showRadius && (
-                  <Circle center={center} radius={milesToMeters(radius)} fillColor="rgba(0,83,173,0.12)" strokeColor={ICON.primary} strokeWidth={1.5} />
-                )}
                 {(spot || here) && (
                   <Marker coordinate={center} anchor={{ x: 0.5, y: 1 }}>
                     <AppIcon name="location" size={34} color={ICON.primary} />
@@ -216,17 +257,27 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
                 )}
               </MapView>
             )}
+            {showRadius && !!center && (
+              <View style={styles.circleLayer} pointerEvents="none">
+                <Animated.View style={[styles.circle, { width: Animated.multiply(circle, 2), height: Animated.multiply(circle, 2), borderRadius: circle }]} />
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Under the map: the radius and the circle move together as you drag. */}
+        {showRadius && !keyboardOpen && (
+          <View style={styles.sliderBar}>
+            <View style={styles.sliderTop}>
+              <Text style={styles.sliderLabel}>Service radius</Text>
+              <Text style={styles.sliderValue}>{radius} mi</Text>
+            </View>
+            <RadiusSlider value={radius} onChange={setRadius} onSlide={onSlide} onRelease={onRelease} min={MIN} max={MAX} />
           </View>
         )}
 
         {!keyboardOpen && (
-          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
-            <View style={styles.statusCard}>
-              <View style={[styles.statusIcon, hasAddress ? styles.statusIconOk : styles.statusIconTodo]}>
-                <AppIcon name={hasAddress ? 'location-outline' : 'alert-circle-outline'} size={18} color={hasAddress ? ICON.primary : ICON.warning} />
-              </View>
-              <Text style={styles.statusDesc}>{summary}</Text>
-            </View>
+          <View style={[styles.footer, !showRadius && styles.footerLine, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
             {!!error && <Text style={styles.error}>{error}</Text>}
             <TouchableOpacity style={[styles.saveBtn, saving && styles.saveBtnBusy]} activeOpacity={0.88} onPress={handleSave} disabled={saving}>
               {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.saveBtnText}>Save</Text>}
@@ -250,19 +301,17 @@ const styles = StyleSheet.create({
   label: { color: '#001941', fontSize: 13, fontWeight: '700', marginBottom: 6 },
   locateBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', paddingVertical: 10 },
   locateText: { color: '#0053AD', fontSize: 14, fontWeight: '600' },
-  sliderCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', padding: 14, marginTop: 12 },
+  sliderBar: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, borderTopWidth: 1, borderTopColor: '#ECEEF0' },
   sliderTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sliderLabel: { color: '#001941', fontSize: 15, fontWeight: '700' },
   sliderValue: { color: ICON.primary, fontSize: 20, fontWeight: '800' },
   mapContainer: { flex: 1, overflow: 'hidden' },
   map: { flex: 1 },
+  circleLayer: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  circle: { backgroundColor: 'rgba(0,83,173,0.12)', borderWidth: 1.5, borderColor: ICON.primary },
   mapLoading: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E9EDF2' },
-  footer: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: '#ECEEF0', gap: 12 },
-  statusCard: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  statusIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  statusIconOk: { backgroundColor: 'rgba(0,83,173,0.10)' },
-  statusIconTodo: { backgroundColor: 'rgba(217,119,6,0.12)' },
-  statusDesc: { flex: 1, color: '#001941', fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  footer: { backgroundColor: '#FFFFFF', paddingHorizontal: 16, paddingTop: 14, gap: 12 },
+  footerLine: { borderTopWidth: 1, borderTopColor: '#ECEEF0' },
   error: { color: '#DC2626', fontSize: 13 },
   saveBtn: { height: 54, borderRadius: 14, backgroundColor: ICON.primary, alignItems: 'center', justifyContent: 'center' },
   saveBtnBusy: { opacity: 0.7 },
