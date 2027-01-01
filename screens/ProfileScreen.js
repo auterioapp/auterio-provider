@@ -19,6 +19,7 @@ import PricingScreen from './PricingScreen';
 import WorkingHoursScreen, { getHoursSummary } from './WorkingHoursScreen';
 import BusinessProfileScreen from './BusinessProfileScreen';
 import AccountInfoScreen from './AccountInfoScreen';
+import ProviderLogo from '../components/ProviderLogo';
 import PayoutsScreen from './PayoutsScreen';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -414,16 +415,47 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           </TouchableOpacity>
         )}
 
-        <View style={styles.profileHeroCard}>
-          <View style={styles.profileAvatar}>
-            <Text style={styles.profileAvatarText}>
-              {businessName ? businessName.trim().slice(0, 2).toUpperCase() : provider.initials}
-            </Text>
-          </View>
+        {/* The whole card opens the account details, not only the chevron. */}
+        <TouchableOpacity style={styles.profileHeroCard} activeOpacity={0.84} onPress={() => setAccountInfoOpen(true)} accessibilityRole="button" accessibilityLabel="Account details">
+          {/* The logo, or the business initials without one. */}
+          <ProviderLogo
+            logoUrl={profileData?.logoUrl}
+            style={styles.profileAvatar}
+            fallback={(
+              <Text style={styles.profileAvatarText}>
+                {businessName ? businessName.trim().slice(0, 2).toUpperCase() : provider.initials}
+              </Text>
+            )}
+          />
           <View style={styles.profileHeroInfo}>
             {loading && !businessName
               ? <View style={styles.skeletonName} />
-              : <Text style={styles.profileName}>{businessName || provider.company}</Text>
+              : (
+                // Verified (or what the review says) right by the name.
+                <View style={styles.profileNameRow}>
+                  <Text style={styles.profileName} numberOfLines={1}>{businessName || provider.company}</Text>
+                <View style={[
+                  styles.verifBadge,
+                  verificationStatus === 'verified' && styles.verifBadgeVerified,
+                  verificationStatus === 'pending_review' && styles.verifBadgePending,
+                  (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeBad,
+                ]}>
+                  <AppIcon
+                    name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : verificationStatus === 'suspended' ? 'pause-circle-outline' : verificationStatus === 'rejected' ? 'alert-circle-outline' : 'shield-outline'}
+                    size={11}
+                    color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : (verificationStatus === 'rejected' || verificationStatus === 'suspended') ? '#DC2626' : ICON.secondary}
+                  />
+                  <Text style={[
+                    styles.verifBadgeText,
+                    verificationStatus === 'verified' && styles.verifBadgeTextVerified,
+                    verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
+                    (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeTextBad,
+                  ]}>
+                    {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
+                  </Text>
+                </View>
+                </View>
+              )
             }
             {loading && !businessName
               ? <View style={styles.skeletonSub} />
@@ -447,31 +479,11 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                 <Text style={styles.profileRatingText}>{profileData.reviews} {profileData.reviews === 1 ? 'review' : 'reviews'}</Text>
               </View>
             )}
-            <View style={[
-              styles.verifBadge,
-              verificationStatus === 'verified' && styles.verifBadgeVerified,
-              verificationStatus === 'pending_review' && styles.verifBadgePending,
-              (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeBad,
-            ]}>
-              <AppIcon
-                name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : verificationStatus === 'suspended' ? 'pause-circle-outline' : verificationStatus === 'rejected' ? 'alert-circle-outline' : 'shield-outline'}
-                size={11}
-                color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : (verificationStatus === 'rejected' || verificationStatus === 'suspended') ? '#DC2626' : ICON.secondary}
-              />
-              <Text style={[
-                styles.verifBadgeText,
-                verificationStatus === 'verified' && styles.verifBadgeTextVerified,
-                verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
-                (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeTextBad,
-              ]}>
-                {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
-              </Text>
-            </View>
           </View>
-          <TouchableOpacity style={styles.heroEditBtn} activeOpacity={0.7} onPress={() => setAccountInfoOpen(true)}>
-            <AppIcon name="chevron-forward" size={16} color="#C8CDD4" />
-          </TouchableOpacity>
-        </View>
+          <View style={styles.heroEditBtn}>
+            <AppIcon name="chevron-forward" size={17} color="#8A94A3" />
+          </View>
+        </TouchableOpacity>
 
         {/* What the review says: paused, not approved, documents to upload, changes being checked. */}
         {!!reviewCard && (
@@ -591,6 +603,12 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         visible={accountInfoOpen}
         onClose={() => setAccountInfoOpen(false)}
         isDemoAccount={isDemoAccount}
+        onLogout={onLogout}
+        onLogoChange={(logoUrl) => setProfileData(prev => (prev ? { ...prev, logoUrl } : prev))}
+        onProfileChange={(patch) => {
+          if (patch.businessName !== undefined) setBusinessName(patch.businessName);
+          setProfileData(prev => (prev ? { ...prev, ...patch } : prev));
+        }}
       />
       <BusinessProfileScreen
         visible={businessOpen}
@@ -675,7 +693,7 @@ function MenuItem({ item, onPress }) {
           {item.valueSub && <Text style={styles.menuValueSub}>{item.valueSub}</Text>}
         </View>
       ) : null}
-      <AppIcon name="chevron-forward" size={16} color={item.required ? '#D97706' : '#C8CDD4'} style={{ marginLeft: 6 }} />
+      <AppIcon name="chevron-forward" size={17} color={item.required ? '#D97706' : '#8A94A3'} style={{ marginLeft: 6 }} />
     </TouchableOpacity>
   );
 }
@@ -691,7 +709,7 @@ const styles = StyleSheet.create({
   profileAvatarText: { color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: '900' },
   profileHeroInfo: { flex: 1, minWidth: 0 },
   heroEditBtn: { alignItems: 'center', justifyContent: 'center', flexShrink: 0, paddingHorizontal: 4 },
-  profileName: { color: '#001941', fontSize: 18, lineHeight: 23, fontWeight: '700' },
+  profileName: { color: '#001941', fontSize: 18, lineHeight: 23, fontWeight: '700', flexShrink: 1 },
   profileSub: { color: '#5E646D', fontSize: 12, lineHeight: 16, fontWeight: '600', marginTop: 2 },
   networkErrorBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -702,7 +720,8 @@ const styles = StyleSheet.create({
   skeletonName: { height: 18, width: 140, borderRadius: 6, backgroundColor: '#E4E6EA', marginBottom: 6 },
   skeletonSub: { height: 12, width: 100, borderRadius: 4, backgroundColor: '#ECEEF0' },
   profileRatingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 7 },
-  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E5E7EB' },
+  profileNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E5E7EB' },
   verifBadgeVerified: { backgroundColor: 'rgba(22,163,74,0.08)', borderColor: 'rgba(22,163,74,0.2)' },
   verifBadgePending: { backgroundColor: 'rgba(217,119,6,0.08)', borderColor: 'rgba(217,119,6,0.2)' },
   verifBadgeText: { fontSize: 11, fontWeight: '700', color: '#9CA3AF' },

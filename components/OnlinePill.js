@@ -1,24 +1,30 @@
 import { StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
 import AppIcon, { ICON } from './AppIcon';
 
-// The Online / Offline pill (Home and Profile): green when online, the whole
-// pill switches it; Locked with a padlock when going online isn't possible yet
-// (onPress then says why or goes where it can be fixed).
+// The Online / Offline pill (Home and Profile): green when online; only its
+// switch switches it, the word is a label. Locked with a padlock when going
+// online isn't possible yet: then the whole pill answers (onPress says why or
+// goes where it can be fixed).
 export default function OnlinePill({ online, locked, onPress, accessibilityLabel }) {
   const on = online && !locked;
+  const label = accessibilityLabel || (locked ? 'Locked' : online ? 'Online, receiving requests' : 'Offline');
+  const pill = (
+    <View style={[styles.onlinePill, on && styles.onlinePillActive, locked && styles.onlinePillLocked]}>
+      {locked && <AppIcon name="lock-closed" size={12} color={ICON.secondary} />}
+      <Text style={[styles.onlineText, on && styles.onlineTextActive]}>{locked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
+      <OnlineToggle on={on} disabled={locked} onChange={onPress} label={label} />
+    </View>
+  );
+  if (!locked) return pill;
   return (
     <TouchableOpacity
       activeOpacity={0.8}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: on, disabled: locked }}
-      accessibilityLabel={accessibilityLabel || (locked ? 'Locked' : online ? 'Online, receiving requests' : 'Offline')}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: true }}
+      accessibilityLabel={label}
       onPress={onPress}
     >
-      <View style={[styles.onlinePill, on && styles.onlinePillActive, locked && styles.onlinePillLocked]}>
-        {locked && <AppIcon name="lock-closed" size={12} color={ICON.secondary} />}
-        <Text style={[styles.onlineText, on && styles.onlineTextActive]}>{locked ? 'Locked' : online ? 'Online' : 'Offline'}</Text>
-        <OnlineToggle on={on} disabled={locked} onChange={onPress} />
-      </View>
+      {pill}
     </TouchableOpacity>
   );
 }
@@ -26,7 +32,7 @@ export default function OnlinePill({ online, locked, onPress, accessibilityLabel
 // The pill's switch: the system one, as on the working days (WorkingHoursScreen),
 // a little smaller to fit the pill. Locked: it lets the touch through to the
 // pill, which says why.
-function OnlineToggle({ on, disabled, onChange }) {
+function OnlineToggle({ on, disabled, onChange, label }) {
   return (
     <View style={[styles.toggle, disabled && styles.toggleOff]} pointerEvents={disabled ? 'none' : 'auto'}>
       <Switch
@@ -35,8 +41,9 @@ function OnlineToggle({ on, disabled, onChange }) {
         trackColor={{ false: '#E6E8EB', true: '#16A34A' }}
         thumbColor="#FFFFFF"
         ios_backgroundColor="#E6E8EB"
-        accessibilityElementsHidden
-        importantForAccessibility="no"
+        accessibilityLabel={label}
+        accessibilityElementsHidden={disabled}
+        importantForAccessibility={disabled ? 'no' : 'auto'}
       />
     </View>
   );

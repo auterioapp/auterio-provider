@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
+import ProviderLogo from '../components/ProviderLogo';
+import ChangeContactScreen from './account/ChangeContactScreen';
+import EditTextScreen from './account/EditTextScreen';
+import ChangePasswordScreen from './account/ChangePasswordScreen';
+import DeleteAccountScreen from './account/DeleteAccountScreen';
 import AppIcon from '../components/AppIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authorizedFetch } from '../apiClient';
@@ -13,8 +20,8 @@ function formatPhone(raw) {
   return `+1 (${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`;
 }
 
-export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
-  const { provider } = useProvider();
+export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onLogoChange, onProfileChange, onLogout }) {
+  const { provider, updateProvider } = useProvider();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -23,7 +30,22 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
   const [verificationStatus, setVerificationStatus] = useState('unverified');
   const [memberSince, setMemberSince] = useState('');
   const [description, setDescription] = useState('');
-  const [editingDescription, setEditingDescription] = useState(false);
+  const [logoUrl, setLogoUrl] = useState(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  // Whether the server has each contact confirmed by a code (GET /auth/me).
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  // The screen open over this one: 'phone' | 'email' | 'verifyEmail' | 'business' | 'description' | 'password' | 'delete'.
+  const [page, setPage] = useState(null);
+  // The last one opened: a screen keeps showing it while it slides away
+  // (with page null it would turn into another field mid-slide).
+  const [lastPage, setLastPage] = useState(null);
+  useEffect(() => { if (page) setLastPage(page); }, [page]);
+  const shownPage = page || lastPage;
+  // Full Name is edited right in its row (as the description).
+  const [editingName, setEditingName] = useState(false);
+  const [nameDraft, setNameDraft] = useState('');
+  const [nameSaving, setNameSaving] = useState(false);
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
 
@@ -44,8 +66,9 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
       isDemoAccount ? Promise.resolve(null) : authorizedFetch(`${API_URL}/profiles/${provider.id}`).then(response => response.ok ? response.json() : null).catch(() => null),
       AsyncStorage.getItem('providerUser'),
       AsyncStorage.getItem('@pricing_store'),
-    ]).then(([profile, userRaw, pricingRaw]) => {
-      const user = userRaw ? JSON.parse(userRaw) : {};
+      isDemoAccount ? Promise.resolve(null) : authorizedFetch(`${API_URL}/auth/me`).then(response => response.ok ? response.json() : null).catch(() => null),
+    ]).then(([profile, userRaw, pricingRaw, account]) => {
+      const user = { ...(userRaw ? JSON.parse(userRaw) : {}), ...(account || {}) };
       const pricing = pricingRaw ? JSON.parse(pricingRaw) : {};
       const serverBusinessName = (profile?.businessName || profile?.name || '').trim();
       setName(profile?.contactName || user.name || '');
@@ -56,40 +79,132 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
       setVerificationStatus(profile?.verificationStatus || 'unverified');
       setMemberSince(user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : '');
       setDescription(profile?.description || '');
+      setLogoUrl(profile?.logoUrl || null);
+      setEmailVerified(!!user.emailVerified);
+      setPhoneVerified(user.phoneVerified !== false);
     }).catch(() => {});
   }, [visible]);
 
-  const saveDescription = (value) => {
-    if (isDemoAccount) return;
-    authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ description: value.trim() }),
-    })
-      .then(res => { if (!res.ok) throw new Error(`Request failed: ${res.status}`); })
-      .catch(() => Alert.alert('Description not saved', 'Check your connection and try again.'));
+  // The logo (backend services/providerLogo.js): customers see it at once. Square,
+  // 512 px JPEG, picked from the camera or the library; or removed.
+  const sendLogo = async (result) => {
+    const asset = result?.assets?.[0];
+    if (result?.canceled || !asset?.uri) return;
+    setLogoBusy(true);
+    try {
+      const side = Math.min(asset.width || 512, asset.height || 512);
+      const actions = [];
+      // The picker crops to a square on iOS; anything else is cropped to its middle.
+      if (asset.width && asset.height && asset.width !== asset.height) {
+        actions.push({ crop: { originX: Math.round((asset.width - side) / 2), originY: Math.round((asset.height - side) / 2), width: side, height: side } });
+      }
+      actions.push({ resize: { width: 512, height: 512 } });
+      const small = await ImageManipulator.manipulateAsync(asset.uri, actions, { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+      const response = await authorizedFetch(`${API_URL}/profiles/${provider.id}/logo`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file: small.base64 }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data?.error || 'Could not save the logo');
+      setLogoUrl(data.logoUrl || null);
+      onLogoChange && onLogoChange(data.logoUrl || null);
+    } catch (error) {
+      Alert.alert('Logo not saved', error?.message || 'Check your connection and try again.');
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+  const removeLogo = async () => {
+    setLogoBusy(true);
+    try {
+      const response = await authorizedFetch(`${API_URL}/profiles/${provider.id}/logo`, { method: 'DELETE' });
+      if (!response.ok) throw new Error('Could not remove the logo');
+      setLogoUrl(null);
+      onLogoChange && onLogoChange(null);
+    } catch (error) {
+      Alert.alert('Logo not removed', error?.message || 'Check your connection and try again.');
+    } finally {
+      setLogoBusy(false);
+    }
+  };
+  const pickLogo = () => {
+    if (isDemoAccount || logoBusy) return;
+    const fromCamera = async () => {
+      const permission = await ImagePicker.requestCameraPermissionsAsync();
+      if (!permission.granted) { Alert.alert('Camera access needed', 'Enable camera access in your device settings to take a photo of your logo.'); return; }
+      sendLogo(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 }));
+    };
+    const fromLibrary = async () => {
+      sendLogo(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 }));
+    };
+    Alert.alert('Business logo', 'Customers see it next to your business name.', [
+      { text: 'Take Photo', onPress: fromCamera },
+      { text: 'Choose from Library', onPress: fromLibrary },
+      ...(logoUrl ? [{ text: 'Remove Logo', style: 'destructive', onPress: removeLogo }] : []),
+      { text: 'Cancel', style: 'cancel' },
+    ]);
   };
 
-  const handleSave = () => {
-    saveDescription(description);
-    onClose();
+  // What a screen of Account Info saved: shown here, kept on the phone, told to Profile.
+  const handleFieldSaved = async (patch) => {
+    if (patch.description !== undefined) setDescription(patch.description);
+    if (patch.emailVerified !== undefined) setEmailVerified(patch.emailVerified);
+    if (patch.phone !== undefined) setPhoneVerified(true);
+    if (patch.contactName !== undefined) setName(patch.contactName);
+    if (patch.businessName !== undefined) setCompanyName(patch.businessName);
+    if (patch.phone !== undefined) setPhone(patch.phone);
+    if (patch.email !== undefined) setEmail(patch.email);
+    const contextPatch = {};
+    if (patch.contactName !== undefined) contextPatch.name = patch.contactName;
+    if (patch.businessName !== undefined) { contextPatch.company = patch.businessName; contextPatch.initials = patch.businessName.slice(0, 2).toUpperCase(); }
+    if (patch.phone !== undefined) contextPatch.phone = patch.phone;
+    if (Object.keys(contextPatch).length) updateProvider(contextPatch);
+    try {
+      const raw = await AsyncStorage.getItem('providerUser');
+      const user = raw ? JSON.parse(raw) : {};
+      const next = { ...user };
+      if (patch.contactName !== undefined) next.name = patch.contactName;
+      if (patch.businessName !== undefined) next.companyName = patch.businessName;
+      if (patch.phone !== undefined) next.phone = patch.phone;
+      if (patch.email !== undefined) next.email = patch.email;
+      if (patch.emailVerified !== undefined) next.emailVerified = patch.emailVerified;
+      await AsyncStorage.setItem('providerUser', JSON.stringify(next));
+    } catch (_) {}
+    onProfileChange && onProfileChange(patch);
+  };
+  const nameChanged = !!nameDraft.trim() && nameDraft.trim().replace(/\s+/g, ' ') !== (name || '').trim();
+  const saveName = async () => {
+    const next = nameDraft.trim().replace(/\s+/g, ' ');
+    if (!next || next === (name || '').trim()) { setEditingName(false); return; }
+    setNameSaving(true);
+    try {
+      const response = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contactName: next }),
+      });
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+      await handleFieldSaved({ contactName: next });
+      setEditingName(false);
+    } catch (_) {
+      Alert.alert('Name not saved', 'Check your connection and try again.');
+    } finally {
+      setNameSaving(false);
+    }
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'This will permanently delete your account and all data. This action cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () =>
-            Alert.alert('Account Deletion Requested', 'Our team will process your request within 7 business days.'),
-        },
-      ]
-    );
-  };
+  // A chevron: each field opens its own screen.
+  const editRight = isDemoAccount ? null : <AppIcon name="chevron-forward" size={16} color="#8A94A3" />;
+  const openEdit = (field) => { if (!isDemoAccount) setPage(field); };
+
+  // "Verified" (green) or "Not verified" (grey), as the server has it.
+  const contactBadge = (ok) => (
+    <View style={[styles.contactBadge, ok && styles.contactBadgeOk]}>
+      <Text style={[styles.contactBadgeText, ok && styles.contactBadgeTextOk]}>{ok ? 'Verified' : 'Not verified'}</Text>
+    </View>
+  );
+  const contactRight = (ok) => (isDemoAccount ? contactBadge(ok) : <View style={styles.rightRow}>{contactBadge(ok)}{editRight}</View>);
 
   return (
     <Modal visible={modalVisible} animationType="none" transparent onRequestClose={onClose}>
@@ -100,42 +215,40 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
             <AppIcon name="arrow-back" size={20} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Account Info</Text>
-          <TouchableOpacity onPress={handleSave} style={styles.saveBtn} activeOpacity={0.7} disabled={isDemoAccount}>
-            <Text style={[styles.saveBtnText, isDemoAccount && { color: '#C4C9D1' }]}>Save</Text>
-          </TouchableOpacity>
+          <View style={styles.closeBtn} />
         </View>
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
           <View style={styles.heroRow}>
-            <TouchableOpacity
-              style={styles.heroAvatar}
-              activeOpacity={0.8}
-              onPress={() => Alert.alert('Profile Photo', 'This feature is coming soon.')}
-            >
-              <AppIcon name="camera-outline" size={26} color="#5E646D" />
+            {/* The logo: tap to add, change or remove it. */}
+            <TouchableOpacity activeOpacity={0.8} onPress={pickLogo} disabled={isDemoAccount} accessibilityRole="button" accessibilityLabel={logoUrl ? 'Change business logo' : 'Add business logo'}>
+              <ProviderLogo logoUrl={logoUrl} style={styles.heroAvatar} fallback={<AppIcon name="camera-outline" size={26} color="#5E646D" />} />
+              <View style={styles.heroAvatarBadge}>
+                {logoBusy ? <ActivityIndicator size="small" color="#FFFFFF" /> : <AppIcon name={logoUrl ? 'create-outline' : 'add'} size={13} color="#FFFFFF" />}
+              </View>
             </TouchableOpacity>
             <View style={styles.heroInfo}>
               <View style={styles.heroNameRow}>
                 <Text style={styles.heroName} numberOfLines={1}>{companyName || provider.company}</Text>
-              </View>
-              <View style={[
-                styles.verifBadge,
-                verificationStatus === 'verified' && styles.verifBadgeVerified,
-                verificationStatus === 'pending_review' && styles.verifBadgePending,
-              ]}>
-                <AppIcon
-                  name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'}
-                  size={11}
-                  color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : '#9CA3AF'}
-                />
-                <Text style={[
-                  styles.verifBadgeText,
-                  verificationStatus === 'verified' && styles.verifBadgeTextVerified,
-                  verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
+                <View style={[
+                  styles.verifBadge,
+                  verificationStatus === 'verified' && styles.verifBadgeVerified,
+                  verificationStatus === 'pending_review' && styles.verifBadgePending,
                 ]}>
-                  {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : 'Unverified'}
-                </Text>
+                  <AppIcon
+                    name={verificationStatus === 'verified' ? 'shield-checkmark' : verificationStatus === 'pending_review' ? 'time-outline' : 'shield-outline'}
+                    size={11}
+                    color={verificationStatus === 'verified' ? '#16A34A' : verificationStatus === 'pending_review' ? '#D97706' : '#9CA3AF'}
+                  />
+                  <Text style={[
+                    styles.verifBadgeText,
+                    verificationStatus === 'verified' && styles.verifBadgeTextVerified,
+                    verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
+                  ]}>
+                    {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : 'Unverified'}
+                  </Text>
+                </View>
               </View>
               {!!memberSince && <Text style={styles.heroMemberSince} numberOfLines={1}>Member since {memberSince}</Text>}
             </View>
@@ -143,13 +256,48 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
 
           <Text style={styles.sectionLabel}>Personal Information</Text>
           <View style={styles.fieldGroup}>
-            <FieldRow icon="person-outline" label="Full Name" value={name || provider.name} right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />} />
+            {editingName ? (
+              <View style={styles.fieldRow}>
+                <View style={styles.fieldIcon}>
+                  <AppIcon name="person-outline" size={18} color="#5E646D" />
+                </View>
+                <View style={styles.fieldContent}>
+                  <Text style={styles.fieldLabel}>Full Name</Text>
+                  <TextInput
+                    style={styles.nameInput}
+                    value={nameDraft}
+                    onChangeText={setNameDraft}
+                    placeholder="Your name"
+                    placeholderTextColor="#C4C9D1"
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    maxLength={80}
+                    returnKeyType="done"
+                    onSubmitEditing={saveName}
+                    editable={!nameSaving}
+                    autoFocus
+                  />
+                </View>
+                {/* Save once the name is changed. */}
+                <TouchableOpacity style={styles.textBtn} activeOpacity={0.7} onPress={saveName} disabled={nameSaving || !nameChanged} accessibilityRole="button" accessibilityLabel="Save name">
+                  {nameSaving ? <ActivityIndicator size="small" color="#0053AD" /> : <Text style={[styles.textBtnLabel, !nameChanged && styles.textBtnLabelOff]}>Save</Text>}
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <FieldRow icon="person-outline" label="Full Name" value={name || provider.name} right={editRight} onPress={() => { if (!isDemoAccount) { setNameDraft(name || provider.name || ''); setEditingName(true); } }} />
+            )}
             <View style={styles.sep} />
-            <FieldRow icon="mail-outline" label="Email" value={email} right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />} />
+            <FieldRow icon="mail-outline" label="Email" value={email} right={contactRight(emailVerified)} onPress={() => openEdit('email')} />
+            {!emailVerified && !!email && !isDemoAccount && (
+              <TouchableOpacity style={styles.verifyRow} activeOpacity={0.7} onPress={() => setPage('verifyEmail')} accessibilityRole="button">
+                <Text style={styles.verifyText}>Verify this email with a code</Text>
+                <AppIcon name="chevron-forward" size={15} color="#0053AD" />
+              </TouchableOpacity>
+            )}
             <View style={styles.sep} />
-            <FieldRow icon="call-outline" label="Phone" value={formatPhone(phone || provider.phone)} right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />} />
+            <FieldRow icon="call-outline" label="Phone" value={formatPhone(phone || provider.phone)} right={contactRight(phoneVerified)} onPress={() => openEdit('phone')} />
           </View>
-          <Text style={styles.fieldHint}>Name, email and phone can only be changed through Support for security reasons.</Text>
+          <Text style={styles.fieldHint}>You sign in with your email and password. To change the email or phone, we first send a code to your current number.</Text>
 
           <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Business Information</Text>
           <View style={styles.fieldGroup}>
@@ -157,61 +305,25 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
               icon="briefcase-outline"
               label="Business Name"
               value={companyName}
-              hint="This name is shown to customers when they search for providers."
-              right={<AppIcon name="lock-closed-outline" size={16} color="#C4C9D1" />}
+              hint={verificationStatus === 'verified' || verificationStatus === 'suspended' ? 'Verified against your documents. To change it, contact Pitwell Support.' : 'Use the name on your business documents. Customers see it when they search.'}
+              right={editRight}
+              onPress={() => openEdit('business')}
               iconMid
             />
             <View style={styles.sep} />
-            {editingDescription ? (
-              <View style={[styles.fieldRow, styles.fieldIconTopRow]}>
-                <View style={[styles.fieldIcon, styles.fieldIconTop]}>
-                  <AppIcon name="document-text-outline" size={18} color="#5E646D" />
-                </View>
-                <View style={styles.fieldContent}>
-                  <Text style={styles.fieldLabel}>Business Description (Optional)</Text>
-                  <TextInput
-                    style={styles.descInput}
-                    placeholder="e.g. Mobile mechanic specializing in Toyota and Honda"
-                    placeholderTextColor="#C4C9D1"
-                    value={description}
-                    onChangeText={setDescription}
-                    editable={!isDemoAccount}
-                    multiline
-                    numberOfLines={3}
-                    textAlignVertical="top"
-                    autoFocus
-                  />
-                </View>
-                <TouchableOpacity
-                  style={styles.doneBtn}
-                  activeOpacity={0.7}
-                  onPress={() => { saveDescription(description); setEditingDescription(false); }}
-                >
-                  <AppIcon name="checkmark" size={18} color="#16A34A" />
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <TouchableOpacity
-                style={styles.fieldRow}
-                activeOpacity={0.7}
-                onPress={() => !isDemoAccount && setEditingDescription(true)}
-              >
-                <View style={styles.fieldIcon}>
-                  <AppIcon name="document-text-outline" size={18} color="#5E646D" />
-                </View>
-                <View style={styles.fieldContent}>
-                  <Text style={styles.fieldLabel}>Business Description (Optional)</Text>
-                  <Text style={styles.fieldValue} numberOfLines={1}>{description || 'Add a description'}</Text>
-                </View>
-                {!isDemoAccount && <AppIcon name="chevron-forward" size={16} color="#C4C9D1" />}
-              </TouchableOpacity>
-            )}
+            <FieldRow
+              icon="document-text-outline"
+              label="Business Description (Optional)"
+              value={description || 'Add a description'}
+              right={editRight}
+              onPress={() => openEdit('description')}
+            />
             <View style={styles.sep} />
             <FieldRow
               icon="finger-print-outline"
               label="Provider ID"
               value={isDemoAccount ? provider.id : shortId}
-              hint="Use this ID when contacting support."
+              hint="Use this ID when contacting Pitwell Support."
               mono
             />
           </View>
@@ -221,18 +333,18 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
             <TouchableOpacity
               style={styles.fieldRow}
               activeOpacity={0.7}
-              onPress={() => Alert.alert('Change Password', 'This feature is coming soon.')}
+              onPress={() => openEdit('password')}
             >
               <View style={styles.fieldIcon}>
                 <AppIcon name="lock-closed-outline" size={18} color="#5E646D" />
               </View>
               <Text style={styles.navRowLabel}>Change Password</Text>
-              <AppIcon name="chevron-forward" size={16} color="#C4C9D1" />
+              <AppIcon name="chevron-forward" size={16} color="#8A94A3" />
             </TouchableOpacity>
           </View>
 
           {!isDemoAccount && (
-            <TouchableOpacity style={styles.deleteCard} activeOpacity={0.84} onPress={handleDeleteAccount}>
+            <TouchableOpacity style={styles.deleteCard} activeOpacity={0.84} onPress={() => setPage('delete')}>
               <AppIcon name="trash-outline" size={20} color="#DC2626" />
               <Text style={styles.deleteText}>Delete Account</Text>
             </TouchableOpacity>
@@ -241,14 +353,40 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount }) {
         </ScrollView>
       </KeyboardAvoidingView>
       </Animated.View>
+      <ChangeContactScreen
+        visible={page === 'phone' || page === 'email' || page === 'verifyEmail'}
+        mode={shownPage === 'email' || shownPage === 'verifyEmail' ? shownPage : 'phone'}
+        currentPhone={phone || provider.phone}
+        currentEmail={email}
+        onSaved={handleFieldSaved}
+        onClose={() => setPage(null)}
+      />
+      <EditTextScreen
+        visible={page === 'business' || page === 'description'}
+        mode={shownPage === 'description' ? 'description' : 'business'}
+        providerId={provider.id}
+        shortId={shortId}
+        value={shownPage === 'description' ? description : companyName}
+        verified={verificationStatus === 'verified' || verificationStatus === 'suspended'}
+        onSaved={handleFieldSaved}
+        onClose={() => setPage(null)}
+      />
+      <ChangePasswordScreen visible={page === 'password'} onClose={() => setPage(null)} />
+      <DeleteAccountScreen
+        visible={page === 'delete'}
+        accountPhone={phone || provider.phone}
+        onDeleted={() => { setPage(null); onClose && onClose(); onLogout && onLogout(); }}
+        onClose={() => setPage(null)}
+      />
     </Modal>
   );
 }
 
-function FieldRow({ icon, label, value, mono, hint, right, iconTop, iconMid }) {
+function FieldRow({ icon, label, value, mono, hint, right, iconTop, iconMid, onPress }) {
+  const Row = onPress && right ? TouchableOpacity : View;
   return (
     <View>
-      <View style={[styles.fieldRow, !!hint && styles.fieldRowNoBottomPad]}>
+      <Row style={[styles.fieldRow, !!hint && styles.fieldRowNoBottomPad]} {...(Row === TouchableOpacity ? { onPress, activeOpacity: 0.7, accessibilityRole: 'button', accessibilityLabel: `Change ${label}` } : {})}>
         <View style={[styles.fieldIcon, iconTop && styles.fieldIconTop, iconMid && styles.fieldIconMid]}>
           <AppIcon name={icon} size={18} color="#5E646D" />
         </View>
@@ -257,20 +395,25 @@ function FieldRow({ icon, label, value, mono, hint, right, iconTop, iconMid }) {
           <Text style={[styles.fieldValue, mono && styles.fieldValueMono]} numberOfLines={1}>{value || '—'}</Text>
         </View>
         {right}
-      </View>
+      </Row>
       {!!hint && <Text style={styles.fieldRowHintFull}>{hint}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  rightRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  contactBadge: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 20, backgroundColor: '#F3F4F6' },
+  contactBadgeOk: { backgroundColor: '#ECFDF5' },
+  contactBadgeText: { fontSize: 11, fontWeight: '700', color: '#6B7280' },
+  contactBadgeTextOk: { color: '#16A34A' },
+  verifyRow: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 52, paddingRight: 16, paddingBottom: 12, marginTop: -6 },
+  verifyText: { fontSize: 13, fontWeight: '700', color: '#0053AD' },
   slideContainer: { flex: 1, backgroundColor: '#F5F6F8' },
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 72, paddingBottom: 14, backgroundColor: '#FFFFFF', borderBottomWidth: 1, borderBottomColor: '#F0F1F3' },
   closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '700', color: '#001941' },
-  saveBtn: { paddingHorizontal: 4, minWidth: 36, alignItems: 'flex-end' },
-  saveBtnText: { fontSize: 16, fontWeight: '600', color: '#008DDC' },
 
   content: { padding: 20, paddingBottom: 40 },
 
@@ -278,12 +421,16 @@ const styles = StyleSheet.create({
   heroAvatar: {
     width: 72, height: 72, borderRadius: 36, backgroundColor: '#E9EBF0', alignItems: 'center', justifyContent: 'center',
   },
+  heroAvatarBadge: {
+    position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: '#0053AD',
+    borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center',
+  },
   heroInfo: { flex: 1, minWidth: 0 },
-  heroNameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  heroNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   heroName: { fontSize: 19, fontWeight: '700', color: '#001941', flexShrink: 1 },
   heroMemberSince: { fontSize: 12, color: '#9CA3AF', marginTop: 6 },
 
-  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 6, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E5E7EB' },
+  verifBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, backgroundColor: '#F2F5F9', borderWidth: 1, borderColor: '#E5E7EB' },
   verifBadgeVerified: { backgroundColor: 'rgba(22,163,74,0.08)', borderColor: 'rgba(22,163,74,0.2)' },
   verifBadgePending: { backgroundColor: 'rgba(217,119,6,0.08)', borderColor: 'rgba(217,119,6,0.2)' },
   verifBadgeText: { fontSize: 11, fontWeight: '700', color: '#9CA3AF' },
@@ -301,19 +448,20 @@ const styles = StyleSheet.create({
 
   fieldRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   fieldRowNoBottomPad: { paddingBottom: 4 },
-  fieldIconTopRow: { alignItems: 'flex-start' },
   fieldIcon: { width: 22, alignItems: 'center' },
   fieldIconTop: { alignSelf: 'flex-start', marginTop: 2 },
   fieldIconMid: { alignSelf: 'flex-start', marginTop: 10 },
   fieldContent: { flex: 1, minWidth: 0 },
   fieldLabel: { fontSize: 12, lineHeight: 16, fontWeight: '500', color: '#5E646D', marginBottom: 2 },
   fieldValue: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941' },
+  nameInput: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941', paddingVertical: 0, paddingHorizontal: 0 },
+  textBtn: { minWidth: 44, height: 32, alignItems: 'flex-end', justifyContent: 'center', paddingLeft: 8 },
+  textBtnLabel: { fontSize: 15, fontWeight: '600', color: '#0053AD' },
+  textBtnLabelOff: { color: '#C4C9D1' },
   fieldValueMono: { fontSize: 14, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', letterSpacing: 0.5 },
   fieldRowHintFull: { fontSize: 11, color: '#9CA3AF', lineHeight: 14, paddingHorizontal: 16, paddingBottom: 14 },
   navRowLabel: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941' },
 
-  descInput: { fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941', padding: 0, marginTop: 2, minHeight: 44 },
-  doneBtn: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#ECFDF5', alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start', marginTop: 2 },
 
   deleteCard: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FEF2F2', borderRadius: 14,
