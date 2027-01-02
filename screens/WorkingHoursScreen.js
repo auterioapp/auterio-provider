@@ -245,7 +245,9 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
   useEffect(() => {
     if (visible) {
       loadPricing().then(p => {
-        const pt = typeFromProfile || p.providerType || 'mobile';
+        // Towing only works like a mobile service here (roadside hours).
+        const raw = typeFromProfile || p.providerType || 'mobile';
+        const pt = raw === 'tow' ? 'mobile' : raw;
         setProviderType(pt);
         setHasAppointments(pt === 'shop' || pt === 'both');
       });

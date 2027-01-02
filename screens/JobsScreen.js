@@ -213,7 +213,7 @@ const EMPTY_JOBS = {
 };
 
 const PROVIDER_TYPE_LEAKS = [
-  'mobile', 'shop', 'both',
+  'mobile', 'shop', 'both', 'tow',
   'mobile mechanic', 'mobile & shop', 'mobile + shop', 'mobile and shop',
   'repair shop', 'auto service', 'auto service provider',
 ];

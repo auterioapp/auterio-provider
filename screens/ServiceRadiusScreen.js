@@ -30,10 +30,13 @@ const regionFor = (center, radius, showRadius) => {
 // mobile provider's base) and, for mobile work, the radius. Both are saved on the
 // server (profiles PUT: address, location, serviceRadius), which is what decides
 // who gets a request (services/geo.js). The map shows that same area.
-export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAccount, providerType = 'mobile' }) {
+// hasTowing: a shop with a tow truck sets a radius too (tow calls come from around it).
+export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAccount, providerType = 'mobile', hasTowing = false }) {
   const { provider } = useProvider();
   const insets = useSafeAreaInsets();
-  const showRadius = providerType !== 'shop';
+  const showRadius = providerType !== 'shop' || hasTowing;
+  // Mobile and Towing start from a base; a shop (or both) needs its address.
+  const onTheRoad = providerType === 'mobile' || providerType === 'tow';
   const [radius, setRadius] = useState(DEFAULT_RADIUS);
   const [address, setAddress] = useState('');
   const [spot, setSpot] = useState(null); // { latitude, longitude } of the saved / picked address
@@ -177,7 +180,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
 
   const handleSave = async () => {
     const addr = address.trim();
-    if (!addr && providerType !== 'mobile') { setError('Add your shop address.'); return; }
+    if (!addr && !onTheRoad) { setError('Add your shop address.'); return; }
     setSaving(true);
     setError('');
     try {
@@ -218,7 +221,7 @@ export default function ServiceRadiusScreen({ visible, onClose, onSave, isDemoAc
           <Text style={styles.subtitle}>
             {showRadius ? 'Where you start from and how far you travel. Requests come from this area.' : 'Where customers bring their vehicles.'}
           </Text>
-          <Text style={styles.label}>{providerType === 'mobile' ? 'Base address' : 'Shop address'}</Text>
+          <Text style={styles.label}>{onTheRoad ? 'Base address' : 'Shop address'}</Text>
           <AddressAutocomplete
             value={address}
             onChangeText={(text) => { setAddress(text); setSpot(null); }}

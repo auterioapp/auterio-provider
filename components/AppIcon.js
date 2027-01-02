@@ -77,8 +77,8 @@ export const ICON = {
 export const pitwellIconFor = (name) => (hasUiIcon(name) ? name : PITWELL[name] || null);
 
 // Drop-in for <Ionicons name size color style />.
-export default function AppIcon({ name, size = 20, color, style }) {
+export default function AppIcon({ name, size = 20, color, style, strokeWidth }) {
   const own = pitwellIconFor(name);
-  if (own) return <UiIcon name={own} size={size} color={color} style={style} />;
+  if (own) return <UiIcon name={own} size={size} color={color} style={style} strokeWidth={strokeWidth} />;
   return <Ionicons name={name} size={size} color={color} style={style} />;
 }

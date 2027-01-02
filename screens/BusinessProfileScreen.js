@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Dimensions, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
 import { MainButton } from '../components/account/AccountPage';
@@ -11,6 +11,8 @@ const TYPES = [
   { key: 'mobile', icons: ['service-van'], title: 'Mobile Service', sub: 'Travel to your customers' },
   { key: 'shop', icons: ['repair-garage'], title: 'Repair Shop', sub: 'Serve customers at your shop' },
   { key: 'both', icons: ['service-van', 'repair-garage'], title: 'Mobile & Shop', sub: 'Offer both service options' },
+  // Towing only (backend type 'tow', 2027-01-02): the tow truck drawing from Services.
+  { key: 'tow', image: require('../assets/icons/services/towing.png'), title: 'Towing', sub: 'Tow vehicles for your customers' },
 ];
 const BLUE = '#0053AD';
 
@@ -84,7 +86,9 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
                   accessibilityState={{ selected }}
                 >
                   <View style={styles.typeIcon}>
-                    {t.icons.map(name => <AppIcon key={name} name={name} size={name === 'service-van' ? 32 : 28} color="#001941" />)}
+                    {t.image
+                      ? <Image source={t.image} style={styles.typeImage} resizeMode="contain" />
+                      : t.icons.map(name => <AppIcon key={name} name={name} size={name === 'service-van' ? 32 : 28} color="#001941" />)}
                   </View>
                   <View style={styles.typeInfo}>
                     <Text style={styles.typeTitle}>{t.title}</Text>
@@ -122,6 +126,7 @@ const styles = StyleSheet.create({
   typeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' },
   typeCardOn: { borderColor: BLUE, backgroundColor: '#F2F7FD' },
   typeIcon: { width: 66, height: 44, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  typeImage: { width: 46, height: 32, tintColor: '#001941' },
   typeInfo: { flex: 1 },
   typeTitle: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 2 },
   typeSub: { color: '#5E646D', fontSize: 13, lineHeight: 18 },

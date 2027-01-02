@@ -277,6 +277,8 @@ function AppInner() {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [providerType, setProviderType] = useState('mobile');
   const providerTypeRef = useRef('mobile');
+  // Offers Towing (Services): a shop with a tow truck gets open tow requests too.
+  const towingRef = useRef(false);
   const [counterModalOrder, setCounterModalOrder] = useState(null);
   const [declineModalOrder, setDeclineModalOrder] = useState(null);
   const [allowScheduling, setAllowScheduling] = useState(false);
@@ -786,6 +788,7 @@ function AppInner() {
         if (typeof data?.payoutsEnabled === 'boolean') setPayoutsEnabled(data.payoutsEnabled);
         // Offline stays offline after a restart.
         if (typeof data?.online === 'boolean') setOnlineState(data.online);
+        towingRef.current = Array.isArray(data?.services) && data.services.includes('Towing');
         await reconcileServiceCallFee(data);
         // Server is the source of truth for business type — local cache drifts after logout/login.
         if (data?.type && data.type !== pt) {
@@ -844,7 +847,8 @@ function AppInner() {
   const loadRequests = async () => {
     if (verificationStatus === 'unverified') { setRequests([]); return; }
     const type = providerTypeRef.current;
-    const isMobile = type === 'mobile' || type === 'both';
+    // Open requests: on-site work (mobile, both, towing only), and tow calls for a shop with a tow truck.
+    const isMobile = type !== 'shop' || towingRef.current;
     const isShop = type === 'shop' || type === 'both';
     try {
       const [availableData, scheduledPendingData, scheduledData] = await Promise.all([

@@ -13,7 +13,11 @@ import { MainButton } from '../components/account/AccountPage';
 const BLUE = '#0053AD';
 const GREEN = '#16A34A';
 
-export default function FinishRegistrationScreen({ visible, onClose, items = [], onSubmit, submitting, status }) {
+// The wrench is drawn smaller inside its square than the other icons: shown a bit larger so the list looks even.
+const ICON_SIZE = { 'profile-services': 32 };
+
+// children: the steps' own screens (modals), rendered inside this window so they open over it.
+export default function FinishRegistrationScreen({ visible, onClose, items = [], onSubmit, submitting, status, children }) {
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
   const insets = useSafeAreaInsets();
@@ -69,7 +73,7 @@ export default function FinishRegistrationScreen({ visible, onClose, items = [],
                 accessibilityLabel={`${item.title}${item.done ? ', done' : item.optional ? ', optional' : ', to do'}`}
               >
                 <View style={styles.rowIcon}>
-                  <AppIcon name={item.icon} size={28} color="#001941" />
+                  <AppIcon name={item.icon} size={ICON_SIZE[item.icon] || 28} strokeWidth={1.9} color="#001941" />
                 </View>
                 <View style={styles.rowInfo}>
                   <View style={styles.rowTitleLine}>
@@ -86,7 +90,6 @@ export default function FinishRegistrationScreen({ visible, onClose, items = [],
           </View>
 
           <View style={styles.note}>
-            <AppIcon name="shield-checkmark-outline" size={18} color={BLUE} />
             <Text style={styles.noteText}>We check your documents and details before you get requests. You’ll get a notification when you’re approved.</Text>
           </View>
         </ScrollView>
@@ -96,6 +99,7 @@ export default function FinishRegistrationScreen({ visible, onClose, items = [],
           <MainButton label={rejected ? 'Send again' : 'Submit for review'} onPress={onSubmit} disabled={!ready} busy={submitting} />
         </View>
       </Animated.View>
+      {children}
     </Modal>
   );
 }

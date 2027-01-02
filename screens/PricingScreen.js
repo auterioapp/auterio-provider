@@ -127,6 +127,11 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
   const [v, setV] = useState(DEFAULT_PRICING);
   const set = (key) => (val) => setV(prev => ({ ...prev, [key]: val }));
   const isMobile = v.providerType !== 'shop';
+  // Towing only (type 'tow'): a tow is priced by hook-up and miles, never by the hour.
+  const isTow = v.providerType === 'tow';
+  // Tow prices for whoever offers Towing (a shop with a tow truck too, 2027-01-02).
+  const [towOffered, setTowOffered] = useState(false);
+  const showTow = isTow || towOffered;
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
 
@@ -138,7 +143,11 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
       const profile = isDemoAccount || !provider?.id
         ? null
         : await fetchJson(`${API_URL}/profiles/${provider.id}`).catch(() => null);
-      if (active) setV(fromProfile(local, profile));
+      if (active) {
+        setV(fromProfile(local, profile));
+        if (profile?.type) setV(prev => ({ ...prev, providerType: profile.type }));
+        setTowOffered(Array.isArray(profile?.services) ? profile.services.includes('Towing') : isMobile);
+      }
     })();
     return () => { active = false; };
   }, [visible]);
@@ -202,42 +211,44 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           <Text style={styles.pageNote}>Set your base rates and fees. These are used to build estimates for your customers.</Text>
 
           {/* Service Call — mobile only */}
-          {isMobile && <Section title="Service call">
+          {isMobile && <Section title={isTow ? 'Cancellation' : 'Service call'}>
             <PriceRow
-              label="Service call fee"
-              sub="Held when the customer accepts you. Counted toward the job if they approve your estimate; yours if they decline."
+              label={isTow ? 'Cancellation fee' : 'Service call fee'}
+              sub={isTow
+                ? 'Charged if the customer cancels after you set off. Never more than the tow price.'
+                : 'Held when the customer accepts you. Counted toward the job if they approve your estimate; yours if they decline.'}
               value={v.serviceCallFee}
               onChange={set('serviceCallFee')}
             />
           </Section>}
 
           {/* Labor */}
-          <Section title="Labor">
-            <PriceRow
+          <Section title={isTow ? 'Minimum' : 'Labor'}>
+            {!isTow && <PriceRow
               label="Hourly labor rate"
               sub="Your standard rate for labor per hour"
               value={v.laborRate}
               onChange={set('laborRate')}
               unit="/hr"
-            />
+            />}
             <PriceRow
-              border
+              border={!isTow}
               label="Minimum job fee"
               sub="Minimum charge for any job"
               value={v.minJobFee}
               onChange={set('minJobFee')}
             />
-            <PriceRow
+            {!isTow && <PriceRow
               border
               label="Diagnostic / inspection fee"
               sub="Fee for on-site inspection and diagnosis"
               value={v.diagFee}
               onChange={set('diagFee')}
-            />
+            />}
           </Section>
 
-          {/* Towing — mobile only */}
-          {isMobile && <Section title="Towing">
+          {/* Towing — whoever offers it (Services → Towing) */}
+          {showTow && <Section title="Towing">
             <PriceRow
               label="Hook-Up Fee"
               sub="Flat fee to hook up the vehicle"

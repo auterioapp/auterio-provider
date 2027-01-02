@@ -132,6 +132,10 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   }, [loadProfileData]);
 
   const servicesCount = profileData?.services?.length || 0;
+  // The vehicles they work on are picked in Services too (none until then).
+  // With Towing, the tow truck is picked there too (backend registrationSteps).
+  const hasVehicles = (profileData?.vehicleClasses?.length || 0) > 0
+    && (!(profileData?.services || []).includes('Towing') || (profileData?.towing?.trucks?.length || 0) > 0);
   const hasServices = isDemoAccount || servicesCount > 0;
   const hasHours = isDemoAccount || (scheduleData?.days && Object.values(scheduleData.days).some(day => day?.enabled));
   const needsAddress = !isDemoAccount && (providerType === 'shop' || providerType === 'both');
@@ -167,22 +171,25 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   // Service area have defaults (mobile, 18 mi), so they count once the provider
   // confirmed them (profile.setupChecked, backend routes/profiles.js).
   const checked = profileData?.setupChecked || [];
-  const typeLabel = providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile & Shop';
+  const typeLabel = TYPE_LABEL[providerType] || 'Mobile Service';
+  // A shop with a tow truck (Services → Towing) sets a radius too.
+  const hasTowing = (profileData?.services || []).includes('Towing');
+  const radiusShown = providerType !== 'shop' || hasTowing;
   const docsSent = !!docInfo?.summary?.submitted;
   const registrationItems = [
     { id: 'style', title: 'Service style', icon: 'profile-business', done: checked.includes('style'),
       subtitle: checked.includes('style') ? typeLabel : 'Mobile, shop, or both', onPress: () => setBusinessOpen(true) },
-    { id: 'services', title: 'Services & vehicles', icon: 'profile-services', done: servicesCount > 0,
-      subtitle: servicesCount > 0 ? `${servicesCount} ${servicesCount === 1 ? 'service' : 'services'}` : 'What you do and on which vehicles', onPress: () => setServicesOpen(true) },
+    { id: 'services', title: 'Services & vehicles', icon: 'profile-services', done: servicesCount > 0 && hasVehicles,
+      subtitle: servicesCount > 0 && hasVehicles ? `${servicesCount} ${servicesCount === 1 ? 'service' : 'services'}` : 'What you do and on which vehicles', onPress: () => setServicesOpen(true) },
     { id: 'hours', title: 'Working hours', icon: 'profile-hours', done: !!hasHours,
       subtitle: hasHours ? (hoursSummary || 'Set') : 'The days and hours you take jobs', onPress: () => setHoursOpen(true) },
     { id: 'area', title: 'Service area', icon: 'profile-location', done: checked.includes('area') && hasAddress,
-      subtitle: checked.includes('area') && hasAddress ? (providerType === 'shop' ? profileData?.address : `${savedRadius} mi${profileData?.address ? ' · ' + profileData.address : ''}`) : needsAddress ? 'Your shop address and how far you travel' : 'How far you travel to customers', onPress: () => setRadiusOpen(true) },
-    { id: 'documents', title: 'Documents', icon: 'profile-documents', done: docsSent,
+      subtitle: checked.includes('area') && hasAddress ? (!radiusShown ? profileData?.address : `${savedRadius} mi${profileData?.address ? ' · ' + profileData.address : ''}`) : needsAddress ? 'Your shop address and how far you travel' : 'How far you travel to customers', onPress: () => setRadiusOpen(true) },
+    { id: 'documents', title: 'Documents', icon: 'document', done: docsSent,
       subtitle: docsSent ? 'Sent for checking' : docInfo?.summary?.missing?.length ? `Upload ${docInfo.summary.missing.length} required ${docInfo.summary.missing.length === 1 ? 'document' : 'documents'}` : 'Business registration, ID, insurance', onPress: () => setTrustOpen(true) },
     { id: 'warranty', title: 'Warranty', icon: 'shield-checkmark-outline', optional: true, done: !!profileData?.warranty,
       subtitle: profileData?.warranty ? 'Set in Services' : 'What you cover and for how long (in Services)', onPress: () => setServicesOpen(true) },
-  ];
+  ].filter(item => !(item.id === 'warranty' && providerType === 'tow')); // no warranty on a tow
   // A required Finish registration step not done yet (the Profile menu marks it too).
   const regTodo = (id) => needsRegistration && !registrationItems.find(i => i.id === id)?.done;
   const needsRegistration = !isDemoAccount && !!profileData && (verificationStatus === 'unverified' || verificationStatus === 'rejected');
@@ -306,7 +313,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           id: 'business',
           title: 'Service style',
           // Until it's confirmed in Finish registration: a default, not their choice.
-          subtitle: regTodo('style') ? 'Choose how you work' : providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile & Shop',
+          subtitle: regTodo('style') ? 'Choose how you work' : typeLabel,
           icon: 'profile-business',
           iconBg: '#F0F4FF',
           iconColor: ICON.primary,
@@ -332,7 +339,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           icon: 'profile-location',
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
-          value: providerType === 'shop' || regTodo('area') ? null : `${savedRadius} mi`,
+          value: !radiusShown || regTodo('area') ? null : `${savedRadius} mi`,
           valueColor: '#16A34A',
           required: needsRegistration ? regTodo('area') : needsAddress && !hasAddress,
         },
@@ -418,6 +425,57 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     },
   ];
 
+
+  // The screens of the registration steps. While Finish registration is open they're
+  // rendered inside it, so on iOS they slide in over it (a window can't show over
+  // another one opened from the same screen); otherwise here, for the Profile menu.
+  const stepScreens = (
+    <>
+        <BusinessProfileScreen
+          visible={businessOpen}
+          providerType={providerType}
+          confirm={!checked.includes('style') && !isDemoAccount}
+          onClose={() => setBusinessOpen(false)}
+          onSave={async ({ type }) => {
+            if (!isDemoAccount) {
+              try {
+                const res = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  // Towing only: its one service is Towing, so older services don't linger on the profile.
+                  body: JSON.stringify({ type, setupChecked: ['style'], ...(type === 'tow' ? { services: ['Towing'] } : {}) }),
+                });
+                if (!res.ok) throw new Error('Server error');
+              } catch {
+                Alert.alert('Error', 'Could not save your service style. Check your connection.');
+                return;
+              }
+            }
+            const current = await loadPricing();
+            await savePricing({ ...current, providerType: type });
+            setProviderType(type);
+            setBusinessOpen(false);
+            loadProfileData();
+          }}
+        />
+        <ServicesScreen visible={servicesOpen} onClose={() => { setServicesOpen(false); loadProfileData(); }} isDemoAccount={isDemoAccount} />
+        <DocumentsScreen visible={trustOpen} onClose={() => { setTrustOpen(false); loadProfileData(); }} providerId={provider.id} isDemo={isDemoAccount} />
+        <WorkingHoursScreen
+          visible={hoursOpen}
+          providerType={providerType}
+          onClose={() => { setHoursOpen(false); loadProfileData(); }}
+          onSave={(days, options) => setHoursSummary(getHoursSummary(days, options))}
+        />
+        <ServiceRadiusScreen
+          visible={radiusOpen}
+          onClose={() => { setRadiusOpen(false); loadProfileData(); }}
+          onSave={r => { setSavedRadius(r); markChecked('area').then(loadProfileData); }}
+          isDemoAccount={isDemoAccount}
+          providerType={providerType}
+          hasTowing={hasTowing}
+        />
+    </>
+  );
 
   return (
     <View style={styles.container}>
@@ -599,7 +657,11 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
               {section.items.map((item, idx) => (
                 <View key={item.id}>
                   <MenuItem
-                    item={item}
+                    // Until Submit for review, the required steps are done in Finish registration only (2027-01-02).
+                    item={needsRegistration && (REGISTRATION_MENU.includes(item.id) || AFTER_SUBMIT_MENU.includes(item.id))
+                      ? { ...item, locked: true, required: false, value: null, valueSub: null,
+                          subtitle: REGISTRATION_MENU.includes(item.id) ? 'Set up in Finish registration' : 'Available after you send your profile for review' }
+                      : item}
                     onPress={
                       item.id === 'reviews'     ? () => setReviewsOpen(true) :
                       item.id === 'services'    ? () => setServicesOpen(true) :
@@ -658,32 +720,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           setProfileData(prev => (prev ? { ...prev, ...patch } : prev));
         }}
       />
-      <BusinessProfileScreen
-        visible={businessOpen}
-        providerType={providerType}
-        confirm={!checked.includes('style') && !isDemoAccount}
-        onClose={() => setBusinessOpen(false)}
-        onSave={async ({ type }) => {
-          if (!isDemoAccount) {
-            try {
-              const res = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type, setupChecked: ['style'] }),
-              });
-              if (!res.ok) throw new Error('Server error');
-            } catch {
-              Alert.alert('Error', 'Could not save your service style. Check your connection.');
-              return;
-            }
-          }
-          const current = await loadPricing();
-          await savePricing({ ...current, providerType: type });
-          setProviderType(type);
-          setBusinessOpen(false);
-          loadProfileData();
-        }}
-      />
       <ReviewsScreen visible={reviewsOpen} onClose={() => setReviewsOpen(false)} isDemo={isDemoAccount} />
       <FinishRegistrationScreen
         visible={finishOpen}
@@ -692,38 +728,35 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         onSubmit={submitForReview}
         submitting={submitting}
         status={verificationStatus}
-      />
+      >
+        {finishOpen ? stepScreens : null}
+      </FinishRegistrationScreen>
+      {finishOpen ? null : stepScreens}
       <PayoutsScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemoAccount} />
-      <ServicesScreen visible={servicesOpen} onClose={() => { setServicesOpen(false); loadProfileData(); }} isDemoAccount={isDemoAccount} />
-      <DocumentsScreen visible={trustOpen} onClose={() => { setTrustOpen(false); loadProfileData(); }} providerId={provider.id} isDemo={isDemoAccount} />
       <PricingScreen visible={pricingOpen} onClose={() => setPricingOpen(false)} isDemoAccount={isDemoAccount} />
-      <WorkingHoursScreen
-        visible={hoursOpen}
-        providerType={providerType}
-        onClose={() => { setHoursOpen(false); loadProfileData(); }}
-        onSave={(days, options) => setHoursSummary(getHoursSummary(days, options))}
-      />
       <HelpSupportScreen visible={helpOpen} onClose={() => setHelpOpen(false)} shortId={isDemoAccount ? null : profileData?.shortId} />
       <AppSettingsScreen
         visible={settingsOpen}
         onClose={() => { setSettingsOpen(false); loadProfileData(); }}
       />
-      <ServiceRadiusScreen
-        visible={radiusOpen}
-        onClose={() => { setRadiusOpen(false); loadProfileData(); }}
-        onSave={r => { setSavedRadius(r); markChecked('area').then(loadProfileData); }}
-        isDemoAccount={isDemoAccount}
-        providerType={providerType}
-      />
     </View>
   );
 }
 
+// The Profile menu items that are Finish registration steps.
+const REGISTRATION_MENU = ['business', 'services', 'radius', 'hours', 'trust'];
+// Service style names (backend type; 'tow' = towing only, 2027-01-02).
+const TYPE_LABEL = { mobile: 'Mobile Service', shop: 'Repair Shop', both: 'Mobile & Shop', tow: 'Towing' };
+// Locked too until Submit for review, though not a registration step.
+const AFTER_SUBMIT_MENU = ['pricing', 'payouts'];
+
 function MenuItem({ item, onPress }) {
   return (
     <TouchableOpacity
-      style={[styles.menuItem, item.required && styles.menuItemRequired]}
+      style={[styles.menuItem, item.required && styles.menuItemRequired, item.locked && styles.menuItemLocked]}
       activeOpacity={0.84}
+      disabled={!!item.locked}
+      accessibilityState={{ disabled: !!item.locked }}
       onPress={onPress || (() => Alert.alert(item.title, 'This feature is coming soon.'))}
     >
       {/* No background, in the bottom menu's style and ink; orange only for a
@@ -829,6 +862,7 @@ const styles = StyleSheet.create({
   menuList: { backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden' },
   menuItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 10, gap: 10 },
   menuItemRequired: { backgroundColor: '#FFFBEB' },
+  menuItemLocked: { opacity: 0.45 },
   menuSep: { height: 1, backgroundColor: '#F0F1F3', marginLeft: 62 },
   menuIcon: { width: 32, height: 40, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   menuInfo: { flex: 1, minWidth: 0 },
