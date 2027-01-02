@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, Dimensions, Modal, ScrollView, StyleSheet, Switch, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
+import { MainButton } from '../components/account/AccountPage';
 import { authorizedFetch } from '../apiClient';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
@@ -214,6 +216,7 @@ function TimeColumn({ label, h, m, p, onChange }) {
 // providerType: the business type from the server profile (Profile passes it);
 // without it, the one saved on this phone.
 export default function WorkingHoursScreen({ visible, onClose, onSave, providerType: typeFromProfile }) {
+  const insets = useSafeAreaInsets();
   const { provider } = useProvider();
   const [hasAppointments, setHasAppointments] = useState(false);
   // 'mobile' | 'shop' | 'both': what the screen asks for (see the render).
@@ -314,17 +317,8 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
             <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Working hours</Text>
-          <TouchableOpacity
-            style={styles.saveBtn}
-            activeOpacity={0.7}
-            onPress={handleSave}
-            disabled={saving}
-          >
-            {saving
-              ? <ActivityIndicator size="small" color="#0053AD" />
-              : <Text style={styles.saveBtnText}>Save</Text>
-            }
-          </TouchableOpacity>
+          {/* Save is at the bottom, as in the other setup screens. */}
+          <View style={styles.backBtn} />
         </View>
 
         {loading ? (
@@ -416,6 +410,11 @@ export default function WorkingHoursScreen({ visible, onClose, onSave, providerT
             </View>
           </ScrollView>
         )}
+        {!loading && (
+          <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <MainButton label="Save changes" onPress={handleSave} busy={saving} />
+          </View>
+        )}
       </Animated.View>
     </Modal>
   );
@@ -426,8 +425,7 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
-  saveBtn: { paddingHorizontal: 4, minWidth: 40, alignItems: 'center' },
-  saveBtnText: { color: '#0053AD', fontSize: 15, fontWeight: '700' },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F1F3', backgroundColor: '#FFFFFF' },
   loadingContainer: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { paddingHorizontal: 16, paddingBottom: 40 },
   sectionNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginBottom: 14 },

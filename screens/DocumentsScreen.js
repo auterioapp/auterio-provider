@@ -5,7 +5,9 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Notifications from 'expo-notifications';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
+import { MainButton } from '../components/account/AccountPage';
 import { fetchJson } from '../apiClient';
 import { API_URL } from '../constants';
 
@@ -129,6 +131,7 @@ function EndDateSheet({ visible, onCancel, onPick }) {
 // the upload dialogs then open in a Modal of their own, and onSummary gets what
 // the server says after each load.
 export default function DocumentsScreen({ visible, onClose, providerId, isDemo, onChanged, inline, embedded, onSummary }) {
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
   const [data, setData] = useState(null);
@@ -392,6 +395,10 @@ export default function DocumentsScreen({ visible, onClose, providerId, isDemo, 
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           {lists}
         </ScrollView>
+        {/* Each file is sent as soon as it's picked, so this only closes (as Save does elsewhere). */}
+        <View style={[styles.doneBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <MainButton label="Done" onPress={close} busy={!!busyKind} />
+        </View>
       </Animated.View>
       {dialogs}
     </>
@@ -422,6 +429,7 @@ const styles = StyleSheet.create({
   docMeta: { fontSize: 12.5, lineHeight: 17 },
   pill: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, flexShrink: 0 },
   pillText: { fontSize: 12, fontWeight: '700' },
+  doneBar: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F1F3', backgroundColor: '#FFFFFF' },
   footerNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginTop: 18, paddingHorizontal: 4 },
   errorBox: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', padding: 16, marginTop: 12, alignItems: 'flex-start', gap: 10 },
   errorText: { color: '#5E646D', fontSize: 14 },

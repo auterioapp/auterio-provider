@@ -485,6 +485,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     if (isDemoAccount) {
       if (warrantyChanged) cacheWarranty(cleanWarranty(warrantyNow));
       setSavedKey(currentKey);
+      onClose();
       return;
     }
     setSaving(true);
@@ -499,6 +500,8 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       }
       if (warrantyChanged) await saveWarrantyPolicy(provider.id, warrantyNow);
       setSavedKey(currentKey);
+      // Saved: back to where they came from, which reloads the profile (the step's checkmark).
+      onClose();
     } catch {
       // Customers find providers by these services, so a failed save must be visible.
       Alert.alert('Not saved', 'Check your connection and try again.');
