@@ -5,13 +5,14 @@ import AppIcon from '../../components/AppIcon';
 import { fetchJson } from '../../apiClient';
 import { API_URL } from '../../constants';
 
-// What the server does (services/accountDeletion.js), said plainly.
+// What the server does (services/accountDeletion.js, services/dataRetention.js), said plainly.
 const GOES = [
   'Your account, business profile, schedule and logo',
   'Your sign-in on every device',
+  'Your photo ID and ASE certificate',
   'Your payout account with Stripe (once its balance is paid out)',
 ];
-const STAYS = 'Past jobs stay in your customers\' order history, without your phone number.';
+const STAYS = 'Past jobs stay in your customers\' order history for 7 years, without your phone number, for tax and warranty records. If you finished jobs, your business registration and insurance are kept for 4 years after the last one, in case of a claim. Only Pitwell staff can see them.';
 
 // Delete Account (Account Info): the provider reads what goes, ticks the box,
 // then confirms with a code to their number (the server wants it:
