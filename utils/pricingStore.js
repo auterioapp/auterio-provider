@@ -4,7 +4,8 @@ const KEY = '@provider_pricing_v1';
 
 export const DEFAULT_PRICING = {
   providerType: 'mobile',
-  serviceCallFee: '49.00',
+  // None until the provider sets one in Pricing (profile.dispatch on the server).
+  serviceCallFee: '0.00',
   laborRate: '120.00',
   minJobFee: '79.00',
   diagFee: '79.00',

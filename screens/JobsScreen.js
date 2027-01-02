@@ -12,8 +12,14 @@ import { JOB_STEPS, ACTIVE_SHOP_STATUSES } from '../constants';
 import CalendarScreen from './CalendarScreen';
 import { useProvider } from '../ProviderContext';
 import { statusTitle } from '../statusMap';
+import { tourRef } from '../components/ProviderTour';
 
-export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshControl, scrollSignal, providerType = 'mobile', isDemo = false, initialTabSignal }) {
+const tourStyles = StyleSheet.create({
+  badge: { position: 'absolute', top: -9, left: 14, zIndex: 2, backgroundColor: '#001941', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
+});
+
+export default function JobsScreen({ tourJobs = null, jobs, jobWorkflows = {}, onOpen, refreshControl, scrollSignal, providerType = 'mobile', isDemo = false, initialTabSignal }) {
   const hasAppointments = providerType === 'shop' || providerType === 'both';
   const scrollRef = useScrollToTop(scrollSignal);
   const { provider } = useProvider();
@@ -132,7 +138,19 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
         </View>
       </View>
 
-      <View style={styles.searchRow}>
+      {/* The tour's example jobs (components/ProviderTour): drawn here only, not tappable. */}
+      {!!tourJobs && (
+        <View ref={tourRef('jobs-examples')} collapsable={false} pointerEvents="none" style={styles.activeJobsList}>
+          {tourJobs.map(job => (
+            <View key={job.id}>
+              <ActiveJobCard job={{ ...job, displayStatus: getWorkflowJobStatus(job.status, undefined) }} onOpen={() => {}} />
+              <View style={tourStyles.badge}><Text style={tourStyles.badgeText}>Example</Text></View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {!tourJobs && <View style={styles.searchRow}>
         <View style={styles.searchBox}>
           <AppIcon name="search-outline" size={18} color="#5E646D" />
           <TextInput
@@ -148,9 +166,9 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
             </TouchableOpacity>
           )}
         </View>
-      </View>
+      </View>}
 
-      <View>
+      {!tourJobs && <View>
         <SwipePager
           tabs={tabs}
           activeKey={activeTab}
@@ -162,7 +180,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
           {renderJobsPage('scheduled')}
           {renderJobsPage('completed')}
         </SwipePager>
-      </View>
+      </View>}
     </ScrollView>
 
     <CalendarScreen

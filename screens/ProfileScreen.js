@@ -25,11 +25,12 @@ import { openLegal } from '../legal';
 import ProviderLogo from '../components/ProviderLogo';
 import PayoutsScreen from './PayoutsScreen';
 import FinishRegistrationScreen from './FinishRegistrationScreen';
+import { tourRef } from '../components/ProviderTour';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 import { loadPricing, savePricing } from '../utils/pricingStore';
 
-export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, finishSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete, onRegistration }) {
+export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, finishSignal, payoutsSignal, payoutsEnabled = true, onReplayTour, onLogout, verificationStatus, setVerificationStatus, onProfileComplete, onRegistration }) {
   const { provider, updateProvider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -148,6 +149,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   // A review notification opens Reviews straight away (App.js openReviews).
   useEffect(() => { if (reviewsSignal) setReviewsOpen(true); }, [reviewsSignal]);
   useEffect(() => { if (finishSignal) setFinishOpen(true); }, [finishSignal]);
+  useEffect(() => { if (payoutsSignal) setPayoutsOpen(true); }, [payoutsSignal]);
 
   // A review decision (push) or a return to the app: the Documents row and the
   // verification card show the new status without reopening Profile.
@@ -181,6 +183,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     { id: 'warranty', title: 'Warranty', icon: 'shield-checkmark-outline', optional: true, done: !!profileData?.warranty,
       subtitle: profileData?.warranty ? 'Set in Services' : 'What you cover and for how long (in Services)', onPress: () => setServicesOpen(true) },
   ];
+  // A required Finish registration step not done yet (the Profile menu marks it too).
+  const regTodo = (id) => needsRegistration && !registrationItems.find(i => i.id === id)?.done;
   const needsRegistration = !isDemoAccount && !!profileData && (verificationStatus === 'unverified' || verificationStatus === 'rejected');
   const regRequired = registrationItems.filter(i => !i.optional);
   const regDone = regRequired.filter(i => i.done).length;
@@ -219,12 +223,18 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   };
 
   const handleSetOnline = (val) => {
-    if (val && !profileComplete) {
-      Alert.alert(
-        'Profile incomplete',
-        'Complete your profile setup before going online to receive orders.',
-        [{ text: 'OK' }]
-      );
+    if (val && (!profileComplete || needsRegistration)) {
+      Alert.alert('Finish your registration', 'Complete your profile and send it for review. Once it’s approved, you can go online.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Continue', onPress: () => setFinishOpen(true) },
+      ]);
+      return;
+    }
+    if (val && !isDemoAccount && verificationStatus === 'verified' && !payoutsEnabled) {
+      Alert.alert('Set up payouts', 'Add your bank account to get paid, then you can go online.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Set up', onPress: () => setPayoutsOpen(true) },
+      ]);
       return;
     }
     if (val && !canGoOnline) {
@@ -236,7 +246,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           ? 'Your account is paused. New requests don\'t reach you until it\'s active again.'
           : verificationStatus === 'rejected'
           ? 'Your verification was not approved. Fix what we asked for and send it again.'
-          : 'Upload your documents in Profile to activate your account before going online.',
+          : 'Finish your registration and send it for review first.',
         [{ text: 'OK' }]
       );
       return;
@@ -275,6 +285,10 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     : verificationStatus === 'pending_review'
       ? { tone: 'blue', icon: 'time-outline', title: 'On review',
           text: 'We’re checking your profile and documents. You’ll get a notification when you’re approved, then you can go online.', action: null }
+    : verificationStatus === 'verified' && !payoutsEnabled
+      ? { tone: 'blue', icon: 'card-outline', title: 'You’re approved',
+          text: 'One last step: add your bank account to get paid. Then go online and take your first order.',
+          action: { label: 'Set up payouts', onPress: () => setPayoutsOpen(true) } }
     : verificationStatus === 'verified' && changedFields.length
       ? { tone: 'blue', icon: 'time-outline', title: 'Changes in review',
           text: `We’re checking your new ${changedFields.map(f => FIELD_NAMES[f] || f).join(' and ')}. Customers already see it, and you keep getting requests.`, action: null }
@@ -291,10 +305,12 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {
           id: 'business',
           title: 'Service style',
-          subtitle: providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile & Shop',
+          // Until it's confirmed in Finish registration: a default, not their choice.
+          subtitle: regTodo('style') ? 'Choose how you work' : providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile & Shop',
           icon: 'profile-business',
           iconBg: '#F0F4FF',
           iconColor: ICON.primary,
+          required: regTodo('style'),
         },
         {
           id: 'services',
@@ -316,8 +332,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           icon: 'profile-location',
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
-          value: providerType === 'shop' ? null : `${savedRadius} mi`,
+          value: providerType === 'shop' || regTodo('area') ? null : `${savedRadius} mi`,
           valueColor: '#16A34A',
+          required: needsRegistration ? regTodo('area') : needsAddress && !hasAddress,
         },
         {
           id: 'hours',
@@ -529,7 +546,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
 
         {/* Completion banner */}
         {needsRegistration && verificationStatus !== 'rejected' && (
-          <TouchableOpacity style={styles.completionCard} activeOpacity={0.86} onPress={() => setFinishOpen(true)} accessibilityRole="button" accessibilityLabel={`Finish registration, ${regDone} of ${regRequired.length} done`}>
+          <TouchableOpacity ref={tourRef('finish-card')} style={styles.completionCard} activeOpacity={0.86} onPress={() => setFinishOpen(true)} accessibilityRole="button" accessibilityLabel={`Finish registration, ${regDone} of ${regRequired.length} done`}>
             <View style={styles.completionHeader}>
               <AppIcon name="rocket-outline" size={20} color="#D97706" />
               <Text style={styles.completionTitle}>Finish registration</Text>
@@ -544,6 +561,18 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             <View style={styles.reviewCardBtn}>
               <Text style={styles.reviewCardBtnText}>{regDone === regRequired.length ? 'Review & submit' : 'Continue'}</Text>
             </View>
+          </TouchableOpacity>
+        )}
+
+        {/* The app tour again (components/ProviderTour), under Finish registration. */}
+        {!isDemoAccount && !!onReplayTour && (
+          <TouchableOpacity style={styles.tourRow} activeOpacity={0.84} onPress={onReplayTour} accessibilityRole="button">
+            <AppIcon name="information-circle-outline" size={20} color="#0053AD" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.tourRowTitle}>Replay the tour</Text>
+              <Text style={styles.tourRowSub}>A 1-minute look at how Pitwell works</Text>
+            </View>
+            <AppIcon name="chevron-forward" size={16} color="#C8CDD4" />
           </TouchableOpacity>
         )}
 
@@ -772,6 +801,9 @@ const styles = StyleSheet.create({
   profileRatingText: { color: '#5E646D', fontSize: 11, lineHeight: 14, fontWeight: '600' },
   profileDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#C8CDD4' },
 
+  tourRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFFFFF', borderRadius: 12, borderWidth: 1, borderColor: '#E5E7EB', paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10 },
+  tourRowTitle: { fontSize: 15, fontWeight: '700', color: '#001941' },
+  tourRowSub: { fontSize: 13, color: '#5E646D', marginTop: 1 },
   completionCard: { backgroundColor: '#FFFBEB', borderRadius: 12, borderWidth: 1, borderColor: '#FDE68A', padding: 14, marginBottom: 10 },
   completionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
   completionTitle: { color: '#92400E', fontSize: 14, fontWeight: '700', flex: 1 },

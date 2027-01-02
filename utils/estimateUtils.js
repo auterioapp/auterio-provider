@@ -244,7 +244,7 @@ export function getDemoEstimate(answers, batteryVoltage, extraItems = [], remove
   const lr = Number(accepted?.laborRate) > 0
     ? Math.round(Number(accepted.laborRate) * 100) / 100
     : Math.round(parseFloat(pricing.laborRate || '120') * 100) / 100;
-  const serviceCallFee = Math.round(parseFloat(pricing.serviceCallFee || '49') * 100) / 100;
+  const serviceCallFee = Math.round((parseFloat(pricing.serviceCallFee) || 0) * 100) / 100;
   const hookUpFee = Math.round(parseFloat(pricing.hookUpFee || '95') * 100) / 100;
 
   const serviceType = getOrderServiceType(order);

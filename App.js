@@ -8,6 +8,7 @@ import { stopEnRouteSharing } from './backgroundLocation';
 import * as Device from 'expo-device';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import ProviderTour, { tourRef } from './components/ProviderTour';
 import * as SecureStore from 'expo-secure-store';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import WelcomeScreen from './screens/WelcomeScreen';
@@ -404,8 +405,36 @@ function AppInner() {
   // once it's sent. The Home banner shows it; the banner and a blocked action
   // open Finish registration (ProfileScreen finishSignal).
   const [registration, setRegistration] = useState(null);
+  // The app tour (components/ProviderTour): asked once after sign-up; "Later"
+  // leaves a card on Home; Help & Support replays it. Kept on the phone only.
+  const TOUR_KEY = '@provider_tour_v1';
+  const [tour, setTour] = useState(null); // null | 'ask' | 'run'
+  const [tourOffer, setTourOffer] = useState(false);
+  const [tourExample, setTourExample] = useState(false);
+  const endTour = (how) => {
+    setTour(null);
+    setTourExample(false);
+    AsyncStorage.setItem(TOUR_KEY, how === 'later' ? 'later' : 'done').catch(() => {});
+    setTourOffer(how === 'later');
+    selectTabAt(0);
+    if (how === 'finish') setTimeout(openFinishRegistration, 350);
+  };
+  // Once in the app (not a demo account): ask about the tour, or keep the Home card.
+  useEffect(() => {
+    if (authState !== 'app' || !provider?.id || isDemo) return;
+    let live = true;
+    AsyncStorage.getItem(TOUR_KEY).then(v => {
+      if (!live) return;
+      if (!v) setTimeout(() => live && setTour(t => t || 'ask'), 900);
+      else setTourOffer(v === 'later');
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [authState, provider?.id, isDemo]);
   const [finishSignal, setFinishSignal] = useState(0);
   const openFinishRegistration = () => { setActiveScreen('profile'); setActiveTab('profile'); setFinishSignal(n => n + 1); };
+  // After the approval: Profile → Payouts (ProfileScreen payoutsSignal).
+  const [payoutsSignal, setPayoutsSignal] = useState(0);
+  const openPayouts = () => { setActiveScreen('profile'); setActiveTab('profile'); setPayoutsSignal(n => n + 1); };
 
   const loadProviderJobsFromBackend = async (providerId) => {
     try {
@@ -728,20 +757,14 @@ function AppInner() {
   // on a stale verificationStatus indefinitely (e.g. after an admin approves the
   // account elsewhere) until the app is fully restarted.
   // The service-call fee customers are charged (and held at booking) is profile.dispatch
-  // on the server. Older installs kept it only in local pricing, so a local fee with no
-  // server value is uploaded once; after that the server value wins.
+  // on the server, and only the provider sets it (Pricing). The phone keeps the server's
+  // value, none included: a default on the phone is never sent (it once put $49 on new accounts).
   const reconcileServiceCallFee = async (profile) => {
     const pricing = await loadPricing();
     const localFee = Number.parseFloat(pricing.serviceCallFee) || 0;
     const serverFee = Number(profile?.dispatch) || 0;
-    if (serverFee > 0 && Math.abs(serverFee - localFee) >= 0.01) {
+    if (Math.abs(serverFee - localFee) >= 0.01) {
       await savePricing({ ...pricing, serviceCallFee: serverFee.toFixed(2) });
-    } else if (serverFee === 0 && localFee > 0) {
-      await fetchJson(`${API_URL}/profiles/${provider.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dispatch: localFee }),
-      }).catch(e => console.log('Service call fee sync error:', e.message));
     }
   };
 
@@ -965,6 +988,13 @@ function AppInner() {
     } else if (data.type === 'document_update') {
       syncProviderProfile();
       openDocuments();
+    } else if (data.type === 'finish_registration') {
+      syncProviderProfile();
+      openFinishRegistration();
+    } else if (data.type === 'verification_update' && data.status === 'verified') {
+      // "You're approved": next is payouts (Profile shows the step).
+      syncProviderProfile();
+      selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile')));
     } else if (data.type === 'verification_update' || data.type === 'auto_offline' || data.type === 'presence_offline') {
       syncProviderProfile();
     } else if (data.type === 'presence_check') {
@@ -1227,7 +1257,28 @@ function AppInner() {
   };
 
   const guardProfileComplete = () => {
-    if (profileCompleteRef.current || isDemo) return true;
+    if (isDemo) return true;
+    if (profileCompleteRef.current && !registration) {
+      if (verificationStatus === 'pending_review') {
+        Alert.alert('On review', 'We’re checking your profile. You can take orders once it’s approved.');
+        return false;
+      }
+      if (verificationStatus === 'rejected' || verificationStatus === 'suspended') {
+        Alert.alert(verificationStatus === 'rejected' ? 'Not approved' : 'Account paused', 'Open Profile to see why.', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Open Profile', onPress: () => { setActiveScreen('profile'); setActiveTab('profile'); } },
+        ]);
+        return false;
+      }
+      if (verificationStatus === 'verified' && !payoutsEnabled) {
+        Alert.alert('Set up payouts', 'Add your bank account to get paid, then you can take orders.', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Set up', onPress: openPayouts },
+        ]);
+        return false;
+      }
+      return true;
+    }
     Alert.alert(
       'Finish your registration',
       'Complete your profile and send it for review. Once it’s approved, you can take orders.',
@@ -1818,6 +1869,10 @@ function AppInner() {
               payoutsEnabled={payoutsEnabled}
               onGoToProfile={() => { setActiveScreen('profile'); setActiveTab('profile'); }}
               onFinishRegistration={openFinishRegistration}
+              onSetUpPayouts={openPayouts}
+              tourExample={tourExample}
+              tourOffer={tourOffer && !tour}
+              onStartTour={() => setTour('run')}
               onGoToEarnings={() => selectTabAt(TABS.findIndex(t => t.key === 'earnings'))}
               onGoToJobs={(tab) => { setJobsInitialTab({ tab, nonce: Date.now() }); selectTabAt(TABS.findIndex(t => t.key === 'jobs')); }}
               unreadNotifications={unreadNotifications}
@@ -1826,6 +1881,7 @@ function AppInner() {
           </View>
           <View style={activeScreen !== 'requests' ? styles.screenHidden : styles.screenVisible}>
             <RequestsScreen
+              tourExample={tourExample}
               requests={dashboardRequests}
               offers={offerJobs}
               onOpenOffer={setSelectedJob}
@@ -1849,10 +1905,11 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'jobs' ? styles.screenHidden : styles.screenVisible}>
-            <JobsScreen jobs={providerJobs} jobWorkflows={jobWorkflows} onOpen={setSelectedJob} refreshControl={refreshControl} scrollSignal={screenResetNonce} providerType={providerType} isDemo={isDemo} initialTabSignal={jobsInitialTab} />
+            <JobsScreen tourJobs={tourExample ? DEMO_JOBS.filter(j => ['on_the_way', 'waiting_approval', 'inspection'].includes(j.status)) : null} jobs={providerJobs} jobWorkflows={jobWorkflows} onOpen={setSelectedJob} refreshControl={refreshControl} scrollSignal={screenResetNonce} providerType={providerType} isDemo={isDemo} initialTabSignal={jobsInitialTab} />
           </View>
           <View style={activeScreen !== 'earnings' ? styles.screenHidden : styles.screenVisible}>
             <EarningsScreen
+              tourExample={tourExample}
               refreshControl={refreshControl}
               scrollSignal={screenResetNonce}
               isDemo={isDemo}
@@ -1862,7 +1919,7 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
-            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
+            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} payoutsSignal={payoutsSignal} payoutsEnabled={payoutsEnabled} onReplayTour={() => setTour('run')} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
           </View>
         </View>
 
@@ -1897,7 +1954,7 @@ function AppInner() {
             </Animated.View>
           )}
           {TABS.map((tab, index) => (
-            <Animated.View key={tab.key} pointerEvents="none" style={[styles.tabZoomCell, { transform: [{ scale: tabNodes.scale[index] }] }]}>
+            <Animated.View key={tab.key} ref={tourRef('tab-' + tab.key)} pointerEvents="none" style={[styles.tabZoomCell, { transform: [{ scale: tabNodes.scale[index] }] }]}>
             <Tab
               icon={tab.icon}
               label={tab.label}
@@ -1908,6 +1965,14 @@ function AppInner() {
             </Animated.View>
           ))}
         </View>
+
+        <ProviderTour
+          visible={!!tour}
+          mode={tour || 'ask'}
+          onTab={(key) => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === key)))}
+          showExample={setTourExample}
+          onEnd={endTour}
+        />
 
         <NotificationsScreen
           visible={notificationsOpen}

@@ -6,9 +6,11 @@ import AppIcon, { ICON } from '../components/AppIcon';
 import useScrollToTop from '../hooks/useScrollToTop';
 import SwipePager from '../components/SwipePager';
 import { searchTimeLeft, splitRequests } from '../utils/requestTime';
+import { tourRef } from '../components/ProviderTour';
+import { tourExampleRequests } from '../utils/tourExamples';
 import { getServiceMeta, formatMoney, getVehicleLabel, getRequestLocation, getRequestDistanceLabel, getServiceMode, getCityState } from '../utils/serviceUtils';
 
-export default function RequestsScreen({ requests, offers = [], onOpenOffer, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
+export default function RequestsScreen({ tourExample = false, requests, offers = [], onOpenOffer, acceptingId, filter, onFilterChange, onAccept, onDecline, onConfirm, onCounter, onScheduleAccept, onScheduleDecline, onSchedule, onOpen, allowScheduling, verificationStatus, refreshControl, scrollSignal, online = true, onGoOnline }) {
   const scrollRef = useScrollToTop(scrollSignal);
   // Requests for now (least time left first) and bookings waiting for an answer
   // (soonest first). Bookings only for shops (and "both"), or when there are some.
@@ -81,7 +83,20 @@ export default function RequestsScreen({ requests, offers = [], onOpenOffer, acc
         <Text style={styles.requestsTitle}>Requests</Text>
       </View>
 
-      {showBookings ? (
+      {/* The tour's examples (components/ProviderTour): drawn here only, not tappable. */}
+      {tourExample && (
+        <View ref={tourRef('requests-examples')} collapsable={false} pointerEvents="none" style={styles.requestList}>
+          {tourExampleRequests(clock).map(order => (
+            <View key={order.id}>
+              <RequestCard order={order} clock={clock} accepting={false} onAccept={() => {}} onDecline={() => {}} onConfirm={() => {}} onCounter={() => {}}
+                onScheduleAccept={() => {}} onSchedule={() => {}} onScheduleDecline={() => {}} onOpen={() => {}} allowScheduling verificationStatus="verified" />
+              <View style={tourStyles.badge}><Text style={tourStyles.badgeText}>Example</Text></View>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {tourExample ? null : showBookings ? (
         <SwipePager
           tabs={[
             { key: 'now', label: 'Now', count: nowItems.length },
@@ -99,6 +114,11 @@ export default function RequestsScreen({ requests, offers = [], onOpenOffer, acc
     </ScrollView>
   );
 }
+
+const tourStyles = StyleSheet.create({
+  badge: { position: 'absolute', top: -9, left: 14, zIndex: 2, backgroundColor: '#001941', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
+});
 
 function fmtScheduledTime(isoStr) {
   if (!isoStr) return '';

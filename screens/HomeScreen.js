@@ -11,6 +11,7 @@ import { finishedAt, formatCurrency, getProviderEarnings, getTodayCompletedStats
 import { useProvider } from '../ProviderContext';
 import { bookingTimeLabel, searchTimeLeft, shortWhen, splitRequests } from '../utils/requestTime';
 import BlueWaveFill from '../components/BlueWaveFill';
+import { tourRef } from '../components/ProviderTour';
 import OnlinePill from '../components/OnlinePill';
 import BellButton from '../components/BellButton';
 
@@ -101,7 +102,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
   );
 }
 
-export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, activeJobList = [], completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, registration = null, payoutsEnabled = true, onGoToProfile, onFinishRegistration, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
+export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, activeJobList = [], completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, registration = null, payoutsEnabled = true, onGoToProfile, onFinishRegistration, onSetUpPayouts, tourExample = false, tourOffer = false, onStartTour, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const todayStats = getTodayCompletedStats(completedOrders, provider?.commissionRate);
@@ -162,10 +163,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   // account before going online.
   // Not sent for review yet (App.js registration, from ProfileScreen).
   const needsSetup = !isDemo && (!!registration || !profileComplete);
-  const isLocked = !isDemo && (verificationStatus !== 'verified' || needsSetup);
+  // Approved but no payouts yet: requests can't reach them (the backend holds them back).
+  const needsPayouts = !isDemo && !needsSetup && verificationStatus === 'verified' && !payoutsEnabled;
+  const isLocked = !isDemo && (verificationStatus !== 'verified' || needsSetup || needsPayouts);
   const status = isLocked
     ? needsSetup
       ? { icon: 'construct-outline', color: '#EA580C', text: 'Finish your registration to go online.' }
+      : needsPayouts
+      ? { icon: 'card-outline', color: '#EA580C', text: 'You’re approved. Set up payouts to go online.' }
       : (verificationStatus === 'pending_review'
       ? { icon: 'time-outline', color: '#EA580C', text: "Account under review. You can go online once it's approved." }
       : verificationStatus === 'suspended'
@@ -191,10 +196,11 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       </View>
         <View style={styles.headerActions}>
           {/* Whether requests come in (components/OnlinePill). */}
+          <View ref={tourRef('online')} collapsable={false}>
           <OnlinePill
             online={online}
             locked={isLocked}
-            onPress={needsSetup ? () => (onFinishRegistration || onGoToProfile)?.() : isLocked ? () => Alert.alert(
+            onPress={needsSetup ? () => (onFinishRegistration || onGoToProfile)?.() : needsPayouts ? () => (onSetUpPayouts || onGoToProfile)?.() : isLocked ? () => Alert.alert(
               verificationStatus === 'suspended' ? 'Account paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Account not verified',
               verificationStatus === 'pending_review'
                 ? "Your account is under review. You can go online once it's approved."
@@ -208,6 +214,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
                 : [{ text: 'Not now', style: 'cancel' }, { text: 'Open profile', onPress: () => onGoToProfile && onGoToProfile() }]
             ) : () => setOnline(!online)}
           />
+          </View>
           {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}
           <BellButton unread={unreadNotifications} onPress={onOpenNotifications} />
         </View>
@@ -219,8 +226,25 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         <Text style={styles.statusText}>{status.text}</Text>
       </View>
 
+      {/* After "Later" on the tour's first card (components/ProviderTour). */}
+      {tourOffer && (
+        <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onStartTour} accessibilityRole="button">
+          <View style={styles.setupBannerIcon}>
+            <AppIcon name="information-circle-outline" size={20} color={ICON.primary} />
+          </View>
+          <View style={styles.setupBannerBody}>
+            <Text style={styles.setupBannerTitle}>Take the tour</Text>
+            <Text style={styles.setupBannerSub}>A 1-minute look at how Pitwell works</Text>
+          </View>
+          <View style={styles.setupBannerBtn}>
+            <Text style={styles.setupBannerBtnText}>Start</Text>
+            <AppIcon name="chevron-forward" size={14} color={ICON.chevron} />
+          </View>
+        </TouchableOpacity>
+      )}
+
       {needsSetup && <ProfileSetupBanner registration={registration} onGoToProfile={onFinishRegistration || onGoToProfile} />}
-      {profileComplete && !isDemo && verificationStatus === 'verified' && !payoutsEnabled && <PayoutsSetupBanner onGoToProfile={onGoToProfile} />}
+      {profileComplete && !isDemo && verificationStatus === 'verified' && !payoutsEnabled && <PayoutsSetupBanner onGoToProfile={onSetUpPayouts || onGoToProfile} />}
 
       {/* Today's revenue: what the provider earned today, the first thing they look for. */}
       <TouchableOpacity style={[styles.revenueCard, !online && !isDemo && styles.revenueCardOffline]} activeOpacity={0.9} onPress={onGoToEarnings}>
@@ -257,6 +281,14 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         <View style={styles.tileLine} />
         <Tile title="Done today" value={isDemo ? 8 : todayStats.count} icon="home-done-today" tint="#16A34A" valueColor="#16A34A" onPress={() => onGoToJobs && onGoToJobs('completed')} />
       </View>
+
+      {/* The tour's example request: drawn here only, nothing on the server. */}
+      {tourExample && (
+        <View ref={tourRef('example')} collapsable={false} pointerEvents="none">
+          <IncomingRequest order={DEMO_INCOMING_REQUEST} accepting={false} onOpen={() => {}} onAccept={() => {}} onDecline={() => {}} allowScheduling={false} />
+          <View style={styles.exampleBadge}><Text style={styles.exampleBadgeText}>Example</Text></View>
+        </View>
+      )}
 
       {/* A new request (and bookings waiting, the demo previews) under the day's figures. */}
       {!!featuredRequest && (
@@ -575,6 +607,8 @@ function Tile({ title, value, icon, tint, valueColor = '#001941', onPress, alert
 }
 
 const styles = StyleSheet.create({
+  exampleBadge: { position: 'absolute', top: -9, left: 14, zIndex: 2, backgroundColor: '#001941', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  exampleBadgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
   container: { flex: 1, backgroundColor: '#020C1A' },
   homeContainer: { backgroundColor: '#FBFCFE' },
   homeTitle: { color: '#001941' },

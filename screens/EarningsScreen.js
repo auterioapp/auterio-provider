@@ -10,6 +10,7 @@ import RevenueBreakdownScreen from './RevenueBreakdownScreen';
 import { finishedAt, formatCurrency, getProviderEarnings, isPaidCancellation } from '../utils/estimateUtils';
 import { getServiceMeta } from '../utils/serviceUtils';
 import { useProvider } from '../ProviderContext';
+import { tourRef } from '../components/ProviderTour';
 import ProblemIcon from '../components/ProblemIcon';
 import { shortWhen } from '../utils/requestTime';
 
@@ -145,7 +146,13 @@ function buildRealData(completedOrders, commissionRate, now = new Date()) {
   return result;
 }
 
-export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = true, completedOrders = [], onOpenJob, onViewAllJobs }) {
+// tourExample: the app tour shows the demo figures, marked Example (components/ProviderTour).
+const tourStyles = StyleSheet.create({
+  badge: { position: 'absolute', top: -9, left: 14, zIndex: 2, backgroundColor: '#001941', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
+  badgeText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800', letterSpacing: 0.3 },
+});
+
+export default function EarningsScreen({ refreshControl, scrollSignal, tourExample = false, isDemo: isDemoAccount = true, completedOrders = [], onOpenJob, onViewAllJobs }) {
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [revenueOpen, setRevenueOpen] = useState(false);
@@ -155,6 +162,7 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
   const [payoutHistoryOpen, setPayoutHistoryOpen] = useState(false);
   const [showPeriodDrop, setShowPeriodDrop] = useState(false);
 
+  const isDemo = isDemoAccount || tourExample;
   const activeData = isDemo ? CHART_DATA : buildRealData(completedOrders, provider?.commissionRate);
   const chartData = activeData[period] || activeData['This week'];
   // The third figure: what went out to the bank or card in the period (Stripe
@@ -226,7 +234,8 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
       {/* Available and pending, the next weekly payout, and Cash out (components/PayoutBalanceCard). */}
       {!isDemo && <PayoutBalanceCard refreshSignal={scrollSignal} onInfo={setPayoutInfo} />}
 
-      <View style={styles.earningsChartWrapper}>
+      <View style={styles.earningsChartWrapper} ref={tourRef('earnings-examples')} collapsable={false} pointerEvents={tourExample ? 'none' : 'auto'}>
+        {tourExample && <View style={tourStyles.badge}><Text style={tourStyles.badgeText}>Example</Text></View>}
         <View style={styles.earningsChartCard}>
           <View style={styles.earningsChartTop}>
             {/* As the design: the block's name, then what was earned in the period

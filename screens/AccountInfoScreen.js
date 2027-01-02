@@ -29,6 +29,8 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
   const [companyName, setCompanyName] = useState('');
   const [shortId, setShortId] = useState('');
   const [verificationStatus, setVerificationStatus] = useState('unverified');
+  // The required documents are sent: the business name is checked against them (backend routes/profiles.js).
+  const [docsSent, setDocsSent] = useState(false);
   const [memberSince, setMemberSince] = useState('');
   const [description, setDescription] = useState('');
   const [logoUrl, setLogoUrl] = useState(null);
@@ -68,7 +70,9 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
       AsyncStorage.getItem('providerUser'),
       AsyncStorage.getItem('@pricing_store'),
       isDemoAccount ? Promise.resolve(null) : authorizedFetch(`${API_URL}/auth/me`).then(response => response.ok ? response.json() : null).catch(() => null),
-    ]).then(([profile, userRaw, pricingRaw, account]) => {
+      isDemoAccount ? Promise.resolve(null) : authorizedFetch(`${API_URL}/profiles/${provider.id}/documents`).then(response => response.ok ? response.json() : null).catch(() => null),
+    ]).then(([profile, userRaw, pricingRaw, account, docs]) => {
+      setDocsSent(!!docs?.summary?.submitted);
       const user = { ...(userRaw ? JSON.parse(userRaw) : {}), ...(account || {}) };
       const pricing = pricingRaw ? JSON.parse(pricingRaw) : {};
       const serverBusinessName = (profile?.businessName || profile?.name || '').trim();
@@ -378,6 +382,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
         shortId={shortId}
         value={shownPage === 'description' ? description : companyName}
         verified={verificationStatus === 'verified' || verificationStatus === 'suspended'}
+        docsSent={docsSent}
         onSaved={handleFieldSaved}
         onClose={() => setPage(null)}
       />

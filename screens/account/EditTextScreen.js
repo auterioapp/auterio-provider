@@ -22,7 +22,8 @@ const FIELDS = {
 // provider profile (PUT /profiles/:id). onSaved({ businessName, initials } | { description }).
 // A verified provider's business name was checked against their documents:
 // the server keeps it, so the screen says how to have it changed.
-export default function EditTextScreen({ visible, mode = 'business', providerId, shortId, value, verified, onSaved, onClose }) {
+// docsSent: the required documents are sent, so the name is locked from then on too.
+export default function EditTextScreen({ visible, mode = 'business', providerId, shortId, value, verified, docsSent, onSaved, onClose }) {
   const field = FIELDS[mode];
   const [input, setInput] = useState(value || '');
   const [busy, setBusy] = useState(false);
@@ -55,7 +56,7 @@ export default function EditTextScreen({ visible, mode = 'business', providerId,
     ? 'Customers see this name when they search. Use the name on your business documents: Pitwell checks it when reviewing your account.'
     : 'Customers read this on your profile before they book.';
 
-  if (mode === 'business' && verified) {
+  if (mode === 'business' && (verified || docsSent)) {
     return (
       <AccountPage visible={visible} title={field.title} onClose={onClose}>
         <Card>
@@ -67,7 +68,9 @@ export default function EditTextScreen({ visible, mode = 'business', providerId,
           <View style={styles.flex}>
             <Text style={styles.lockedTitle}>Checked against your documents</Text>
             <Text style={styles.lockedText}>
-              Your business name was verified by Pitwell, so it can't be changed here. To fix a typo or change it for a new business, contact Pitwell Support with your Provider ID. A new business needs new documents.
+              {verified
+                ? 'Your business name was verified by Pitwell, so it can’t be changed here. To fix a typo or change it for a new business, contact Pitwell Support with your Provider ID. A new business needs new documents.'
+                : 'Your documents are sent, and Pitwell checks this name against them, so it can’t be changed here. To fix a typo, contact Pitwell Support with your Provider ID. A new business needs new documents.'}
             </Text>
           </View>
         </View>
