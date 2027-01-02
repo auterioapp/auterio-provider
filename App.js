@@ -977,8 +977,11 @@ function AppInner() {
     } else if (data.type === 'document_update') {
       syncProviderProfile();
       openDocuments();
-    } else if (data.type === 'verification_update' || data.type === 'auto_offline') {
+    } else if (data.type === 'verification_update' || data.type === 'auto_offline' || data.type === 'presence_offline') {
       syncProviderProfile();
+    } else if (data.type === 'presence_check') {
+      // "Still taking requests?" (backend services/presence.js): opening the app is the answer.
+      showToast("Thanks, you're still online.");
     } else if (data.type === 'new_review') {
       openReviews();
     }
@@ -1039,6 +1042,11 @@ function AppInner() {
       if (data?.type === 'auto_offline') {
         setOnlineState(false);
         showToast("Your working hours are over. You're offline now.", 'info');
+      }
+      // Switched offline because the phone was silent (backend services/presence.js).
+      if (data?.type === 'presence_offline') {
+        setOnlineState(false);
+        showToast("You're offline now. Go online to keep taking requests.", 'info');
       }
       // The customer cancelled: refresh so the job leaves the list right away.
       if (data?.type === 'order_cancelled') {
