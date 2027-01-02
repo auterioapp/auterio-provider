@@ -1,12 +1,10 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-// Sign-up comes in two parts, each counted on its own:
-//   Create account      — 1 email & password, 2 business, 3 phone & code
-//   Set up your profile — 1 type, 2 services, 3 hours, 4 area, 5 review
+// Quick sign-up (Create account): 1 email & password, 2 business, 3 phone & code.
+// The rest is done in the app (Profile → Finish registration).
 // The text and the dots always show the same count.
 export const CREATE_ACCOUNT_STEPS = 3;
-export const PROFILE_STEPS = 6;
 
 // The part's name, "2 of 3", and a dot per step (the current one long).
 export function StepProgress({ title, step, total }) {

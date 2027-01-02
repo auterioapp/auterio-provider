@@ -24,11 +24,12 @@ import AccountInfoScreen from './AccountInfoScreen';
 import { openLegal } from '../legal';
 import ProviderLogo from '../components/ProviderLogo';
 import PayoutsScreen from './PayoutsScreen';
+import FinishRegistrationScreen from './FinishRegistrationScreen';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 import { loadPricing, savePricing } from '../utils/pricingStore';
 
-export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete }) {
+export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, finishSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete, onRegistration }) {
   const { provider, updateProvider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -38,7 +39,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [trustOpen, setTrustOpen] = useState(false);
   // Documents and what the review says (backend GET /profiles/:id/documents).
   const [docInfo, setDocInfo] = useState(null);
-  const [resending, setResending] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
@@ -47,6 +47,9 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [businessOpen, setBusinessOpen] = useState(false);
   const [payoutsOpen, setPayoutsOpen] = useState(false);
   const [accountInfoOpen, setAccountInfoOpen] = useState(false);
+  // "Finish registration" (FinishRegistrationScreen): opened here, from the Home banner and from a blocked action.
+  const [finishOpen, setFinishOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [businessName, setBusinessName] = useState('');
   const [savedRadius, setSavedRadius] = useState(18);
 
@@ -144,6 +147,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   useEffect(() => { if (documentsSignal) setTrustOpen(true); }, [documentsSignal]);
   // A review notification opens Reviews straight away (App.js openReviews).
   useEffect(() => { if (reviewsSignal) setReviewsOpen(true); }, [reviewsSignal]);
+  useEffect(() => { if (finishSignal) setFinishOpen(true); }, [finishSignal]);
 
   // A review decision (push) or a return to the app: the Documents row and the
   // verification card show the new status without reopening Profile.
@@ -157,45 +161,61 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     return () => { pushSub.remove(); appSub.remove(); };
   }, [isDemoAccount, loadProfileData]);
 
+  // What's left of the registration (FinishRegistrationScreen). Service style and
+  // Service area have defaults (mobile, 18 mi), so they count once the provider
+  // confirmed them (profile.setupChecked, backend routes/profiles.js).
+  const checked = profileData?.setupChecked || [];
+  const typeLabel = providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile & Shop';
+  const docsSent = !!docInfo?.summary?.submitted;
+  const registrationItems = [
+    { id: 'style', title: 'Service style', icon: 'profile-business', done: checked.includes('style'),
+      subtitle: checked.includes('style') ? typeLabel : 'Mobile, shop, or both', onPress: () => setBusinessOpen(true) },
+    { id: 'services', title: 'Services & vehicles', icon: 'profile-services', done: servicesCount > 0,
+      subtitle: servicesCount > 0 ? `${servicesCount} ${servicesCount === 1 ? 'service' : 'services'}` : 'What you do and on which vehicles', onPress: () => setServicesOpen(true) },
+    { id: 'hours', title: 'Working hours', icon: 'profile-hours', done: !!hasHours,
+      subtitle: hasHours ? (hoursSummary || 'Set') : 'The days and hours you take jobs', onPress: () => setHoursOpen(true) },
+    { id: 'area', title: 'Service area', icon: 'profile-location', done: checked.includes('area') && hasAddress,
+      subtitle: checked.includes('area') && hasAddress ? (providerType === 'shop' ? profileData?.address : `${savedRadius} mi${profileData?.address ? ' · ' + profileData.address : ''}`) : needsAddress ? 'Your shop address and how far you travel' : 'How far you travel to customers', onPress: () => setRadiusOpen(true) },
+    { id: 'documents', title: 'Documents', icon: 'profile-documents', done: docsSent,
+      subtitle: docsSent ? 'Sent for checking' : docInfo?.summary?.missing?.length ? `Upload ${docInfo.summary.missing.length} required ${docInfo.summary.missing.length === 1 ? 'document' : 'documents'}` : 'Business registration, ID, insurance', onPress: () => setTrustOpen(true) },
+    { id: 'warranty', title: 'Warranty', icon: 'shield-checkmark-outline', optional: true, done: !!profileData?.warranty,
+      subtitle: profileData?.warranty ? 'Set in Services' : 'What you cover and for how long (in Services)', onPress: () => setServicesOpen(true) },
+  ];
+  const needsRegistration = !isDemoAccount && !!profileData && (verificationStatus === 'unverified' || verificationStatus === 'rejected');
+  const regRequired = registrationItems.filter(i => !i.optional);
+  const regDone = regRequired.filter(i => i.done).length;
   useEffect(() => {
-    if (!profileData) return;
-    if (profileComplete && verificationStatus === 'unverified' && !isDemoAccount && docInfo?.summary?.submitted) {
-      authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verificationStatus: 'pending_review' }),
-      })
-        .then(r => r.ok ? r.json() : null)
-        .then(data => {
-          if (data?.verificationStatus) {
-            setVerificationStatus?.(data.verificationStatus);
-            AsyncStorage.setItem('@provider_verification_status', data.verificationStatus);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [profileComplete, verificationStatus, isDemoAccount, profileData, docInfo]);
+    // Home shows it until the profile is sent; a rejected one has its own status there.
+    onRegistration?.(needsRegistration && verificationStatus === 'unverified' ? { done: regDone, total: regRequired.length } : null);
+  }, [needsRegistration, verificationStatus, regDone, regRequired.length]);
 
-  // After a rejection: fixed, then sent again.
-  const sendAgain = async () => {
-    if (!docInfo?.summary?.submitted) { setTrustOpen(true); return; }
-    setResending(true);
+  // Submit for review: the server checks everything again (routes/profiles.js).
+  const submitForReview = async () => {
+    setSubmitting(true);
     try {
       const data = await fetchJson(`${API_URL}/profiles/${provider.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verificationStatus: 'pending_review' }),
+        body: JSON.stringify({ verificationStatus: 'pending_review', setupCompleted: true, profileCompletion: 100 }),
       });
       if (data?.verificationStatus) {
         setVerificationStatus?.(data.verificationStatus);
         AsyncStorage.setItem('@provider_verification_status', data.verificationStatus);
       }
+      await AsyncStorage.setItem('@setup_completed_v1', 'true');
+      setFinishOpen(false);
       loadProfileData();
     } catch (error) {
       Alert.alert('Not sent', error?.message || 'Check your connection and try again.');
     } finally {
-      setResending(false);
+      setSubmitting(false);
     }
+  };
+  const markChecked = (key) => {
+    if (isDemoAccount || checked.includes(key)) return Promise.resolve();
+    return authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ setupChecked: [key] }),
+    }).catch(() => {});
   };
 
   const handleSetOnline = (val) => {
@@ -251,11 +271,10 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     : verificationStatus === 'rejected'
       ? { tone: 'red', icon: 'alert-circle-outline', title: 'Verification not approved',
           text: v.rejectReason || profileData?.rejectReason || 'Check your profile and documents.',
-          action: { label: resending ? 'Sending…' : 'Send again', onPress: sendAgain } }
-    : profileComplete && verificationStatus === 'unverified' && docInfo && !docInfo.summary?.submitted
-      ? { tone: 'amber', icon: 'cloud-upload-outline', title: 'Upload your documents',
-          text: `We check ${docMissing === 1 ? 'one document' : `${docMissing} documents`} before you get requests. A photo or a PDF is fine.`,
-          action: { label: 'Open documents', onPress: () => setTrustOpen(true) } }
+          action: { label: 'Fix and send again', onPress: () => setFinishOpen(true) } }
+    : verificationStatus === 'pending_review'
+      ? { tone: 'blue', icon: 'time-outline', title: 'On review',
+          text: 'We’re checking your profile and documents. You’ll get a notification when you’re approved, then you can go online.', action: null }
     : verificationStatus === 'verified' && changedFields.length
       ? { tone: 'blue', icon: 'time-outline', title: 'Changes in review',
           text: `We’re checking your new ${changedFields.map(f => FIELD_NAMES[f] || f).join(' and ')}. Customers already see it, and you keep getting requests.`, action: null }
@@ -382,12 +401,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
     },
   ];
 
-  const completionSteps = [
-    { label: 'Add at least one service', done: hasServices, action: () => setServicesOpen(true) },
-    { label: 'Set your working hours', done: !!hasHours, action: () => setHoursOpen(true) },
-    ...(needsAddress ? [{ label: 'Add your shop address', done: hasAddress, action: () => setRadiusOpen(true) }] : []),
-  ];
-  const doneCount = completionSteps.filter(s => s.done).length;
 
   return (
     <View style={styles.container}>
@@ -507,7 +520,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             </View>
             <Text style={styles.reviewCardText}>{reviewCard.text}</Text>
             {!!reviewCard.action && (
-              <TouchableOpacity style={styles.reviewCardBtn} activeOpacity={0.85} onPress={reviewCard.action.onPress} disabled={resending}>
+              <TouchableOpacity style={styles.reviewCardBtn} activeOpacity={0.85} onPress={reviewCard.action.onPress}>
                 <Text style={styles.reviewCardBtnText}>{reviewCard.action.label}</Text>
               </TouchableOpacity>
             )}
@@ -515,33 +528,23 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         )}
 
         {/* Completion banner */}
-        {!profileComplete && (
-          <View style={styles.completionCard}>
+        {needsRegistration && verificationStatus !== 'rejected' && (
+          <TouchableOpacity style={styles.completionCard} activeOpacity={0.86} onPress={() => setFinishOpen(true)} accessibilityRole="button" accessibilityLabel={`Finish registration, ${regDone} of ${regRequired.length} done`}>
             <View style={styles.completionHeader}>
-              <AppIcon name="alert-circle-outline" size={20} color="#D97706" />
-              <Text style={styles.completionTitle}>Complete your profile</Text>
-              <Text style={styles.completionCount}>{doneCount}/{completionSteps.length}</Text>
+              <AppIcon name="rocket-outline" size={20} color="#D97706" />
+              <Text style={styles.completionTitle}>Finish registration</Text>
+              <Text style={styles.completionCount}>{regDone}/{regRequired.length}</Text>
             </View>
             <Text style={styles.completionSub}>
-              Finish the steps below to start receiving orders.
+              {regDone === regRequired.length ? 'All set: send your profile for review.' : 'A few steps, then we review your profile and you can take orders.'}
             </Text>
             <View style={styles.progressBarBg}>
-              <View style={[styles.progressBarFill, { width: `${(doneCount / completionSteps.length) * 100}%` }]} />
+              <View style={[styles.progressBarFill, { width: `${(regDone / regRequired.length) * 100}%` }]} />
             </View>
-            {completionSteps.map((step, i) => (
-              <TouchableOpacity key={i} style={styles.completionStep} onPress={step.action} activeOpacity={0.8}>
-                <AppIcon
-                  name={step.done ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={18}
-                  color={step.done ? '#16A34A' : '#D97706'}
-                />
-                <Text style={[styles.completionStepText, step.done && styles.completionStepDone]}>
-                  {step.label}
-                </Text>
-                {!step.done && <AppIcon name="chevron-forward" size={14} color="#D97706" style={{ marginLeft: 'auto' }} />}
-              </TouchableOpacity>
-            ))}
-          </View>
+            <View style={styles.reviewCardBtn}>
+              <Text style={styles.reviewCardBtnText}>{regDone === regRequired.length ? 'Review & submit' : 'Continue'}</Text>
+            </View>
+          </TouchableOpacity>
         )}
 
         {/* Availability toggle */}
@@ -629,6 +632,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       <BusinessProfileScreen
         visible={businessOpen}
         providerType={providerType}
+        confirm={!checked.includes('style') && !isDemoAccount}
         onClose={() => setBusinessOpen(false)}
         onSave={async ({ type }) => {
           if (!isDemoAccount) {
@@ -636,7 +640,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
               const res = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type }),
+                body: JSON.stringify({ type, setupChecked: ['style'] }),
               });
               if (!res.ok) throw new Error('Server error');
             } catch {
@@ -652,6 +656,14 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         }}
       />
       <ReviewsScreen visible={reviewsOpen} onClose={() => setReviewsOpen(false)} isDemo={isDemoAccount} />
+      <FinishRegistrationScreen
+        visible={finishOpen}
+        onClose={() => setFinishOpen(false)}
+        items={registrationItems}
+        onSubmit={submitForReview}
+        submitting={submitting}
+        status={verificationStatus}
+      />
       <PayoutsScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemoAccount} />
       <ServicesScreen visible={servicesOpen} onClose={() => { setServicesOpen(false); loadProfileData(); }} isDemoAccount={isDemoAccount} />
       <DocumentsScreen visible={trustOpen} onClose={() => { setTrustOpen(false); loadProfileData(); }} providerId={provider.id} isDemo={isDemoAccount} />
@@ -670,7 +682,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       <ServiceRadiusScreen
         visible={radiusOpen}
         onClose={() => { setRadiusOpen(false); loadProfileData(); }}
-        onSave={r => setSavedRadius(r)}
+        onSave={r => { setSavedRadius(r); markChecked('area').then(loadProfileData); }}
         isDemoAccount={isDemoAccount}
         providerType={providerType}
       />

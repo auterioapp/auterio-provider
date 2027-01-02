@@ -62,18 +62,20 @@ const DEMO_ACTIVITY = [
   { icon: 'checkmark-done', color: ICON.success, title: 'Job completed', meta: 'Battery Replacement - Job #12341', value: '$125.00' },
 ];
 
-function ProfileSetupBanner({ onGoToProfile }) {
+// Until the profile is sent for review: how much of the registration is done.
+function ProfileSetupBanner({ onGoToProfile, registration }) {
+  const all = registration && registration.done === registration.total;
   return (
-    <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onGoToProfile}>
+    <TouchableOpacity style={styles.setupBanner} activeOpacity={0.88} onPress={onGoToProfile} accessibilityRole="button">
       <View style={styles.setupBannerIcon}>
         <AppIcon name="rocket-outline" size={20} color={ICON.primary} />
       </View>
       <View style={styles.setupBannerBody}>
-        <Text style={styles.setupBannerTitle}>Finish setting up your profile</Text>
-        <Text style={styles.setupBannerSub}>Add services & hours to start receiving orders</Text>
+        <Text style={styles.setupBannerTitle}>Finish registration</Text>
+        <Text style={styles.setupBannerSub}>{registration ? (all ? 'All set: send your profile for review' : `${registration.done} of ${registration.total} done · then we review it`) : 'A few steps, then we review your profile'}</Text>
       </View>
       <View style={styles.setupBannerBtn}>
-        <Text style={styles.setupBannerBtnText}>Set up</Text>
+        <Text style={styles.setupBannerBtnText}>{all ? 'Send' : 'Continue'}</Text>
         <AppIcon name="chevron-forward" size={14} color={ICON.chevron} />
       </View>
     </TouchableOpacity>
@@ -99,7 +101,7 @@ function PayoutsSetupBanner({ onGoToProfile }) {
   );
 }
 
-export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, activeJobList = [], completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, payoutsEnabled = true, onGoToProfile, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
+export default function HomeScreen({ online, setOnline, requests = [], requestAnim, acceptingId, pendingCount, activeJobs, activeJobList = [], completedOrders = [], scheduledJobs = [], onOpenRequest, onViewAll, allowScheduling, onAccept, onDecline, refreshControl, scrollSignal, verificationStatus, isDemo, profileComplete, registration = null, payoutsEnabled = true, onGoToProfile, onFinishRegistration, onGoToEarnings, onGoToJobs, unreadNotifications = 0, onOpenNotifications }) {
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const todayStats = getTodayCompletedStats(completedOrders, provider?.commissionRate);
@@ -158,11 +160,12 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
   const showDemoPromo = isDemo && !hasRealRequests && !showDemoRequest && !showDemoBooking;
   // The same rule as Availability in Profile: a finished profile and a verified
   // account before going online.
-  const needsSetup = !isDemo && !profileComplete;
+  // Not sent for review yet (App.js registration, from ProfileScreen).
+  const needsSetup = !isDemo && (!!registration || !profileComplete);
   const isLocked = !isDemo && (verificationStatus !== 'verified' || needsSetup);
   const status = isLocked
     ? needsSetup
-      ? { icon: 'construct-outline', color: '#EA580C', text: 'Finish setting up your profile to go online.' }
+      ? { icon: 'construct-outline', color: '#EA580C', text: 'Finish your registration to go online.' }
       : (verificationStatus === 'pending_review'
       ? { icon: 'time-outline', color: '#EA580C', text: "Account under review. You can go online once it's approved." }
       : verificationStatus === 'suspended'
@@ -191,7 +194,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           <OnlinePill
             online={online}
             locked={isLocked}
-            onPress={needsSetup ? () => onGoToProfile && onGoToProfile() : isLocked ? () => Alert.alert(
+            onPress={needsSetup ? () => (onFinishRegistration || onGoToProfile)?.() : isLocked ? () => Alert.alert(
               verificationStatus === 'suspended' ? 'Account paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Account not verified',
               verificationStatus === 'pending_review'
                 ? "Your account is under review. You can go online once it's approved."
@@ -216,7 +219,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
         <Text style={styles.statusText}>{status.text}</Text>
       </View>
 
-      {!profileComplete && !isDemo && <ProfileSetupBanner onGoToProfile={onGoToProfile} />}
+      {needsSetup && <ProfileSetupBanner registration={registration} onGoToProfile={onFinishRegistration || onGoToProfile} />}
       {profileComplete && !isDemo && verificationStatus === 'verified' && !payoutsEnabled && <PayoutsSetupBanner onGoToProfile={onGoToProfile} />}
 
       {/* Today's revenue: what the provider earned today, the first thing they look for. */}

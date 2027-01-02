@@ -13,8 +13,6 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import WelcomeScreen from './screens/WelcomeScreen';
 import AuthScreen from './screens/AuthScreen';
 import BusinessInfoScreen from './screens/BusinessInfoScreen';
-import ProviderSetupScreen from './screens/ProviderSetupScreen';
-import SetupSuccessScreen from './screens/SetupSuccessScreen';
 import PhoneCodeScreen from './screens/PhoneCodeScreen';
 import HomeScreen from './screens/HomeScreen';
 import EarningsScreen from './screens/EarningsScreen';
@@ -401,25 +399,13 @@ function AppInner() {
   // Mirrors profile.payoutsEnabled; the backend withholds requests until Stripe payouts are set up.
   const [payoutsEnabled, setPayoutsEnabled] = useState(true);
   const profileCompleteRef = useRef(false);
-  const reminderIndexRef = useRef(0);
 
-  const PROFILE_REMINDER_MESSAGES = [
-    'Almost there! Add your services to start receiving orders.',
-    'Set your working hours and unlock incoming requests.',
-    'Complete your profile — providers earn more with a full setup.',
-    'Finish setup in under 2 minutes and get your first order today.',
-  ];
-
-  useEffect(() => {
-    if (profileCompleteRef.current || isDemo) return;
-    const interval = setInterval(() => {
-      if (profileCompleteRef.current || isDemo) return;
-      const msg = PROFILE_REMINDER_MESSAGES[reminderIndexRef.current % PROFILE_REMINDER_MESSAGES.length];
-      reminderIndexRef.current += 1;
-      showToast(msg, 'info');
-    }, 20 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [isDemo]);
+  // What's left of the registration ({ done, total }, from ProfileScreen), or null
+  // once it's sent. The Home banner shows it; the banner and a blocked action
+  // open Finish registration (ProfileScreen finishSignal).
+  const [registration, setRegistration] = useState(null);
+  const [finishSignal, setFinishSignal] = useState(0);
+  const openFinishRegistration = () => { setActiveScreen('profile'); setActiveTab('profile'); setFinishSignal(n => n + 1); };
 
   const loadProviderJobsFromBackend = async (providerId) => {
     try {
@@ -506,8 +492,10 @@ function AppInner() {
           loadProviderJobsFromBackend(providerId);
           registerPushToken(providerId);
         }
+        // Quick sign-up: the rest of the registration is done from inside the app
+        // (Profile → Finish registration).
         if (needsBusinessInfo) setAuthState('business-info-existing');
-        else setAuthState(demo || setupDone || serverSetupDone ? 'app' : 'setup');
+        else setAuthState('app');
       } else {
         setAuthState('welcome');
       }
@@ -586,7 +574,7 @@ function AppInner() {
           || !String(profile?.contactName || '').trim();
       } catch {}
       if (!isRegister && needsBusinessInfo) setAuthState('business-info-existing');
-      else setAuthState(isRegister || (setupDone !== 'true' && !serverSetupDone) ? 'setup' : 'app');
+      else setAuthState('app');
     }
   };
 
@@ -722,7 +710,7 @@ function AppInner() {
       }));
       const pricing = await loadPricing();
       await savePricing({ ...pricing, businessName: displayBusinessName });
-      setAuthState('setup');
+      setAuthState('app');
     } catch (error) {
       Alert.alert('Could not save business information', error.message || 'Please try again.');
     } finally {
@@ -1241,11 +1229,11 @@ function AppInner() {
   const guardProfileComplete = () => {
     if (profileCompleteRef.current || isDemo) return true;
     Alert.alert(
-      'Profile not complete',
-      'Add your services and working hours to start accepting orders. It only takes a minute!',
+      'Finish your registration',
+      'Complete your profile and send it for review. Once it’s approved, you can take orders.',
       [
         { text: 'Not now', style: 'cancel' },
-        { text: 'Set up profile', onPress: () => { setActiveScreen('profile'); setActiveTab('profile'); } },
+        { text: 'Continue', onPress: openFinishRegistration },
       ]
     );
     return false;
@@ -1797,39 +1785,6 @@ function AppInner() {
     );
   }
 
-  if (authState === 'setup') {
-    return (
-      <SafeAreaProvider>
-        <ProviderSetupScreen
-          onComplete={async () => {
-            const profile = await fetchJson(`${API_URL}/profiles/${provider.id}`, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                profileCompletion: 100,
-                setupCompleted: true,
-                verificationStatus: 'pending_review',
-                lastActivityAt: new Date().toISOString(),
-              }),
-            });
-            const nextStatus = profile?.verificationStatus || 'pending_review';
-            await AsyncStorage.setItem('@setup_completed_v1', 'true');
-            await AsyncStorage.setItem('@provider_verification_status', nextStatus);
-            setVerificationStatus(nextStatus);
-            setAuthState('setup-success');
-          }}
-        />
-      </SafeAreaProvider>
-    );
-  }
-
-  if (authState === 'setup-success') {
-    return (
-      <SafeAreaProvider>
-        <SetupSuccessScreen onContinue={() => setAuthState('app')} />
-      </SafeAreaProvider>
-    );
-  }
 
   return (
     <SafeAreaProvider>
@@ -1859,8 +1814,10 @@ function AppInner() {
               verificationStatus={verificationStatus}
               isDemo={isDemo}
               profileComplete={profileComplete}
+              registration={registration}
               payoutsEnabled={payoutsEnabled}
               onGoToProfile={() => { setActiveScreen('profile'); setActiveTab('profile'); }}
+              onFinishRegistration={openFinishRegistration}
               onGoToEarnings={() => selectTabAt(TABS.findIndex(t => t.key === 'earnings'))}
               onGoToJobs={(tab) => { setJobsInitialTab({ tab, nonce: Date.now() }); selectTabAt(TABS.findIndex(t => t.key === 'jobs')); }}
               unreadNotifications={unreadNotifications}
@@ -1905,7 +1862,7 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
-            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
+            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
           </View>
         </View>
 

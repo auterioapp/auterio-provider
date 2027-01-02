@@ -14,7 +14,8 @@ const TYPES = [
 ];
 const BLUE = '#0053AD';
 
-export default function BusinessProfileScreen({ visible, providerType, onClose, onSave }) {
+// confirm: during Finish registration the current choice can be confirmed as it is.
+export default function BusinessProfileScreen({ visible, providerType, onClose, onSave, confirm }) {
   const [type, setType] = useState(providerType || 'mobile');
   const [saving, setSaving] = useState(false);
   const [modalVisible, setModalVisible] = useState(visible);
@@ -42,7 +43,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
   // Picking a card only selects it; Save changes sends it (the parent closes
   // this screen when the save works and shows an alert when it doesn't).
   const save = async () => {
-    if (type === saved || saving) return;
+    if ((type === saved && !confirm) || saving) return;
     setSaving(true);
     await onSave({ type });
     setSaving(false);
@@ -98,7 +99,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
           </View>
         </ScrollView>
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <MainButton label="Save changes" onPress={save} disabled={type === saved} busy={saving} />
+          <MainButton label={confirm && type === saved ? 'Confirm' : 'Save changes'} onPress={save} disabled={type === saved && !confirm} busy={saving} />
         </View>
       </KeyboardAvoidingView>
       </Animated.View>
