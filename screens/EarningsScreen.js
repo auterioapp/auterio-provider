@@ -13,7 +13,19 @@ import { useProvider } from '../ProviderContext';
 import ProblemIcon from '../components/ProblemIcon';
 import { shortWhen } from '../utils/requestTime';
 
-const EARN_PERIODS = ['Today', 'This Week', 'This Month'];
+// The three figures under the chart share a row, a third each: a sum shows its
+// size, not its cents, so all three stay one size and never cut off. Under
+// $1,000 with cents ($845.50), then whole dollars ($12,346), from $100,000 short
+// ($123.5K, $1.3M). The exact sums are in the total above the chart and the transactions.
+export function compactMoney(value) {
+  const n = Number(value) || 0;
+  if (Math.abs(n) >= 1000000) return `$${(n / 1000000).toFixed(1).replace(/\.0$/, '')}M`;
+  if (Math.abs(n) >= 100000) return `$${(n / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+  if (Math.abs(n) >= 1000) return `$${Math.round(n).toLocaleString('en-US')}`;
+  return formatCurrency(n);
+}
+
+const EARN_PERIODS = ['Today', 'This week', 'This month'];
 
 const CHART_DATA = {
   Today: {
@@ -26,12 +38,12 @@ const CHART_DATA = {
     trend: '+3 jobs vs yesterday',
     trendUp: true,
     kpis: [
-      { label: 'Completed Jobs', value: '3',    icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
-      { label: 'Avg Ticket',     value: '$148', icon: 'ticket-outline',    color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
-      { label: 'Online Hours',   value: '6h',   icon: 'time-outline',      color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
+      { label: 'Completed jobs', value: '3',    icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
+      { label: 'Avg ticket',     value: '$148', icon: 'ticket-outline',    color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
+      { label: 'Online hours',   value: '6h',   icon: 'time-outline',      color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
     ],
   },
-  'This Week': {
+  'This week': {
     values: [620, 1180, 760, 1120, 960, 1320, 1500],
     labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     chartMax: 1500,
@@ -41,12 +53,12 @@ const CHART_DATA = {
     trend: '18% vs last week',
     trendUp: true,
     kpis: [
-      { label: 'Completed Jobs', value: '42',   icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
-      { label: 'Avg Ticket',     value: '$102', icon: 'ticket-outline',    color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
-      { label: 'Online Hours',   value: '34h',  icon: 'time-outline',      color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
+      { label: 'Completed jobs', value: '42',   icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
+      { label: 'Avg ticket',     value: '$102', icon: 'ticket-outline',    color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
+      { label: 'Online hours',   value: '34h',  icon: 'time-outline',      color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
     ],
   },
-  'This Month': {
+  'This month': {
     values: [2100, 1800, 2400, 1950, 2800, 3100, 3020],
     labels: ['Jun 1', '5', '9', '13', '17', '21', '25'],
     chartMax: 3200,
@@ -56,9 +68,9 @@ const CHART_DATA = {
     trend: '12% vs last month',
     trendUp: true,
     kpis: [
-      { label: 'Completed Jobs', value: '168',  icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
-      { label: 'Avg Ticket',     value: '$102', icon: 'ticket-outline',    color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
-      { label: 'Online Hours',   value: '136h', icon: 'time-outline',      color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
+      { label: 'Completed jobs', value: '168',  icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
+      { label: 'Avg ticket',     value: '$102', icon: 'ticket-outline',    color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
+      { label: 'Online hours',   value: '136h', icon: 'time-outline',      color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
     ],
   },
 };
@@ -69,8 +81,8 @@ const CHART_DATA = {
 // When a period starts (Monday for the week, as payouts and the chart).
 function periodStart(name, now = new Date()) {
   const start = new Date(now); start.setHours(0, 0, 0, 0);
-  if (name === 'This Week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  if (name === 'This Month') start.setDate(1);
+  if (name === 'This week') start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  if (name === 'This month') start.setDate(1);
   return start;
 }
 
@@ -92,8 +104,8 @@ function buildRealData(completedOrders, commissionRate, now = new Date()) {
 
   const periods = {
     Today: { start: startOfToday, labels: ['6A', '9A', '12P', '3P', '6P', '9P'], index: (d) => Math.max(0, Math.min(5, Math.floor((d.getHours() - 6) / 3))) },
-    'This Week': { start: startOfWeek, labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], index: (d) => (d.getDay() + 6) % 7 },
-    'This Month': {
+    'This week': { start: startOfWeek, labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], index: (d) => (d.getDay() + 6) % 7 },
+    'This month': {
       start: startOfMonth,
       labels: Array.from({ length: Math.ceil(daysInMonth / 5) > 6 ? 6 : Math.ceil(daysInMonth / 5) }, (_, i) => (i === 0 ? `${monthName} 1` : String(i * 5 + 1))),
       index: (d) => Math.min(5, Math.floor((d.getDate() - 1) / 5)),
@@ -102,9 +114,9 @@ function buildRealData(completedOrders, commissionRate, now = new Date()) {
 
   const fmt = (n) => (n >= 1000 ? `$${(n / 1000).toFixed(1)}K` : `$${n.toFixed(0)}`);
   const makeKpis = (orders, total) => [
-    { label: 'Completed Jobs', value: String(orders.length), icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
-    { label: 'Avg Ticket', value: orders.length ? formatCurrency(total / orders.length) : '$0.00', icon: 'ticket-outline', color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
-    { label: 'Total Earned', value: fmt(total), icon: 'cash-outline', color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
+    { label: 'Completed jobs', value: String(orders.length), raw: orders.length, icon: 'briefcase-outline', color: '#0053AD', bg: 'rgba(0,83,173,0.10)' },
+    { label: 'Avg ticket', value: orders.length ? formatCurrency(total / orders.length) : '$0.00', raw: orders.length ? total / orders.length : 0, icon: 'ticket-outline', color: '#008DDC', bg: 'rgba(0,141,220,0.10)' },
+    { label: 'Total earned', value: fmt(total), icon: 'cash-outline', color: '#16A34A', bg: 'rgba(22,163,74,0.10)' },
   ];
 
   const result = {};
@@ -137,22 +149,22 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
   const { provider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [revenueOpen, setRevenueOpen] = useState(false);
-  const [period, setPeriod] = useState('This Week');
+  const [period, setPeriod] = useState('This week');
   // Stripe's balance and payouts (from the balance card above): what was paid out in the period.
   const [payoutInfo, setPayoutInfo] = useState(null);
   const [payoutHistoryOpen, setPayoutHistoryOpen] = useState(false);
   const [showPeriodDrop, setShowPeriodDrop] = useState(false);
 
   const activeData = isDemo ? CHART_DATA : buildRealData(completedOrders, provider?.commissionRate);
-  const chartData = activeData[period] || activeData['This Week'];
+  const chartData = activeData[period] || activeData['This week'];
   // The third figure: what went out to the bank or card in the period (Stripe
   // payouts on their way or arrived), instead of repeating the total above.
   // As the design: blue icons on light blue squares.
   const BLUE = '#0053AD';
   const figures = isDemo ? chartData.kpis : [
-    { label: 'Jobs', value: chartData.kpis[0].value, icon: 'tab-jobs-outline', color: BLUE },
-    { label: 'Avg. per job', value: chartData.kpis[1].value, icon: 'tab-earnings-outline', color: BLUE },
-    { label: 'Paid out', value: formatCurrency(paidOutIn(payoutInfo?.payouts, period)), icon: 'profile-payout', color: BLUE },
+    { label: 'Jobs', value: (Number(chartData.kpis[0].raw) || 0).toLocaleString('en-US'), icon: 'tab-jobs-outline', color: BLUE },
+    { label: 'Avg. per job', value: compactMoney(chartData.kpis[1].raw), icon: 'tab-earnings-outline', color: BLUE },
+    { label: 'Paid out', value: compactMoney(paidOutIn(payoutInfo?.payouts, period)), icon: 'profile-payout', color: BLUE },
   ];
 
 
@@ -199,9 +211,9 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
   });
 
   const payouts = [
-    { date: 'Jun 18, 2024', meta: 'Bank Deposit', amount: '$1,750.00' },
-    { date: 'Jun 11, 2024', meta: 'Bank Deposit', amount: '$2,040.00' },
-    { date: 'Jun 4, 2024', meta: 'Bank Deposit', amount: '$1,890.00' },
+    { date: 'Jun 18, 2024', meta: 'Bank deposit', amount: '$1,750.00' },
+    { date: 'Jun 11, 2024', meta: 'Bank deposit', amount: '$2,040.00' },
+    { date: 'Jun 4, 2024', meta: 'Bank deposit', amount: '$1,890.00' },
   ];
 
   return (
@@ -245,7 +257,6 @@ export default function EarningsScreen({ refreshControl, scrollSignal, isDemo = 
                 left edge, the last at its right, thin lines between them. */}
             {figures.map((item, index) => (
               <Fragment key={item.label}>
-              {index > 0 && <View style={styles.earningsKpiLine} />}
               <View style={[styles.earningsKpiItem, index === 0 && styles.earningsKpiFirst, index === figures.length - 1 && styles.earningsKpiLast]}>
                 {/* As the figures on Home: the line icon on its own, no square. */}
                 <View style={styles.earningsKpiIcon}>
@@ -417,7 +428,6 @@ const styles = StyleSheet.create({
   earningsKpiFirst: { justifyContent: 'flex-start', paddingLeft: 0 },
   earningsKpiLast: { justifyContent: 'flex-end', paddingRight: 0 },
   earningsKpiItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 4 },
-  earningsKpiLine: { width: 1, alignSelf: 'stretch', marginVertical: 2, backgroundColor: '#E1E4E8' },
   earningsKpiIcon: { width: 28, height: 34, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   earningsKpiText: { flexShrink: 1, minWidth: 0 },
   earningsKpiValue: { color: '#001941', fontSize: 16, lineHeight: 20, fontWeight: '800' },
@@ -426,7 +436,7 @@ const styles = StyleSheet.create({
   breakdownBtnText: { color: '#001941', fontSize: 14, fontWeight: '700' },
   nextPayoutRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
   nextPayoutText: { color: '#5E646D', fontSize: 10, lineHeight: 13, fontWeight: '600' },
-  earningsListBlock: { marginBottom: 16 },
+  earningsListBlock: { marginTop: 12, marginBottom: 16 },
   earningsListCard: { borderRadius: 16, borderWidth: 1, borderColor: '#EEF1F5', backgroundColor: '#FFFFFF', paddingHorizontal: 14, shadowColor: '#0B2545', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   earningsListHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 10, paddingHorizontal: 2 },
   earningsListTitle: { color: '#001941', fontSize: 16, lineHeight: 21, fontWeight: '700' },

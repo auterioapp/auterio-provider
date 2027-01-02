@@ -11,7 +11,7 @@ export default function ErrorState({
   icon = 'alert-circle-outline',
   title = 'Something went wrong',
   description,
-  ctaLabel = 'Try Again',
+  ctaLabel = 'Try again',
   onPressCta,
 }) {
   return (

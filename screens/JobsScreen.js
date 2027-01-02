@@ -65,7 +65,7 @@ export default function JobsScreen({ jobs, jobWorkflows = {}, onOpen, refreshCon
       <View>
         <View style={styles.jobsSectionHeader}>
           <Text style={styles.jobsSectionTitle}>
-            {tabKey === 'scheduled' ? `Scheduled Jobs (${pageJobs.length})` : tabKey === 'completed' ? 'Completed Jobs' : 'Active Jobs'}
+            {tabKey === 'scheduled' ? `Scheduled jobs (${pageJobs.length})` : tabKey === 'completed' ? 'Completed jobs' : 'Active jobs'}
           </Text>
         </View>
 
@@ -206,11 +206,11 @@ function getRequestedService(job) {
 }
 
 const SHOP_STATUS_BADGE = {
-  checked_in:       { label: 'Checked In',      color: '#008DDC' },
+  checked_in:       { label: 'Checked in',      color: '#008DDC' },
   inspection:       { label: 'Working',          color: '#0053AD' },
-  estimate:         { label: 'Build Estimate',   color: '#0053AD' },
-  waiting_approval: { label: 'Waiting Approval', color: '#1F6BFF' },
-  in_progress:      { label: 'In Progress',      color: '#008DDC' },
+  estimate:         { label: 'Build estimate',   color: '#0053AD' },
+  waiting_approval: { label: 'Waiting approval', color: '#1F6BFF' },
+  in_progress:      { label: 'In progress',      color: '#008DDC' },
   completed:        { label: 'Completed',        color: '#22C55E' },
 };
 

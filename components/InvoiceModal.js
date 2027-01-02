@@ -5,6 +5,7 @@ import { Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold } from '@exp
 import { invoiceFromOrder } from '../utils/invoiceData';
 import { formatCurrency } from '../utils/estimateUtils';
 import { shareInvoicePdf } from './invoicePdf';
+import { PaymentLogo, hasPaymentLogo } from './PaymentLogo';
 
 // The invoice as a document: the PITWELL mark on top, who it's issued to and
 // its number and date, the provider who issues it (the seller) and the vehicle,
@@ -104,7 +105,7 @@ export default function InvoiceModal({ visible, order, onClose }) {
             {/* The table. */}
             <View style={s.tableHead}>
               <Text style={[s.th, s.colDesc]}>Description</Text>
-              <Text style={[s.th, s.colUnit]}>Unit Price</Text>
+              <Text style={[s.th, s.colUnit]}>Unit price</Text>
               <Text style={[s.th, s.colQty]}>Qty</Text>
               <Text style={[s.th, s.colTotal]}>Total</Text>
             </View>
@@ -150,7 +151,14 @@ export default function InvoiceModal({ visible, order, onClose }) {
             <View style={s.footRow}>
               <View style={s.footCol}>
                 <Text style={s.caption}>Payment</Text>
-                <Text style={s.text}>{invoice.paymentMethod}{invoice.date && paid ? ` · ${invoice.date}` : ''}</Text>
+                {invoice.paymentLast4 && invoice.paymentLogos?.length && invoice.paymentLogos.every(hasPaymentLogo) ? (
+                  <View style={s.payRow} accessibilityLabel={invoice.paymentMethod}>
+                    {invoice.paymentLogos.map(id => <PaymentLogo key={id} id={id} height={id === 'amex' ? 18 : 12} maxWidth={56} />)}
+                    <Text style={s.text}>••••{invoice.paymentLast4}{invoice.date && paid ? ` · ${invoice.date}` : ''}</Text>
+                  </View>
+                ) : (
+                  <Text style={s.text}>{invoice.paymentMethod}{invoice.date && paid ? ` · ${invoice.date}` : ''}</Text>
+                )}
                 <Text style={[s.status, paid ? s.statusPaid : unpaid ? s.statusUnpaid : s.statusNone]}>{invoice.status.label}</Text>
                 {!!invoice.warranty && (
                   <>
@@ -192,6 +200,7 @@ const medium = 'Poppins_500Medium';
 const bold = 'Poppins_600SemiBold';
 
 const s = StyleSheet.create({
+  payRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   overlay: { flex: 1, justifyContent: 'flex-end', padding: 12, paddingBottom: Platform.OS === 'ios' ? 36 : 14, backgroundColor: 'rgba(0,0,0,0.55)' },
   paper: { height: '94%', borderRadius: 18, backgroundColor: '#FFFFFF', overflow: 'hidden' },
   topBar: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 },

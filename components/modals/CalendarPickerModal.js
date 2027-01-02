@@ -95,7 +95,7 @@ function CalendarPickerModal({ visible, onClose, onSelect }) {
             {/* Time picker — shows after date selected */}
             {!!pickedDate && (
               <>
-                <Text style={calStyles.timeSectionLabel}>Select Time</Text>
+                <Text style={calStyles.timeSectionLabel}>Select time</Text>
                 <View style={calStyles.timesGrid}>
                   {timeRows.map((row, ri) => (
                     <View key={ri} style={calStyles.timeRow}>

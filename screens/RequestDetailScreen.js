@@ -138,7 +138,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
       value: String(item.value),
     }));
   const locationRows = [
-    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
+    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup location' : 'Service location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#EF4444', label: 'Drop-off Location', value: dropoffAddress }] : []),
     // Distance and payout are in the summary card at the top.
   ];
@@ -149,7 +149,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
         <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={styles.requestHeaderIconBtn}>
           <Ionicons name="close" size={24} color="#001941" />
         </TouchableOpacity>
-        <Text style={styles.requestHeaderTitle}>New Request</Text>
+        <Text style={styles.requestHeaderTitle}>New request</Text>
         <View style={styles.requestHeaderIconBtn} />
       </View>
 
@@ -178,7 +178,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
             <Ionicons name="shield-checkmark-outline" size={22} color="#0053AD" />
           </View>
           <View style={styles.verifiedInfo}>
-            <Text style={styles.verifiedTitle} numberOfLines={1}>{isCustomerVerified ? 'Verified Customer' : 'Customer'}</Text>
+            <Text style={styles.verifiedTitle} numberOfLines={1}>{isCustomerVerified ? 'Verified customer' : 'Customer'}</Text>
             {isCustomerVerified && (
               <View style={[styles.trustedLine, styles.verifiedTrustedLine]}>
                 <Ionicons name="shield-checkmark-outline" size={15} color="#0053AD" />
@@ -207,14 +207,14 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
           </View>
           <View style={styles.vehicleMetaBox}>
             <View style={styles.requestSpecRow}>
-              <Text style={styles.requestSpecLabel}>Service Type</Text>
+              <Text style={styles.requestSpecLabel}>Service type</Text>
               <Text style={styles.requestSpecValue} numberOfLines={1}>{title}</Text>
             </View>
           </View>
         </View>
 
         <View style={styles.requestBriefCard}>
-          <Text style={styles.jobDetailHeading}>Job Details</Text>
+          <Text style={styles.jobDetailHeading}>Job details</Text>
 
           {/* The customer's note and photos, folded to one line; tap to read and see them. */}
           <View style={styles.noteBlock}>
@@ -253,7 +253,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
                 <View style={[styles.requestInfoIcon, { backgroundColor: '#0053AD' + '18' }]}>
                   <Ionicons name="clipboard-outline" size={16} color="#0053AD" />
                 </View>
-                <Text style={[styles.jobDetailSectionLabel, styles.jobDetailTitle]} numberOfLines={1}>Customer Diagnostic</Text>
+                <Text style={[styles.jobDetailSectionLabel, styles.jobDetailTitle]} numberOfLines={1}>Customer diagnostic</Text>
               </View>
               <View style={styles.diagnosticIndent}>
                 {intakeRows.map(row => (
@@ -301,7 +301,7 @@ export default function RequestDetailScreen({ order, accepting, providerType = '
           )}
           {isShopOrder && (
             <TouchableOpacity style={styles.largeScheduleButton} onPress={() => onSchedule && onSchedule(order)} activeOpacity={0.84}>
-              <Text style={styles.largeScheduleTitle}>Book Appointment</Text>
+              <Text style={styles.largeScheduleTitle}>Book appointment</Text>
               <Text style={styles.largeScheduleSubtitle}>Pick a date & time</Text>
             </TouchableOpacity>
           )}

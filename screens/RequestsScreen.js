@@ -218,7 +218,7 @@ function RequestCard({ order, offer = false, onOpenOffer, clock, accepting, onAc
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnSchedule} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onCounter && onCounter(order); }}>
               <AppIcon name="swap-horizontal-outline" size={14} color="#008DDC" />
-              <Text style={styles.cardBtnScheduleText}>Suggest Time</Text>
+              <Text style={styles.cardBtnScheduleText}>Suggest time</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.cardBtnConfirm} activeOpacity={0.82} onPress={(e) => { e.stopPropagation(); onScheduleAccept && onScheduleAccept(order); }}>
               <AppIcon name="checkmark-circle-outline" size={14} color="#FFFFFF" />

@@ -9,9 +9,9 @@ const MUTED = '#5E646D';
 
 // What a provider gets, in three columns.
 const PERKS = [
-  { icon: 'people-outline', title: 'More Jobs', text: 'Find customers nearby' },
-  { icon: 'calendar-outline', title: 'Easy Booking', text: 'Manage your schedule' },
-  { icon: 'wallet-outline', title: 'Fast Payouts', text: 'Get paid with ease' },
+  { icon: 'people-outline', title: 'More jobs', text: 'Find customers nearby' },
+  { icon: 'calendar-outline', title: 'Easy booking', text: 'Manage your schedule' },
+  { icon: 'wallet-outline', title: 'Fast payouts', text: 'Get paid with ease' },
 ];
 
 // A soft brush stroke under "business." in the title.
@@ -101,12 +101,12 @@ export default function WelcomeScreen({ onSignIn, onSignUp }) {
         <TouchableOpacity style={styles.primaryBtn} onPress={onSignUp} activeOpacity={0.88} accessibilityRole="button">
           <ButtonFill />
           <Ionicons name="person-add-outline" size={22} color="#FFFFFF" />
-          <Text style={styles.primaryText}>Get Started</Text>
+          <Text style={styles.primaryText}>Get started</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={styles.secondaryBtn} onPress={onSignIn} activeOpacity={0.85} accessibilityRole="button">
           <Ionicons name="log-in-outline" size={22} color={NAVY} />
-          <Text style={styles.secondaryText}>Sign In</Text>
+          <Text style={styles.secondaryText}>Sign in</Text>
         </TouchableOpacity>
 
         <View style={styles.footer}>

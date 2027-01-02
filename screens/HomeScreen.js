@@ -202,7 +202,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
                 : 'Upload your documents in Profile to activate your account and go online.',
               verificationStatus === 'pending_review'
                 ? [{ text: 'OK' }]
-                : [{ text: 'Not now', style: 'cancel' }, { text: 'Open Profile', onPress: () => onGoToProfile && onGoToProfile() }]
+                : [{ text: 'Not now', style: 'cancel' }, { text: 'Open profile', onPress: () => onGoToProfile && onGoToProfile() }]
             ) : () => setOnline(!online)}
           />
           {/* The bell: notifications (screens/NotificationsScreen), with the unread count. */}
@@ -223,7 +223,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       <TouchableOpacity style={[styles.revenueCard, !online && !isDemo && styles.revenueCardOffline]} activeOpacity={0.9} onPress={onGoToEarnings}>
         <BlueWaveFill />
         <View style={styles.revenueBody}>
-          <Text style={styles.revenueLabel}>Today's Revenue</Text>
+          <Text style={styles.revenueLabel}>Today's revenue</Text>
           <Text style={styles.revenueValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
             {isDemo ? '$1,240.00' : formatCurrency(todayStats.total)}
           </Text>
@@ -350,7 +350,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
       {(isDemo || scheduledJobs.length > 0) && (
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Today's Schedule</Text>
+          <Text style={styles.sectionTitle}>Today's schedule</Text>
         </View>
         {isDemo ? DEMO_SCHEDULE.map((item, index) => (
           <View key={item.time} style={[styles.scheduleRow, index < DEMO_SCHEDULE.length - 1 && styles.rowBorder]}>
@@ -383,7 +383,7 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
           </View>
         )}
         <TouchableOpacity style={styles.softBtn} activeOpacity={0.85} onPress={() => onGoToJobs && onGoToJobs('scheduled')}>
-          <Text style={styles.softBtnText}>View Schedule</Text>
+          <Text style={styles.softBtnText}>View schedule</Text>
           <AppIcon name="chevron-forward" size={16} color="#0053AD" />
         </TouchableOpacity>
       </View>
@@ -391,10 +391,10 @@ export default function HomeScreen({ online, setOnline, requests = [], requestAn
 
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Activity</Text>
+          <Text style={styles.sectionTitle}>Recent activity</Text>
           {recentActivity.length > 0 && (
             <TouchableOpacity style={styles.linkRow} activeOpacity={0.7} onPress={() => onGoToJobs && onGoToJobs('completed')}>
-              <Text style={styles.linkText}>View All</Text>
+              <Text style={styles.linkText}>View all</Text>
               <AppIcon name="chevron-forward" size={14} color="#0053AD" />
             </TouchableOpacity>
           )}
@@ -491,7 +491,7 @@ function IncomingRequest({ order, accepting, onOpen, onAccept, onDecline, allowS
           <View style={[styles.newBadge, { backgroundColor: mode.color }]}>
             <Text style={styles.newBadgeText}>{isScheduledBooking ? 'Appointment' : mode.label}</Text>
           </View>
-          <Text style={styles.incomingLabel}>{isScheduledBooking ? 'Booking Request' : 'New Request'}</Text>
+          <Text style={styles.incomingLabel}>{isScheduledBooking ? 'Booking request' : 'New request'}</Text>
         </View>
         <View style={styles.liveWrap}>
           {!!timeLabel.text && <Text style={[styles.justNow, timeLabel.soon && styles.timeSoon]}>{timeLabel.text}</Text>}

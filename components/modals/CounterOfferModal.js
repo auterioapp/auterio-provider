@@ -24,10 +24,10 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
       <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
         <View style={{ backgroundColor: '#FFFFFF', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40, maxHeight: '85%' }}>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-            <Text style={{ color: '#001941', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Suggest Another Time</Text>
+            <Text style={{ color: '#001941', fontSize: 18, fontWeight: '800', marginBottom: 6 }}>Suggest another time</Text>
             <Text style={{ color: '#5E646D', fontSize: 14, marginBottom: 20 }}>Pick a date and time that works for you.</Text>
 
-            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Select Date</Text>
+            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Select date</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 20 }} contentContainerStyle={{ gap: 8 }}>
               {days.map((d, i) => {
                 const sel = selectedDate && d.toDateString() === selectedDate.toDateString();
@@ -42,7 +42,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
               })}
             </ScrollView>
 
-            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Select Time</Text>
+            <Text style={{ color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 10 }}>Select time</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
               {COUNTER_SLOTS.map(slot => {
                 const sel = selectedSlot === slot;
@@ -76,7 +76,7 @@ function CounterOfferModal({ order, onClose, onConfirm }) {
                 setNote(''); setSelectedDate(null); setSelectedSlot(null);
               }}
             >
-              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Send Suggestion</Text>
+              <Text style={{ color: '#fff', fontSize: 16, fontWeight: '700' }}>Send suggestion</Text>
             </TouchableOpacity>
             <TouchableOpacity style={{ paddingVertical: 12, alignItems: 'center' }} onPress={() => { setNote(''); setSelectedDate(null); setSelectedSlot(null); onClose(); }}>
               <Text style={{ color: '#5E646D', fontSize: 15, fontWeight: '600' }}>Cancel</Text>

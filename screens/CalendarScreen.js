@@ -134,7 +134,7 @@ export default function CalendarScreen({ visible, onClose, onOpenJob, providerTy
         {providerType === 'mobile' ? (
           <View style={styles.unavailableBox}>
             <AppIcon name="calendar-outline" size={32} color="#C8CDD4" />
-            <Text style={styles.unavailableTitle}>Scheduling isn't available for Mobile providers</Text>
+            <Text style={styles.unavailableTitle}>Scheduling isn't available for mobile providers</Text>
             <Text style={styles.unavailableText}>Mobile Service jobs are handled on demand. Switch to Repair Shop or Mobile Service + Shop in Business Type to start accepting scheduled appointments.</Text>
           </View>
         ) : (

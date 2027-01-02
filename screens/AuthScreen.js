@@ -218,11 +218,11 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
           {__DEV__ && forgotDevCode ? <Text style={styles.devHint}>Dev code: {forgotDevCode}</Text> : null}
 
           <TouchableOpacity style={[styles.btn, forgotLoading && { opacity: 0.6 }]} onPress={forgotStep === 'phone' ? sendResetCode : confirmReset} activeOpacity={0.88} disabled={forgotLoading}>
-            <Text style={styles.btnText}>{forgotLoading ? 'Please wait...' : forgotStep === 'phone' ? 'Send Code' : 'Reset Password'}</Text>
+            <Text style={styles.btnText}>{forgotLoading ? 'Please wait...' : forgotStep === 'phone' ? 'Send code' : 'Reset password'}</Text>
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => setForgotStep(null)} style={styles.switchWrap}>
-            <Text style={styles.switchText}>Back to <Text style={styles.switchLink}>Sign In</Text></Text>
+            <Text style={styles.switchText}>Back to <Text style={styles.switchLink}>Sign in</Text></Text>
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -304,6 +304,12 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
         {error?.field === 'password'
           ? <Text style={styles.passwordError}>{error.text}</Text>
           : !isLogin && <Text style={styles.passwordHint}>Use at least 8 characters</Text>}
+        {/* Where it's looked for: right under the password. */}
+        {isLogin && (
+          <TouchableOpacity onPress={() => setForgotStep('phone')} style={styles.forgotLink} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.switchLink}>Forgot password?</Text>
+          </TouchableOpacity>
+        )}
 
         {!isLogin && (
           <View style={[styles.passwordWrap, isBad('confirm') && styles.inputBad]}>
@@ -331,19 +337,16 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
 
         <TouchableOpacity style={styles.btn} onPress={handleSubmit} activeOpacity={0.88} disabled={loading}>
           <Text style={styles.btnText}>
-            {loading ? 'Please wait...' : isLogin ? 'Sign In' : 'Continue'}
+            {loading ? 'Please wait...' : isLogin ? 'Sign in' : 'Continue'}
           </Text>
         </TouchableOpacity>
 
         {isLogin && (
           <>
-            <TouchableOpacity onPress={() => setForgotStep('phone')} style={{ alignItems: 'flex-end', marginTop: -10, marginBottom: 16 }}>
-              <Text style={styles.switchLink}>Forgot password?</Text>
-            </TouchableOpacity>
             <TouchableOpacity onPress={onSwitchToRegister} style={styles.switchWrap}>
               <Text style={styles.switchText}>
                 {"Don't have an account? "}
-                <Text style={styles.switchLink}>Sign Up</Text>
+                <Text style={styles.switchLink}>Sign up</Text>
               </Text>
             </TouchableOpacity>
           </>
@@ -363,6 +366,7 @@ export default function AuthScreen({ mode = 'login', onLogin, onRegisterCredenti
 }
 
 const styles = StyleSheet.create({
+  forgotLink: { alignSelf: 'flex-end', marginTop: 2, marginBottom: 14 },
   container: { flex: 1, backgroundColor: '#fff' },
   scroll: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 60, paddingBottom: 48 },
 

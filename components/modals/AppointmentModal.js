@@ -68,7 +68,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
               <Ionicons name="calendar-outline" size={18} color="#008DDC" />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={apptStyles.title}>Suggest New Time</Text>
+              <Text style={apptStyles.title}>Suggest new time</Text>
               <Text style={apptStyles.sub}>Propose an alternative time for this job</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={apptStyles.closeBtn}>
@@ -91,7 +91,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
             <Text style={apptStyles.instructionText}>Choose a different time to propose to the customer.</Text>
 
             {/* Select day */}
-            <Text style={apptStyles.sectionLabel}>Select Day</Text>
+            <Text style={apptStyles.sectionLabel}>Select day</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={apptStyles.daysRow}>
               {days.map((d, i) => (
                 <TouchableOpacity
@@ -126,7 +126,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
             </ScrollView>
 
             {/* Select time */}
-            <Text style={[apptStyles.sectionLabel, { marginTop: 22 }]}>Select Time</Text>
+            <Text style={[apptStyles.sectionLabel, { marginTop: 22 }]}>Select time</Text>
             <View style={apptStyles.timesGrid}>
               {timeRows.map((row, ri) => (
                 <View key={ri} style={apptStyles.timeRow}>
@@ -176,7 +176,7 @@ function AppointmentModal({ order, onClose, onConfirm }) {
             >
               <Ionicons name="send-outline" size={18} color="#fff" />
               <View style={{ alignItems: 'center' }}>
-                <Text style={apptStyles.confirmBtnText}>Send Proposal</Text>
+                <Text style={apptStyles.confirmBtnText}>Send proposal</Text>
                 {!!selectedTime && <Text style={apptStyles.confirmBtnSub}>{getSelectedLabel()}</Text>}
               </View>
             </TouchableOpacity>

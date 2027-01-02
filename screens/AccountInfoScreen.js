@@ -7,6 +7,7 @@ import ChangeContactScreen from './account/ChangeContactScreen';
 import EditTextScreen from './account/EditTextScreen';
 import ChangePasswordScreen from './account/ChangePasswordScreen';
 import DeleteAccountScreen from './account/DeleteAccountScreen';
+import PerformanceScreen from './PerformanceScreen';
 import AppIcon from '../components/AppIcon';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { authorizedFetch } from '../apiClient';
@@ -140,7 +141,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
     };
     Alert.alert('Business logo', 'Customers see it next to your business name.', [
       { text: 'Take photo', onPress: fromCamera },
-      { text: 'Choose from Library', onPress: fromLibrary },
+      { text: 'Choose from library', onPress: fromLibrary },
       ...(logoUrl ? [{ text: 'Remove logo', style: 'destructive', onPress: removeLogo }] : []),
       { text: 'Cancel', style: 'cancel' },
     ]);
@@ -243,7 +244,7 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
                     verificationStatus === 'verified' && styles.verifBadgeTextVerified,
                     verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
                   ]}>
-                    {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under Review' : 'Unverified'}
+                    {verificationStatus === 'verified' ? 'Verified' : verificationStatus === 'pending_review' ? 'Under review' : 'Unverified'}
                   </Text>
                 </View>
               </View>
@@ -302,7 +303,6 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
               icon="briefcase-outline"
               label="Business name"
               value={companyName}
-              hint={verificationStatus === 'verified' || verificationStatus === 'suspended' ? 'Verified against your documents. To change it, contact Pitwell Support.' : 'Use the name on your business documents. Customers see it when they search.'}
               right={editRight}
               onPress={() => openEdit('business')}
               iconMid
@@ -320,9 +320,22 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
               icon="finger-print-outline"
               label="Provider ID"
               value={isDemoAccount ? provider.id : shortId}
-              hint="Use this ID when contacting Pitwell Support."
               mono
             />
+          </View>
+
+          <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Performance</Text>
+          <View style={styles.fieldGroup}>
+            <TouchableOpacity style={styles.fieldRow} activeOpacity={0.7} onPress={() => setPage('performance')} accessibilityRole="button">
+              <View style={styles.fieldIcon}>
+                <AppIcon name="profile-performance" size={18} color="#5E646D" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.navRowLabel}>Performance</Text>
+                <Text style={styles.navRowSub}>Rating, reviews, acceptance</Text>
+              </View>
+              <AppIcon name="chevron-forward" size={16} color="#8A94A3" />
+            </TouchableOpacity>
           </View>
 
           <Text style={[styles.sectionLabel, { marginTop: 24 }]}>Security</Text>
@@ -341,8 +354,8 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
           </View>
 
           {!isDemoAccount && (
-            <TouchableOpacity style={styles.deleteCard} activeOpacity={0.84} onPress={() => setPage('delete')}>
-              <AppIcon name="trash-outline" size={20} color="#DC2626" />
+            // A plain red link at the bottom, no card: rare and final, so quiet.
+            <TouchableOpacity style={styles.deleteLink} activeOpacity={0.6} onPress={() => setPage('delete')} hitSlop={8} accessibilityRole="button">
               <Text style={styles.deleteText}>Delete account</Text>
             </TouchableOpacity>
           )}
@@ -368,7 +381,8 @@ export default function AccountInfoScreen({ visible, onClose, isDemoAccount, onL
         onSaved={handleFieldSaved}
         onClose={() => setPage(null)}
       />
-      <ChangePasswordScreen visible={page === 'password'} onClose={() => setPage(null)} />
+      <PerformanceScreen visible={page === 'performance'} onClose={() => setPage(null)} isDemo={isDemoAccount} />
+      <ChangePasswordScreen visible={page === 'password'} onClose={() => setPage(null)} phone={phone || provider.phone} onSignedOut={() => { setPage(null); onClose && onClose(); onLogout && onLogout(); }} />
       <DeleteAccountScreen
         visible={page === 'delete'}
         accountPhone={phone || provider.phone}
@@ -458,11 +472,7 @@ const styles = StyleSheet.create({
   fieldValueMono: { fontSize: 14, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', letterSpacing: 0.5 },
   fieldRowHintFull: { fontSize: 11, color: '#9CA3AF', lineHeight: 14, paddingHorizontal: 16, paddingBottom: 14 },
   navRowLabel: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '700', color: '#001941' },
-
-
-  deleteCard: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: '#FEF2F2', borderRadius: 14,
-    borderWidth: 1, borderColor: '#FECACA', paddingHorizontal: 16, paddingVertical: 16, marginTop: 28,
-  },
+  navRowSub: { fontSize: 12, lineHeight: 16, color: '#5E646D', marginTop: 2 },
+  deleteLink: { alignSelf: 'center', marginTop: 28, paddingVertical: 8, paddingHorizontal: 12 },
   deleteText: { color: '#DC2626', fontSize: 14, lineHeight: 18, fontWeight: '700' },
 });

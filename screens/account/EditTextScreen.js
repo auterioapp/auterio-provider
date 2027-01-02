@@ -64,7 +64,6 @@ export default function EditTextScreen({ visible, mode = 'business', providerId,
           {!!shortId && <CurrentRow icon="finger-print-outline" label="Provider ID" value={shortId} />}
         </Card>
         <View style={styles.locked}>
-          <AppIcon name="shield-checkmark-outline" size={20} color="#0053AD" />
           <View style={styles.flex}>
             <Text style={styles.lockedTitle}>Checked against your documents</Text>
             <Text style={styles.lockedText}>

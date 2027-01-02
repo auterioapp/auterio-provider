@@ -30,6 +30,7 @@ import OrderPhotos from '../components/OrderPhotos';
 import JobRouteMap from '../components/JobRouteMap';
 import { WARRANTY_OPTIONS, cleanWarranty, optionIdOf, warrantyTerm, coverageText, loadWarrantyPolicy } from '../utils/warranty';
 import { NAVIGATION_APPS, getNavigationApp, openDirections } from '../utils/navigationApp';
+import NavAppLogo from '../components/NavAppLogo';
 
 // Saved photos come back as /api/... paths and need the auth header to load.
 const SERVER_URL = API_URL.replace(/\/api\/?$/, '');
@@ -703,7 +704,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       </View>
   );
   const locationDetailRows = [
-    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
+    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup location' : 'Service location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#0053AD', label: 'Drop-off Location', value: dropoffAddress }] : []),
   ];
   const openNavigationApp = async (provider) => {
@@ -752,7 +753,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <AppIcon name="time-outline" size={44} color="#001941" />
             </View>
           </View>
-          <Text style={styles.offerWaitTitle}>Awaiting Customer Confirmation</Text>
+          <Text style={styles.offerWaitTitle}>Awaiting customer confirmation</Text>
           <Text style={styles.offerWaitText}>Your offer has been sent. We'll notify you when the customer makes a decision.</Text>
 
           <View style={styles.offerWaitCard}>
@@ -797,10 +798,10 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
 
           <TouchableOpacity style={styles.offerBackBtn} onPress={onGoToRequests || onBack} activeOpacity={0.88} accessibilityRole="button">
-            <Text style={styles.offerBackText}>Back to Requests</Text>
+            <Text style={styles.offerBackText}>Back to requests</Text>
           </TouchableOpacity>
           <TouchableOpacity style={[styles.offerWithdrawBtn, offerWithdrawing && { opacity: 0.6 }]} onPress={withdrawOffer} disabled={offerWithdrawing} activeOpacity={0.85} accessibilityRole="button">
-            <Text style={styles.offerWithdrawText}>{offerWithdrawing ? 'Withdrawing…' : 'Withdraw Offer'}</Text>
+            <Text style={styles.offerWithdrawText}>{offerWithdrawing ? 'Withdrawing…' : 'Withdraw offer'}</Text>
           </TouchableOpacity>
           <Text style={styles.offerWaitFoot}>You'll be notified when the customer responds.</Text>
         </ScrollView>
@@ -935,7 +936,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={styles.estimateContent} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
 
-          <Text style={styles.arrivedPageTitle}>Build Estimate</Text>
+          <Text style={styles.arrivedPageTitle}>Build estimate</Text>
           <Text style={styles.arrivedPageSubtitle}>Review requested service and add recommendations.</Text>
 
           {/* Required: the work and parts the job needs. The price the customer
@@ -943,7 +944,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <View style={styles.reqCard}>
             <View style={styles.reqCardHeader}>
               <Ionicons name="construct-outline" size={20} color="#001941" />
-              <Text style={styles.reqCardTitle}>Required Service</Text>
+              <Text style={styles.reqCardTitle}>Required service</Text>
               {job.payment?.providerPrice?.work != null && <Text style={styles.reqCardChip}>From original request</Text>}
             </View>
             {(() => {
@@ -966,11 +967,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={styles.reqAddRow}>
               <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('labor')}>
                 <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
-                <Text style={styles.recAddText}>Add Labor</Text>
+                <Text style={styles.recAddText}>Add labor</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('parts')}>
                 <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
-                <Text style={styles.recAddText}>Add Parts</Text>
+                <Text style={styles.recAddText}>Add parts</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -979,7 +980,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <View style={styles.reqCard}>
             <View style={styles.reqCardHeader}>
               <Ionicons name="sparkles-outline" size={20} color="#001941" />
-              <Text style={styles.reqCardTitle}>Recommended Services</Text>
+              <Text style={styles.reqCardTitle}>Recommended services</Text>
               <Text style={styles.recCardChip}>Optional</Text>
             </View>
             <Text style={styles.recCardSubtitle}>Extra work the customer can approve or skip.</Text>
@@ -1000,11 +1001,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={styles.reqAddRow}>
               <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('labor', 'optional')}>
                 <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
-                <Text style={styles.recAddText}>Add Labor</Text>
+                <Text style={styles.recAddText}>Add labor</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.recAddBtn} activeOpacity={0.84} onPress={() => openEstimatePicker('parts', 'optional')}>
                 <Ionicons name="add-circle-outline" size={15} color="#0053AD" />
-                <Text style={styles.recAddText}>Add Parts</Text>
+                <Text style={styles.recAddText}>Add parts</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -1014,7 +1015,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <View style={styles.reqCard}>
             <View style={styles.reqCardHeader}>
               <Ionicons name="calculator-outline" size={20} color="#001941" />
-              <Text style={styles.reqCardTitle}>Estimate Summary</Text>
+              <Text style={styles.reqCardTitle}>Estimate summary</Text>
             </View>
             {/* Work and parts, then the fees: the service call fee (or, already in the
                 price the customer accepted, "included") and the provider's surcharges. */}
@@ -1040,11 +1041,11 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
           <TouchableOpacity style={styles.previewEstimateBtn} activeOpacity={0.84} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
             <Ionicons name="eye-outline" size={18} color="#0053AD" />
-            <Text style={styles.previewEstimateText}>Preview Estimate</Text>
+            <Text style={styles.previewEstimateText}>Preview estimate</Text>
           </TouchableOpacity>
 
           <TouchableOpacity style={[styles.startInspectionBtn, estimateSending && styles.startInspectionBtnDisabled]} activeOpacity={estimateSending ? 1 : 0.86} disabled={estimateSending} onPress={sendEstimateToCustomer}>
-            <Text style={[styles.startInspectionText, estimateSending && styles.startInspectionTextDisabled]}>{estimateSending ? 'Sending…' : 'Send Estimate to Customer'}</Text>
+            <Text style={[styles.startInspectionText, estimateSending && styles.startInspectionTextDisabled]}>{estimateSending ? 'Sending…' : 'Send estimate to customer'}</Text>
           </TouchableOpacity>
 
           <View style={styles.estimateApprovalNote}>
@@ -1123,7 +1124,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   </View>
                 )}
                 <TouchableOpacity style={[styles.customEstimateAddBtn, !canAddCustomEstimate && styles.startInspectionBtnDisabled]} activeOpacity={canAddCustomEstimate ? 0.84 : 1} disabled={!canAddCustomEstimate} onPress={addCustomEstimateItem}>
-                  <Text style={[styles.customEstimateAddText, !canAddCustomEstimate && styles.startInspectionTextDisabled]}>{estimateItemScope === 'optional' ? 'Add Recommended' : 'Add Required'}</Text>
+                  <Text style={[styles.customEstimateAddText, !canAddCustomEstimate && styles.startInspectionTextDisabled]}>{estimateItemScope === 'optional' ? 'Add recommended' : 'Add required'}</Text>
                 </TouchableOpacity>
                 {!!lastCustomAdded && (
                   <View style={styles.customAddedRow}>
@@ -1198,7 +1199,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const timeLeft = reopenSecondsLeft != null
       ? `${Math.floor(reopenSecondsLeft / 60)}:${String(reopenSecondsLeft % 60).padStart(2, '0')}`
       : null;
-    // "Resend Estimate": the one the server has, as it is, with a new time to answer.
+    // "Resend estimate": the one the server has, as it is, with a new time to answer.
     const resendEstimate = async () => {
       const sentEstimate = context.estimate || job.orderContext?.estimate;
       if (estimateResending || !sentEstimate) return;
@@ -1240,7 +1241,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={[styles.declinedNoticeIcon, noAnswer && styles.declinedNoticeIconMuted]}>
               <Ionicons name={noAnswer ? 'time' : 'close-circle'} size={32} color={noAnswer ? '#5E646D' : '#DC2626'} />
             </View>
-            <Text style={styles.declinedNoticeTitle}>{noAnswer ? "Customer didn't answer" : 'Estimate Declined'}</Text>
+            <Text style={styles.declinedNoticeTitle}>{noAnswer ? "Customer didn't answer" : 'Estimate declined'}</Text>
             <Text style={styles.declinedNoticeSubtitle}>
               {noAnswer ? `${customerFirstName} didn't answer your estimate in time.` : 'The customer has declined your estimate.'}
             </Text>
@@ -1292,7 +1293,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   onPress={resendEstimate}
                 >
                   <Ionicons name="paper-plane-outline" size={20} color="#FFFFFF" />
-                  <Text style={styles.declinedResendBtnText}>{estimateResending ? 'Sending…' : 'Resend Estimate'}</Text>
+                  <Text style={styles.declinedResendBtnText}>{estimateResending ? 'Sending…' : 'Resend estimate'}</Text>
                 </TouchableOpacity>
               )}
               <TouchableOpacity
@@ -1305,7 +1306,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 }}
               >
                 <Ionicons name="create-outline" size={20} color="#0053AD" />
-                <Text style={styles.declinedReviseBtnText}>Send Revised Estimate</Text>
+                <Text style={styles.declinedReviseBtnText}>Send revised estimate</Text>
               </TouchableOpacity>
               {noAnswer && <Text style={styles.declinedOnceNote}>You can send it again once.</Text>}
             </>
@@ -1371,7 +1372,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={styles.approvalClock}>
               <Ionicons name="time" size={34} color="#FFFFFF" />
             </View>
-            <Text style={styles.approvalTitle}>Waiting Customer Approval</Text>
+            <Text style={styles.approvalTitle}>Waiting customer approval</Text>
             <Text style={styles.approvalSubtitle}>We've sent the estimate to {customerFirstName}.</Text>
           </View>
 
@@ -1409,7 +1410,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <TouchableOpacity style={styles.approvalEstimateCard} activeOpacity={0.86} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
             <View style={styles.approvalEstimateTop}>
               <View>
-                <Text style={styles.approvalCardLabel}>Estimate Sent</Text>
+                <Text style={styles.approvalCardLabel}>Estimate sent</Text>
                 <Text style={styles.approvalAmount}>{formatCurrency(sentTotal)}</Text>
                 <Text style={styles.approvalSentTime}>{sentLabel}</Text>
               </View>
@@ -1417,7 +1418,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
             <View style={styles.approvalViewRow}>
               <Ionicons name="eye-outline" size={15} color="#5E646D" />
-              <Text style={styles.approvalViewText}>View Estimate</Text>
+              <Text style={styles.approvalViewText}>View estimate</Text>
             </View>
           </TouchableOpacity>
 
@@ -1439,10 +1440,10 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
           <View style={styles.approvalActions}>
             <TouchableOpacity style={styles.approvalEditBtn} activeOpacity={0.86} onPress={() => { pulseTabChange(); setApprovalOpen(false); setEstimateOpen(true); onWorkflowChange?.({ stage: 'estimate' }); }}>
-              <Text style={styles.approvalEditText}>Edit Estimate</Text>
+              <Text style={styles.approvalEditText}>Edit estimate</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.approvalCallBtn} activeOpacity={0.86} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
-              <Text style={styles.approvalCallText}>Call Customer</Text>
+              <Text style={styles.approvalCallText}>Call customer</Text>
             </TouchableOpacity>
           </View>
 
@@ -1581,7 +1582,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </TouchableOpacity>
           <View style={styles.jobPopupHeaderTextWrap}>
             <Text style={styles.jobPopupHeaderTitle}>Job #{job.number}</Text>
-            <Text style={styles.jobPopupAcceptedText}>Repair in Progress</Text>
+            <Text style={styles.jobPopupAcceptedText}>Repair in progress</Text>
           </View>
           <TouchableOpacity onPress={onBack} activeOpacity={0.8} style={[styles.requestHeaderIconBtn, styles.requestHeaderCloseBtn]} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={24} color="#001941" />
@@ -1616,7 +1617,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           <TouchableOpacity style={localStyles.rpCard} activeOpacity={0.84} onPress={() => setEstimatePreviewOpen(true)}>
             <View style={localStyles.rpTotalHead}>
               <Ionicons name="checkmark-circle" size={22} color="#16A34A" />
-              <Text style={localStyles.rpTotalTitle}>Total Approved Estimate</Text>
+              <Text style={localStyles.rpTotalTitle}>Total approved estimate</Text>
               <Ionicons name="chevron-forward" size={18} color="#5E646D" />
             </View>
             <Text style={localStyles.rpTotalAmount}>{formatCurrency(originalTotal + approvedAdditionalTotal)}</Text>
@@ -1638,7 +1639,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           {/* Extra work the job turned out to need: each request and the customer's answer.
               One at a time: a new one once the customer has answered. */}
           <View style={localStyles.rpCard}>
-            <Text style={localStyles.rpSectionTitle}>Change Requests</Text>
+            <Text style={localStyles.rpSectionTitle}>Change requests</Text>
             {additionalApprovals.map(renderChangeRequest)}
             <TouchableOpacity
               style={[localStyles.rpRequestBtn, hasPendingChange && localStyles.rpRequestBtnOff]}
@@ -1647,7 +1648,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               disabled={hasPendingChange}
             >
               <Ionicons name="add" size={20} color={hasPendingChange ? '#9CA3AF' : '#001941'} />
-              <Text style={[localStyles.rpRequestText, hasPendingChange && { color: '#9CA3AF' }]}>Request Additional Work</Text>
+              <Text style={[localStyles.rpRequestText, hasPendingChange && { color: '#9CA3AF' }]}>Request additional work</Text>
             </TouchableOpacity>
           </View>
 
@@ -1678,7 +1679,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
 
           <View style={localStyles.rpCard}>
-            <Text style={localStyles.rpNoteTitle}>Customer Note</Text>
+            <Text style={localStyles.rpNoteTitle}>Customer note</Text>
             <TextInput
               style={styles.repairCustomerNoteInput}
               value={workCustomerNote}
@@ -1700,7 +1701,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             disabled={hasPendingChange}
           >
             <Ionicons name="checkmark-done-outline" size={18} color="#FFFFFF" />
-            <Text style={styles.completeWorkText}>Complete Work</Text>
+            <Text style={styles.completeWorkText}>Complete work</Text>
           </TouchableOpacity>
 
         </ScrollView>
@@ -1720,7 +1721,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <View style={styles.changeRequestCard}>
                 <View style={styles.navChoiceHeader}>
                   <View style={styles.changeRequestHeaderText}>
-                    <Text style={styles.navChoiceTitle}>Required Change Request</Text>
+                    <Text style={styles.navChoiceTitle}>Required change request</Text>
                     <Text style={styles.changeRequestSubtitle}>Only use this if the approved repair cannot be completed without it.</Text>
                   </View>
                   <TouchableOpacity style={styles.noteCloseBtn} activeOpacity={0.8} onPress={() => setChangeRequestOpen(false)}>
@@ -1805,7 +1806,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 </TouchableOpacity>
 
                 <TouchableOpacity style={[styles.startInspectionBtn, !canSubmitChangeRequest && styles.startInspectionBtnDisabled]} activeOpacity={canSubmitChangeRequest ? 0.86 : 1} disabled={!canSubmitChangeRequest} onPress={submitRequiredChangeRequest}>
-                  <Text style={[styles.startInspectionText, !canSubmitChangeRequest && styles.startInspectionTextDisabled]}>Send to Customer</Text>
+                  <Text style={[styles.startInspectionText, !canSubmitChangeRequest && styles.startInspectionTextDisabled]}>Send to customer</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -2146,7 +2147,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
 
           <View style={styles.recommendedBlock}>
-            <Text style={styles.recommendedTitle}>Recommended Services</Text>
+            <Text style={styles.recommendedTitle}>Recommended services</Text>
             <Text style={styles.recommendedSubtitle}>Based on your findings</Text>
             {recommendedServices.map(service => (
               <RecommendedService key={service} label={service} />
@@ -2164,7 +2165,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
           )}
           <TouchableOpacity style={[styles.arrivedRouteBtn, !canContinueEstimate && styles.startInspectionBtnDisabled]} activeOpacity={canContinueEstimate ? 0.86 : 1} disabled={!canContinueEstimate} onPress={() => { setDiagnosisOpen(false); setEstimateOpen(true); onWorkflowChange?.({ stage: 'estimate' }); }}>
-            <Text style={[styles.startInspectionText, !canContinueEstimate && styles.startInspectionTextDisabled]}>Continue to Estimate</Text>
+            <Text style={[styles.startInspectionText, !canContinueEstimate && styles.startInspectionTextDisabled]}>Continue to estimate</Text>
           </TouchableOpacity>
         </View>}
       </View>
@@ -2175,8 +2176,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
     const arrivedIndex = Math.max(0, JOB_STEPS.findIndex(step => step.key === 'arrived'));
     const serviceFlow = getServiceFlowSchema(job);
     const checklistItems = [
-      { key: 'photos', title: 'Vehicle Photos', subtitle: 'Add clear photos of the vehicle', icon: 'camera-outline' },
-      { key: 'notes', title: 'Arrival Notes', optional: true, subtitle: 'Add notes from arrival', icon: 'clipboard-outline' },
+      { key: 'photos', title: 'Vehicle photos', subtitle: 'Add clear photos of the vehicle', icon: 'camera-outline' },
+      { key: 'notes', title: 'Arrival notes', optional: true, subtitle: 'Add notes from arrival', icon: 'clipboard-outline' },
     ];
     const requiredPhotoItems = serviceFlow.requiredPhotos || getServiceFlowSchema({ service: { serviceType: 'mobile_mechanic' } }).requiredPhotos;
     const activeChecklistMeta = checklistItems.find(item => item.key === activeChecklistItem);
@@ -2294,7 +2295,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         <ScrollView style={[styles.container, styles.requestDetailScroll]} contentContainerStyle={[styles.arrivedContent, styles.arrivedContentPanel]} showsVerticalScrollIndicator={false} refreshControl={refreshControl}>
 
-          <Text style={styles.arrivedPageTitle}>Arrival Inspection</Text>
+          <Text style={styles.arrivedPageTitle}>Arrival inspection</Text>
           <Text style={[styles.arrivedPageSubtitle, { marginTop: -3 }]}>Document vehicle condition before starting diagnosis.</Text>
 
           <View style={styles.arrivedChecklistCard}>
@@ -2348,7 +2349,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             </View>
           )}
           <TouchableOpacity style={[styles.arrivedRouteBtn, !canContinueDiagnosis && styles.startInspectionBtnDisabled]} activeOpacity={canContinueDiagnosis ? 0.86 : 1} disabled={!canContinueDiagnosis} onPress={() => { setArrivedOpen(false); setDiagnosisOpen(true); onWorkflowChange?.({ stage: 'diagnosis' }); }}>
-            <Text style={[styles.startInspectionText, !canContinueDiagnosis && styles.startInspectionTextDisabled]}>Continue to Diagnosis</Text>
+            <Text style={[styles.startInspectionText, !canContinueDiagnosis && styles.startInspectionTextDisabled]}>Continue to diagnosis</Text>
           </TouchableOpacity>
         </View>
 
@@ -2480,7 +2481,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <Ionicons name="location-outline" size={22} color="#0053AD" />
             </View>
             <View style={styles.routeAddressInfo}>
-              <Text style={styles.routeAddressLabel}>Customer Location</Text>
+              <Text style={styles.routeAddressLabel}>Customer location</Text>
               <Text style={styles.routeAddressText} numberOfLines={2}>{address}</Text>
             </View>
             <View style={styles.routeNavigateBox}>
@@ -2509,7 +2510,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               </View>
               {NAVIGATION_APPS.map(option => (
                 <TouchableOpacity key={option.id} style={styles.navChoiceRow} activeOpacity={0.84} onPress={() => openNavigationApp(option.id)}>
-                  <Ionicons name={option.icon} size={20} color="#0053AD" />
+                  <NavAppLogo id={option.id} size={30} />
                   <Text style={styles.navChoiceText}>{option.label}</Text>
                   <Ionicons name="chevron-forward" size={18} color="#5E646D" />
                 </TouchableOpacity>
@@ -2526,8 +2527,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
       'Cancel this job?',
       "The customer is told right away and has to request help again. You won't be paid for it, and cancelling often lowers how many requests you get.",
       [
-        { text: 'Keep Job', style: 'cancel' },
-        { text: 'Cancel Order', style: 'destructive', onPress: () => onCancel?.(job) },
+        { text: 'Keep job', style: 'cancel' },
+        { text: 'Cancel order', style: 'destructive', onPress: () => onCancel?.(job) },
       ]
     );
   };
@@ -2558,7 +2559,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </TouchableOpacity>
           {/* The order's number under the title. */}
           <View style={styles.detailNavCenter}>
-            <Text style={styles.detailNavTitle}>Order Details</Text>
+            <Text style={styles.detailNavTitle}>Order details</Text>
             {!!job.number && <Text style={styles.detailNavSub}>#{job.number}</Text>}
           </View>
           <TouchableOpacity style={styles.detailBackBtn} onPress={() => setJobActionsOpen(true)}>
@@ -2621,7 +2622,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <View style={styles.detailProviderActions}>
                 <TouchableOpacity style={styles.detailProviderBtn} onPress={openCustomerProfile}>
                   <View style={styles.detailProviderBtnIcon}><Ionicons name="person-outline" size={17} color="#5E646D" /></View>
-                  <Text style={styles.detailProviderBtnText}>View Profile</Text>
+                  <Text style={styles.detailProviderBtnText}>View profile</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -2646,7 +2647,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             <View style={styles.detailGridCard}>
               <View style={styles.detailGridHeader}>
                 <Ionicons name="location-outline" size={15} color="#5E646D" />
-                <Text style={styles.detailGridTitle}>Service Location</Text>
+                <Text style={styles.detailGridTitle}>Service location</Text>
               </View>
               {/* The street, then the city (as on the customer's order). */}
               {(() => {
@@ -2664,7 +2665,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           {/* Service details link row */}
           <TouchableOpacity style={styles.detailServiceLink} onPress={() => setCompletedServiceDetailsOpen(true)} activeOpacity={0.7}>
             <Ionicons name="construct-outline" size={17} color="#5E646D" />
-            <Text style={styles.detailServiceLinkText}>Service Details</Text>
+            <Text style={styles.detailServiceLinkText}>Service details</Text>
             <Ionicons name="chevron-forward" size={17} color="#5E646D" style={{ marginLeft: 'auto' }} />
           </TouchableOpacity>
 
@@ -2706,8 +2707,8 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             const added = itemsOf('Additional Work');
             const fees = itemsOf('Fees');
             const rows = [
-              ['Labor', sum([...itemsOf('Labor'), ...itemsOf('Recommended Labor'), ...added.filter(item => item.type !== 'part')])],
-              ['Parts', sum([...itemsOf('Parts & Materials'), ...itemsOf('Recommended Parts'), ...added.filter(item => item.type === 'part')])],
+              ['Labor', sum([...itemsOf('Labor'), ...itemsOf('Recommended labor'), ...added.filter(item => item.type !== 'part')])],
+              ['Parts', sum([...itemsOf('Parts & Materials'), ...itemsOf('Recommended parts'), ...added.filter(item => item.type === 'part')])],
               ...fees.map(fee => [String(fee.label || 'Fee').replace(/\s*\(included\)$/i, ''), fee.included ? 'Included' : Number(fee.amount) || 0]),
               ['Tax', invoice?.subtotal ? invoice.tax : null],
             ].filter(([label, value]) => (isClosedJob ? value != null && !(label === 'Tax' && !value) : value != null || label === 'Labor'));
@@ -2725,7 +2726,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
             return (
               <View style={styles.detailBreakdownCard}>
                 <View style={styles.detailBreakdownHead}>
-                  <Text style={styles.detailBreakdownTitle}>Payment Summary</Text>
+                  <Text style={styles.detailBreakdownTitle}>Payment summary</Text>
                   <TouchableOpacity style={styles.detailInvoiceLink} onPress={() => setCompletedInvoicePreviewOpen(true)} activeOpacity={0.7} accessibilityRole="button">
                     <Text style={styles.detailInvoiceLinkText}>View invoice</Text>
                     <Ionicons name="chevron-forward" size={13} color="#0053AD" />
@@ -2775,7 +2776,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
               <TouchableOpacity style={styles.detailBackBtn} onPress={() => setCompletedServiceDetailsOpen(false)} activeOpacity={0.8}>
                 <Ionicons name="chevron-back" size={22} color="#001941" />
               </TouchableOpacity>
-              <Text style={styles.detailNavTitle}>Service Details</Text>
+              <Text style={styles.detailNavTitle}>Service details</Text>
               <View style={{ width: 40 }} />
             </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sdContent}>
@@ -2805,7 +2806,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                   <TouchableOpacity style={styles.detailBackBtn} onPress={() => closeCustomerProfile()} activeOpacity={0.8}>
                     <Ionicons name="chevron-back" size={22} color="#001941" />
                   </TouchableOpacity>
-                  <Text style={styles.detailNavTitle}>Customer Profile</Text>
+                  <Text style={styles.detailNavTitle}>Customer profile</Text>
                   <View style={{ width: 40 }} />
                 </View>
 
@@ -2970,7 +2971,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
           </View>
           <View style={styles.vehicleMetaBox}>
             <View style={styles.requestSpecRow}>
-              <Text style={styles.requestSpecLabel}>Service Type</Text>
+              <Text style={styles.requestSpecLabel}>Service type</Text>
               <Text style={styles.requestSpecValue} numberOfLines={1}>{serviceMeta.title}</Text>
             </View>
           </View>
@@ -2992,7 +2993,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
 
         <View style={styles.requestBriefCard}>
-          <Text style={styles.jobDetailHeading}>Job Details</Text>
+          <Text style={styles.jobDetailHeading}>Job details</Text>
 
           {/* The customer's note and photos, folded to one line; tap to read and see them. */}
           <View style={styles.noteBlock}>
@@ -3031,7 +3032,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
                 <View style={[styles.requestInfoIcon, { backgroundColor: '#0053AD' + '18' }]}>
                   <Ionicons name="clipboard-outline" size={16} color="#0053AD" />
                 </View>
-                <Text style={styles.jobDetailSectionLabel} numberOfLines={1}>Customer Diagnostic</Text>
+                <Text style={styles.jobDetailSectionLabel} numberOfLines={1}>Customer diagnostic</Text>
               </View>
               <View style={styles.diagnosticIndent}>
                 {intakeRows.map(row => (
@@ -3059,7 +3060,7 @@ function JobPopupScreen({ job, workflow = {}, onWorkflowChange, onBack, onCancel
 
         {!isCompleted && (
           <TouchableOpacity style={styles.cancelJobBtn} activeOpacity={0.86} onPress={cancelJob}>
-            <Text style={styles.cancelJobBtnText}>Cancel Order</Text>
+            <Text style={styles.cancelJobBtnText}>Cancel order</Text>
           </TouchableOpacity>
         )}
       </ScrollView>
@@ -3179,11 +3180,11 @@ function CustomerEstimatePreview({ job, estimate, onClose }) {
             <Text style={styles.customerEstimateNoticeText}>Required work is needed to complete this service. Recommended repairs are optional and need separate approval.</Text>
           </View>
 
-          <CustomerPreviewSection title="Required Labor">
+          <CustomerPreviewSection title="Required labor">
             {estimate.labor.map((item, index) => <CustomerPreviewLine key={`required-labor-${item.id}-${index}`} {...item} />)}
           </CustomerPreviewSection>
 
-          <CustomerPreviewSection title="Required Parts">
+          <CustomerPreviewSection title="Required parts">
             {estimate.parts.map((item, index) => <CustomerPreviewLine key={`required-part-${item.id}-${index}`} {...item} />)}
           </CustomerPreviewSection>
 
@@ -3194,12 +3195,12 @@ function CustomerEstimatePreview({ job, estimate, onClose }) {
           {optionalAvailable && (
             <>
               {estimate.optionalLabor.length > 0 && (
-                <CustomerPreviewSection title="Recommended Labor" optional>
+                <CustomerPreviewSection title="Recommended labor" optional>
                   {estimate.optionalLabor.map((item, index) => <CustomerPreviewLine key={`optional-labor-${item.id}-${index}`} {...item} />)}
                 </CustomerPreviewSection>
               )}
               {estimate.optionalParts.length > 0 && (
-                <CustomerPreviewSection title="Recommended Parts" optional>
+                <CustomerPreviewSection title="Recommended parts" optional>
                   {estimate.optionalParts.map((item, index) => <CustomerPreviewLine key={`optional-part-${item.id}-${index}`} {...item} />)}
                 </CustomerPreviewSection>
               )}

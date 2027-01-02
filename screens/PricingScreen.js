@@ -7,11 +7,10 @@ import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 
 
-function Section({ icon, iconColor, title, children }) {
+function Section({ title, children }) {
   return (
     <View style={styles.section}>
       <View style={styles.sectionHeader}>
-        <AppIcon name={icon} size={16} color={iconColor} />
         <Text style={styles.sectionTitle}>{title}</Text>
       </View>
       <View style={styles.sectionCard}>{children}</View>
@@ -203,7 +202,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           <Text style={styles.pageNote}>Set your base rates and fees. These are used to build estimates for your customers.</Text>
 
           {/* Service Call — mobile only */}
-          {isMobile && <Section icon="call-outline" iconColor="#F97316" title="Service call">
+          {isMobile && <Section title="Service call">
             <PriceRow
               label="Service call fee"
               sub="Held when the customer accepts you. Counted toward the job if they approve your estimate; yours if they decline."
@@ -213,7 +212,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Labor */}
-          <Section icon="construct-outline" iconColor="#008DDC" title="Labor">
+          <Section title="Labor">
             <PriceRow
               label="Hourly labor rate"
               sub="Your standard rate for labor per hour"
@@ -230,7 +229,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
             />
             <PriceRow
               border
-              label="Diagnostic / Inspection Fee"
+              label="Diagnostic / inspection fee"
               sub="Fee for on-site inspection and diagnosis"
               value={v.diagFee}
               onChange={set('diagFee')}
@@ -238,7 +237,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>
 
           {/* Towing — mobile only */}
-          {isMobile && <Section icon="car-outline" iconColor="#374151" title="Towing">
+          {isMobile && <Section title="Towing">
             <PriceRow
               label="Hook-Up Fee"
               sub="Flat fee to hook up the vehicle"
@@ -263,7 +262,7 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>}
 
           {/* Additional Fees */}
-          <Section icon="add-circle-outline" iconColor="#0053AD" title="Additional fees">
+          <Section title="Additional fees">
             <FeeRow
               label="After hours fee"
               sub="Apply for jobs outside regular hours"
@@ -293,7 +292,6 @@ export default function PricingScreen({ visible, onClose, isDemoAccount }) {
           </Section>
 
           <View style={styles.footerNote}>
-            <AppIcon name="information-circle-outline" size={16} color="#5E646D" />
             <Text style={styles.footerNoteText}>
               These rates are used to generate estimates. Final prices may vary based on job complexity and parts required.
             </Text>

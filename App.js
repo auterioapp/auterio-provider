@@ -980,7 +980,7 @@ function AppInner() {
     } else if (data.type === 'verification_update' || data.type === 'auto_offline') {
       syncProviderProfile();
     } else if (data.type === 'new_review') {
-      selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile')));
+      openReviews();
     }
   };
 
@@ -1079,6 +1079,12 @@ function AppInner() {
     setDocumentsSignal(n => n + 1);
     setTimeout(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))), 320);
   };
+  // A review notification opens Reviews the same way (ProfileScreen reviewsSignal).
+  const [reviewsSignal, setReviewsSignal] = useState(0);
+  const openReviews = () => {
+    setReviewsSignal(n => n + 1);
+    setTimeout(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))), 320);
+  };
   const openNotification = (item) => {
     const orderId = item?.orderId ? String(item.orderId) : null;
     const afterClose = (fn) => { setNotificationsOpen(false); setTimeout(fn, 350); };
@@ -1094,8 +1100,10 @@ function AppInner() {
         afterClose(openDocuments);
         return true;
       case 'new_review':
+        afterClose(openReviews);
+        return true;
       case 'verification_update':
-        if (item.type === 'verification_update') syncProviderProfile();
+        syncProviderProfile();
         afterClose(() => selectTabAt(Math.max(0, TABS.findIndex(t => t.key === 'profile'))));
         return true;
       default: {
@@ -1889,7 +1897,7 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
-            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
+            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
           </View>
         </View>
 

@@ -31,6 +31,19 @@ function unitsOf(item) {
   return { qty: '1', unit: amount };
 }
 
+// Payment brands' logos (the user's files, assets/payments) for the Payment block.
+const PAY_LOGOS = {
+  visa: require('../assets/payments/visa.png'),
+  mastercard: require('../assets/payments/mastercard.png'),
+  amex: require('../assets/payments/amex.png'),
+  discover: require('../assets/payments/discover.png'),
+  diners: require('../assets/payments/diners.png'),
+  jcb: require('../assets/payments/jcb.png'),
+  unionpay: require('../assets/payments/unionpay.png'),
+  apple_pay: require('../assets/payments/apple-pay.png'),
+  google_pay: require('../assets/payments/google-pay.png'),
+};
+
 // A bundled file (font, logo) as a data URI, so the page needs no network.
 async function dataUri(moduleId, mime) {
   const asset = Asset.fromModule(moduleId);
@@ -93,6 +106,8 @@ th.desc { text-align: left; padding-left: 0; }
    name stays with its first line. */
 tr, .total, .sums, .foot, .platform { break-inside: avoid; page-break-inside: avoid; }
 tr.section { break-after: avoid; page-break-after: avoid; }
+.paylogo { height: 12px; vertical-align: middle; margin-right: 5px; }
+.paylogo.amex { height: 18px; }
 .platform img { height: 10px; vertical-align: middle; margin-left: 4px; }
 </style></head><body>
 <div class="brand">
@@ -108,7 +123,7 @@ tr.section { break-after: avoid; page-break-after: avoid; }
   ${invoice.vehicle ? `<div class="right"><div class="cap">VEHICLE:</div>${esc(invoice.vehicle)}${invoice.vin ? `<br/>VIN ${esc(invoice.vin)}` : ''}</div>` : ''}
 </div>
 <table>
-  <thead><tr><th class="desc">Description</th><th class="c">Unit Price</th><th class="c">Qty</th><th class="r">Total</th></tr></thead>
+  <thead><tr><th class="desc">Description</th><th class="c">Unit price</th><th class="c">Qty</th><th class="r">Total</th></tr></thead>
   <tbody>${rows}</tbody>
 </table>
 <div class="total"><span class="cap" style="margin:0">Total</span><span class="strong">${esc(formatCurrency(invoice.subtotal))}</span></div>
@@ -120,7 +135,7 @@ tr.section { break-after: avoid; page-break-after: avoid; }
 </div>
 <div class="foot">
   <div>
-    <div class="cap">Payment</div>${esc(invoice.paymentMethod)}${invoice.date && paid ? ` · ${esc(invoice.date)}` : ''}<br/>
+    <div class="cap">Payment</div>${payLogos(invoice, files) || esc(invoice.paymentMethod)}${invoice.date && paid ? ` · ${esc(invoice.date)}` : ''}<br/>
     <span class="status ${paid ? 'paid' : unpaid ? 'unpaid' : 'none'}">${esc(invoice.status.label)}</span>
     ${invoice.warranty ? `<div class="cap" style="margin-top:14px">Warranty</div>${esc(invoice.warranty)}` : ''}
   </div>
@@ -130,13 +145,21 @@ tr.section { break-after: avoid; page-break-after: avoid; }
 </body></html>`;
 }
 
+// "[Apple Pay] [Visa] ••••4242" when every logo loaded; otherwise the text line.
+function payLogos(invoice, files) {
+  const ids = invoice.paymentLogos || [];
+  if (!ids.length || !invoice.paymentLast4 || ids.some(id => !files.pay?.[id])) return '';
+  return ids.map(id => `<img class="paylogo${id === 'amex' ? ' amex' : ''}" src="${files.pay[id]}" />`).join('') + `••••${esc(invoice.paymentLast4)}`;
+}
+
 // Makes the PDF and opens the share sheet. False when there's no invoice or it failed.
 export async function shareInvoicePdf(order) {
   const invoice = invoiceFromOrder(order);
   if (!invoice) return false;
   try {
-    const files = {};
+    const files = { pay: {} };
     await Promise.all([
+      ...(invoice.paymentLogos || []).filter(id => PAY_LOGOS[id]).map(id => dataUri(PAY_LOGOS[id], 'image/png').then(v => { files.pay[id] = v; }).catch(() => {})),
       dataUri(require('@expo-google-fonts/poppins/400Regular/Poppins_400Regular.ttf'), 'font/ttf').then(v => { files.poppins = v; }).catch(() => {}),
       dataUri(require('@expo-google-fonts/poppins/600SemiBold/Poppins_600SemiBold.ttf'), 'font/ttf').then(v => { files.poppinsSemi = v; }).catch(() => {}),
       dataUri(require('../assets/fonts/GreatVibes-Regular.ttf'), 'font/ttf').then(v => { files.greatVibes = v; }).catch(() => {}),

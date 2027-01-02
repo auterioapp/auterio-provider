@@ -69,9 +69,9 @@ export default function ServiceTimeline({ job }) {
   const invoice = invoiceFromOrder(o);
   const section = (title) => invoice?.sections.find(s => s.title === title)?.items || [];
   // Everything from the estimate, the recommended lines the customer approved included.
-  const laborLabels = [...section('Labor'), ...section('Recommended Labor')].map(item => item.label).filter(Boolean);
+  const laborLabels = [...section('Labor'), ...section('Recommended labor')].map(item => item.label).filter(Boolean);
   const work = laborLabels.length ? laborLabels : (sd.servicesPerformed || []);
-  const parts = [...section('Parts & Materials'), ...section('Recommended Parts')];
+  const parts = [...section('Parts & Materials'), ...section('Recommended parts')];
   const extras = section('Additional Work');
   // Same parts once, with how many ("Tire Plug Kit × 2").
   const mergeParts = (items) => {
@@ -123,7 +123,7 @@ export default function ServiceTimeline({ job }) {
         {partRows.map((row, n) => <Row key={`p${n}`} row={row} orderId={orderId} />)}
         {addedRows.length > 0 && (
           <>
-            <Text style={[styles.caption, (workRows.length > 0 || partRows.length > 0) && styles.partsStart]}>Added During the Job</Text>
+            <Text style={[styles.caption, (workRows.length > 0 || partRows.length > 0) && styles.partsStart]}>Added during the job</Text>
             {addedRows.map((row, n) => <Row key={`a${n}`} row={row} orderId={orderId} />)}
             <View style={[styles.approved, styles.approvedTop]}>
               <Ionicons name="checkmark-circle" size={16} color="#16A34A" />
@@ -135,14 +135,14 @@ export default function ServiceTimeline({ job }) {
     ) },
     o.completedAt && { key: 'completed', title: 'Completed', time: timeOf(o.completedAt), body: (
       <>
-        <Text style={styles.caption}>Your Notes</Text>
+        <Text style={styles.caption}>Your notes</Text>
         {sd.providerNotes
           ? <Text style={styles.text}>{sd.providerNotes}</Text>
           : <Text style={styles.muted}>No notes</Text>}
         <OrderPhotos orderId={orderId} kind="work" bare />
         {!!sd.noteForCustomer && (
           <View style={styles.noteBox}>
-            <Text style={styles.caption}>Note to the Customer</Text>
+            <Text style={styles.caption}>Note to the customer</Text>
             <Text style={styles.text}>{sd.noteForCustomer}</Text>
           </View>
         )}
@@ -155,7 +155,7 @@ export default function ServiceTimeline({ job }) {
       {/* What the customer reported: their words and answers, and their photos. The
           photos load inside it, so it stays hidden until there's something to show. */}
       <View style={reportedProblem || reported.length > 0 || customerPhotos > 0 ? null : styles.hidden}>
-        <Block icon="document-text-outline" title="Reported Issue">
+        <Block icon="document-text-outline" title="Reported issue">
           {!!reportedProblem && <Text style={styles.problem}>{reportedProblem}</Text>}
           {reported.map((line, k) => <Text key={k} style={styles.text}>{line}</Text>)}
           <OrderPhotos orderId={orderId} bare onCount={setCustomerPhotos} />

@@ -7,11 +7,11 @@ import { warrantyLine as baseWarrantyLine } from './warranty';
 // Paid / Unpaid / Not Charged Yet, and what the total is called.
 const paymentBadge = (order) => {
   const status = order?.payment?.status;
-  if (status === 'payment_failed') return { label: 'Unpaid', tone: 'unpaid', totalLabel: 'Total Due', icon: 'alert-circle', color: '#DC2626' };
-  if (status === 'voided') return { label: 'No Charge', tone: 'none', totalLabel: 'Total', icon: 'remove-circle-outline', color: '#5E646D' };
+  if (status === 'payment_failed') return { label: 'Unpaid', tone: 'unpaid', totalLabel: 'Total due', icon: 'alert-circle', color: '#DC2626' };
+  if (status === 'voided') return { label: 'No charge', tone: 'none', totalLabel: 'Total', icon: 'remove-circle-outline', color: '#5E646D' };
   // Held or saved, not charged yet (the job isn't done).
-  if (['authorized', 'card_saved', 'awaiting_payment'].includes(status)) return { label: 'Not Charged Yet', tone: 'none', totalLabel: 'Total', icon: 'time-outline', color: '#5E646D' };
-  return { label: 'Paid', tone: 'paid', totalLabel: 'Total Paid', icon: 'checkmark-circle', color: '#16A34A' };
+  if (['authorized', 'card_saved', 'awaiting_payment'].includes(status)) return { label: 'Not charged yet', tone: 'none', totalLabel: 'Total', icon: 'time-outline', color: '#5E646D' };
+  return { label: 'Paid', tone: 'paid', totalLabel: 'Total paid', icon: 'checkmark-circle', color: '#16A34A' };
 };
 
 // The rate the order's estimate was priced with (backend routes/orderMoney.js
@@ -69,8 +69,8 @@ function invoiceFromOrder(order) {
     { title: 'Labor', items: list(estimate.laborItems || estimate.labor) },
     { title: 'Parts & Materials', items: list(estimate.partsItems || estimate.parts) },
     { title: 'Fees', items: list(estimate.fees) },
-    { title: 'Recommended Labor', items: approveOptional ? list(estimate.optionalLabor) : [] },
-    { title: 'Recommended Parts', items: approveOptional ? list(estimate.optionalParts) : [] },
+    { title: 'Recommended labor', items: approveOptional ? list(estimate.optionalLabor) : [] },
+    { title: 'Recommended parts', items: approveOptional ? list(estimate.optionalParts) : [] },
     { title: 'Additional Work', items: additions },
   ].filter(section => section.items.length > 0);
 
@@ -116,6 +116,11 @@ function invoiceFromOrder(order) {
     paymentMethod: payment.brand && payment.last4
       ? [WALLET_LABELS[payment.wallet], `${BRAND_LABELS[payment.brand] || `${payment.brand.charAt(0).toUpperCase()}${payment.brand.slice(1)}`} ••••${payment.last4}`].filter(Boolean).join(' · ')
       : PAYMENT_METHOD_LABELS[payment.method] || 'Card on file',
+    // The same card as logos for the PDF: wallet and network, then the last four.
+    paymentLogos: payment.brand && payment.last4
+      ? [{ apple_pay: 'apple_pay', apple: 'apple_pay', google_pay: 'google_pay', google: 'google_pay' }[payment.wallet], payment.brand].filter(Boolean)
+      : [],
+    paymentLast4: payment.last4 || null,
     warranty: warrantyLine(context.serviceDetails?.warranty),
   };
 }

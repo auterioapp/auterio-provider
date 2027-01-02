@@ -8,7 +8,7 @@ export default function SetupSuccessScreen({ onContinue }) {
       <View style={styles.iconRing}>
         <Ionicons name="checkmark-circle" size={64} color={colors.success} />
       </View>
-      <Text style={styles.eyebrow}>Profile Submitted</Text>
+      <Text style={styles.eyebrow}>Profile submitted</Text>
       <Text style={styles.title}>You're all set</Text>
       <Text style={styles.description}>
         Your provider profile is pending review. You can explore the app now, and we'll notify you when verification is complete.
@@ -21,7 +21,7 @@ export default function SetupSuccessScreen({ onContinue }) {
             <Text style={styles.statusTitle}>Application status</Text>
             <Text style={styles.statusValue}>Pending review</Text>
           </View>
-          <View style={styles.badge}><Text style={styles.badgeText}>In Review</Text></View>
+          <View style={styles.badge}><Text style={styles.badgeText}>In review</Text></View>
         </View>
         <View style={styles.divider} />
         <View style={styles.helpRow}>
@@ -31,7 +31,7 @@ export default function SetupSuccessScreen({ onContinue }) {
       </View>
 
       <TouchableOpacity style={styles.button} onPress={onContinue} activeOpacity={0.88}>
-        <Text style={styles.buttonText}>Go to Dashboard</Text>
+        <Text style={styles.buttonText}>Go to dashboard</Text>
         <Ionicons name="arrow-forward" size={18} color={colors.surfaceRaised} />
       </TouchableOpacity>
     </View>

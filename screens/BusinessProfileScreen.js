@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
+import { MainButton } from '../components/account/AccountPage';
 
+// How the provider serves customers (backend profile "type": mobile / shop / both).
+// Icons drawn for this screen by the bottom-menu rules (1.9 line, round corners,
+// one or two inner strokes): service-van, repair-garage; Mobile & Shop shows both.
 const TYPES = [
-  { key: 'mobile', icon: 'navigate-outline', title: 'Mobile Service', sub: 'You drive to the customer\'s location', color: '#0053AD', bg: 'rgba(0,83,173,0.08)' },
-  { key: 'shop', icon: 'business-outline', title: 'Repair Shop', sub: 'Customers bring their vehicle to you', color: '#008DDC', bg: 'rgba(0,141,220,0.08)' },
-  { key: 'both', icon: 'git-merge-outline', title: 'Mobile Service + Shop', sub: 'You offer both on-site and in-shop service', color: '#16A34A', bg: 'rgba(22,163,74,0.08)' },
+  { key: 'mobile', icons: ['service-van'], title: 'Mobile Service', sub: 'Travel to your customers' },
+  { key: 'shop', icons: ['repair-garage'], title: 'Repair Shop', sub: 'Serve customers at your shop' },
+  { key: 'both', icons: ['service-van', 'repair-garage'], title: 'Mobile & Shop', sub: 'Offer both service options' },
 ];
+const BLUE = '#0053AD';
 
 export default function BusinessProfileScreen({ visible, providerType, onClose, onSave }) {
   const [type, setType] = useState(providerType || 'mobile');
   const [saving, setSaving] = useState(false);
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
+  const insets = useSafeAreaInsets();
+  const saved = providerType || 'mobile';
 
   useEffect(() => {
     if (visible) {
@@ -31,11 +39,12 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
     }
   }, [visible]);
 
-  const selectType = async (key) => {
-    if (key === type || saving) return;
-    setType(key);
+  // Picking a card only selects it; Save changes sends it (the parent closes
+  // this screen when the save works and shows an alert when it doesn't).
+  const save = async () => {
+    if (type === saved || saving) return;
     setSaving(true);
-    await onSave({ type: key });
+    await onSave({ type });
     setSaving(false);
   };
 
@@ -51,7 +60,7 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
           <TouchableOpacity onPress={onClose} style={styles.closeBtn} activeOpacity={0.7}>
             <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Business type</Text>
+          <Text style={styles.headerTitle}>Service style</Text>
           <View style={{ width: 36 }} />
         </View>
 
@@ -60,33 +69,37 @@ export default function BusinessProfileScreen({ visible, providerType, onClose, 
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.typeList}>
-            {TYPES.map((t, i) => {
+          <Text style={styles.lead}>Choose how you serve your customers.</Text>
+          <View style={styles.typeList} accessibilityRole="radiogroup">
+            {TYPES.map((t) => {
               const selected = type === t.key;
               return (
                 <TouchableOpacity
                   key={t.key}
-                  style={[styles.typeCard, i > 0 && styles.typeCardBorder, selected && { backgroundColor: t.bg }]}
+                  style={[styles.typeCard, selected && styles.typeCardOn]}
                   activeOpacity={0.84}
-                  onPress={() => selectType(t.key)}
+                  onPress={() => !saving && setType(t.key)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected }}
                 >
-                  <View style={[styles.typeIcon, { backgroundColor: selected ? t.bg : '#F2F5F9' }]}>
-                    <AppIcon name={t.icon} size={20} color={selected ? t.color : '#5E646D'} />
+                  <View style={styles.typeIcon}>
+                    {t.icons.map(name => <AppIcon key={name} name={name} size={name === 'service-van' ? 32 : 28} color="#001941" />)}
                   </View>
                   <View style={styles.typeInfo}>
-                    <Text style={[styles.typeTitle, selected && { color: t.color }]}>{t.title}</Text>
+                    <Text style={styles.typeTitle}>{t.title}</Text>
                     <Text style={styles.typeSub}>{t.sub}</Text>
                   </View>
-                  <View style={[styles.typeRadio, selected && { borderColor: t.color }]}>
-                    {selected && <View style={[styles.typeRadioFill, { backgroundColor: t.color }]} />}
+                  <View style={[styles.typeRadio, selected && styles.typeRadioOn]}>
+                    {selected && <View style={styles.typeRadioFill} />}
                   </View>
                 </TouchableOpacity>
               );
             })}
           </View>
-
-          <Text style={styles.subtitle}>Choose how customers find and book you. Mobile Service goes to the customer, a Repair Shop gets walk-ins and scheduled visits, and Mobile Service + Shop covers both. Changes apply immediately.</Text>
         </ScrollView>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <MainButton label="Save changes" onPress={save} disabled={type === saved} busy={saving} />
+        </View>
       </KeyboardAvoidingView>
       </Animated.View>
     </Modal>
@@ -102,15 +115,18 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 16, fontWeight: '800', color: '#001941' },
 
   content: { padding: 20, paddingBottom: 32 },
-  subtitle: { fontSize: 13, color: '#5E646D', lineHeight: 18, marginTop: 16 },
+  lead: { fontSize: 14, lineHeight: 20, color: '#5E646D', marginBottom: 16 },
 
-  typeList: { borderRadius: 14, borderWidth: 1, borderColor: '#E5E7EB', overflow: 'hidden', backgroundColor: '#fff' },
-  typeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 14 },
-  typeCardBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  typeIcon: { width: 42, height: 42, borderRadius: 11, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  typeList: { gap: 12 },
+  typeCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16, paddingHorizontal: 16, borderRadius: 16, borderWidth: 1, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' },
+  typeCardOn: { borderColor: BLUE, backgroundColor: '#F2F7FD' },
+  typeIcon: { width: 66, height: 44, flexDirection: 'row', gap: 4, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   typeInfo: { flex: 1 },
-  typeTitle: { color: '#001941', fontSize: 14, fontWeight: '700', marginBottom: 2 },
-  typeSub: { color: '#5E646D', fontSize: 12, lineHeight: 16 },
+  typeTitle: { color: '#001941', fontSize: 15, fontWeight: '700', marginBottom: 2 },
+  typeSub: { color: '#5E646D', fontSize: 13, lineHeight: 18 },
   typeRadio: { width: 20, height: 20, borderRadius: 10, borderWidth: 2, borderColor: '#D1D5DB', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  typeRadioFill: { width: 10, height: 10, borderRadius: 5 },
+  typeRadioOn: { borderColor: BLUE },
+  typeRadioFill: { width: 10, height: 10, borderRadius: 5, backgroundColor: BLUE },
+
+  footer: { paddingHorizontal: 20, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F1F3', backgroundColor: '#FFFFFF' },
 });

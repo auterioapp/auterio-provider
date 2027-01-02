@@ -48,7 +48,7 @@ export default function BusinessInfoScreen({ onContinue, onBack, loading }) {
 
         {kind === 'company' && (
           <View style={styles.fieldWrap}>
-            <Text style={styles.fieldLabel}>Business Name</Text>
+            <Text style={styles.fieldLabel}>Business name</Text>
             <TextInput
               style={styles.input}
               placeholder="Main Street Auto Services LLC"
@@ -61,7 +61,7 @@ export default function BusinessInfoScreen({ onContinue, onBack, loading }) {
         )}
 
         <View style={styles.fieldWrap}>
-          <Text style={styles.fieldLabel}>Your Name</Text>
+          <Text style={styles.fieldLabel}>Your name</Text>
           <TextInput
             style={styles.input}
             placeholder="Alex Johnson"

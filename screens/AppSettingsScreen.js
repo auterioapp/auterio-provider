@@ -3,6 +3,7 @@ import { Animated, AppState, Dimensions, Linking, Modal, ScrollView, StyleSheet,
 import * as Location from 'expo-location';
 import * as Notifications from 'expo-notifications';
 import AppIcon from '../components/AppIcon';
+import NavAppLogo from '../components/NavAppLogo';
 import { NAVIGATION_APPS, getNavigationApp, setNavigationApp } from '../utils/navigationApp';
 
 // What the phone allows PITWELL, read again when the provider comes back from
@@ -94,7 +95,10 @@ export default function AppSettingsScreen({ visible, onClose }) {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: navApp === app.id }}
               >
-                <Text style={styles.rowLabel}>{app.label}</Text>
+                <View style={styles.navLabelRow}>
+                  <NavAppLogo id={app.id} />
+                  <Text style={styles.rowLabel}>{app.label}</Text>
+                </View>
                 {navApp === app.id && <AppIcon name="checkmark" size={20} color="#0053AD" />}
               </TouchableOpacity>
             ))}
@@ -123,6 +127,7 @@ function StatusRow({ label, state, onText, offText, onPress }) {
 }
 
 const styles = StyleSheet.create({
+  navLabelRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
   container: { flex: 1, backgroundColor: '#F5F6F8' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 72, paddingBottom: 14 },
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },

@@ -169,8 +169,8 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
   ];
   const photosReady = SHOP_PHOTO_ITEMS.every(p => !!requiredPhotos[p.key]);
   const activeChecklistMeta = activeChecklistItem === 'photos'
-    ? { title: 'Required Photos', subtitle: 'Add clear photos of the vehicle' }
-    : { title: 'Arrival Notes', subtitle: 'Add notes from arrival' };
+    ? { title: 'Required photos', subtitle: 'Add clear photos of the vehicle' }
+    : { title: 'Arrival notes', subtitle: 'Add notes from arrival' };
 
   const openChecklistItem = (key) => {
     setActiveChecklistItem(key);
@@ -365,14 +365,14 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.approvalClock}>
               <Ionicons name="time" size={34} color="#FFFFFF" />
             </View>
-            <Text style={s.approvalTitle}>Waiting Customer Approval</Text>
+            <Text style={s.approvalTitle}>Waiting customer approval</Text>
             <Text style={s.approvalSubtitle}>We've sent the estimate to {firstName}.</Text>
           </View>
 
           <TouchableOpacity style={s.approvalEstimateCard} activeOpacity={0.86} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
             <View style={s.approvalEstimateTop}>
               <View>
-                <Text style={s.approvalCardLabel}>Estimate Sent</Text>
+                <Text style={s.approvalCardLabel}>Estimate sent</Text>
                 <Text style={s.approvalAmount}>{formatCurrency(sentTotal)}</Text>
                 <Text style={s.approvalSentTime}>{estimateSentAt || 'Sent just now'}</Text>
               </View>
@@ -380,7 +380,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             </View>
             <View style={s.approvalViewRow}>
               <Ionicons name="eye-outline" size={15} color="#5E646D" />
-              <Text style={s.approvalViewText}>View Estimate</Text>
+              <Text style={s.approvalViewText}>View estimate</Text>
             </View>
           </TouchableOpacity>
 
@@ -402,10 +402,10 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
           <View style={s.approvalActions}>
             <TouchableOpacity style={s.approvalEditBtn} activeOpacity={0.86} onPress={() => { setApprovalOpen(false); advanceStep('estimate'); }}>
-              <Text style={s.approvalEditText}>Edit Estimate</Text>
+              <Text style={s.approvalEditText}>Edit estimate</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.approvalCallBtn} activeOpacity={0.86} onPress={() => phone && Linking.openURL(`tel:${phone}`)}>
-              <Text style={s.approvalCallText}>Call Customer</Text>
+              <Text style={s.approvalCallText}>Call customer</Text>
             </TouchableOpacity>
           </View>
 
@@ -459,7 +459,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               <Ionicons name="clipboard-outline" size={20} color="#FFFFFF" />
             </View>
             <View style={s.completeHeroInfo}>
-              <Text style={s.completeHeroTitle}>Complete Job</Text>
+              <Text style={s.completeHeroTitle}>Complete job</Text>
               <Text style={s.completeHeroSubtitle}>Review final photos, work summary, approvals, and total before submitting completion.</Text>
             </View>
           </View>
@@ -492,7 +492,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               ))}
               <TouchableOpacity style={s.completePhotoTile} activeOpacity={0.84} onPress={addWorkPhoto}>
                 <Ionicons name="add" size={20} color="#5E646D" />
-                <Text style={s.repairPhotoText}>Add Photo</Text>
+                <Text style={s.repairPhotoText}>Add photo</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -516,7 +516,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             disabled={!canSubmitCompletion}
             onPress={submitCompletion}
           >
-            <Text style={s.completeSubmitText}>Submit Completion</Text>
+            <Text style={s.completeSubmitText}>Submit completion</Text>
           </TouchableOpacity>
         </ScrollView>
       </View>
@@ -570,14 +570,14 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <Ionicons name="checkmark-circle" size={20} color="#16A34A" />
               </View>
               <View>
-                <Text style={s.approvedEstimateTitle}>Estimate Approved</Text>
+                <Text style={s.approvedEstimateTitle}>Estimate approved</Text>
                 <Text style={s.approvedEstimateAmount}>{formatCurrency(order.approvedTotal ?? estimate.total)}</Text>
               </View>
             </View>
             <View style={s.approvedEstimateRight}>
               <View style={[s.approvedEstimateBadge, !order.approveOptional && s.approvedEstimateBadgePartial]}>
                 <Text style={[s.approvedEstimateBadgeText, !order.approveOptional && s.approvedEstimateBadgeTextPartial]}>
-                  {order.approveOptional ? 'Full Estimate' : 'Required Only'}
+                  {order.approveOptional ? 'Full estimate' : 'Required only'}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#5E646D" />
@@ -603,7 +603,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 return (
                   <View key={item.id} style={[s.crItemCard, isApproved && s.crItemCardApproved, isDeclined && s.crItemCardDeclined]}>
                     <View style={s.crItemHeader}>
-                      <Text style={s.crItemTitle}>Additional Work Required</Text>
+                      <Text style={s.crItemTitle}>Additional work required</Text>
                       <Text style={[s.crItemAmount, isApproved && s.crItemAmountApproved, isDeclined && s.crItemAmountDeclined]}>
                         {formatCurrency(item.amount)}
                       </Text>
@@ -636,7 +636,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
           <View style={s.repairProgressCard}>
             <View style={s.repairProgressHeader}>
-              <Text style={s.repairProgressTitle}>Repair in Progress</Text>
+              <Text style={s.repairProgressTitle}>Repair in progress</Text>
               <View style={s.repairLivePill}>
                 <View style={s.repairLiveDot} />
                 <Text style={s.repairLiveText}>In progress</Text>
@@ -670,7 +670,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
           </View>
 
           <TouchableOpacity style={[s.btnAccept, { backgroundColor: '#16A34A', marginTop: 14 }]} onPress={() => setCompleteOpen(true)} activeOpacity={0.84}>
-            <Text style={s.btnAcceptTitle}>Mark Complete</Text>
+            <Text style={s.btnAcceptTitle}>Mark complete</Text>
             <Text style={s.btnAcceptSub}>Customer picks up vehicle</Text>
           </TouchableOpacity>
 
@@ -682,13 +682,13 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 'Cancel Order?',
                 'The customer will be notified that this job was cancelled.',
                 [
-                  { text: 'Keep Job', style: 'cancel' },
-                  { text: 'Cancel Order', style: 'destructive', onPress: () => onCancel?.(order) },
+                  { text: 'Keep job', style: 'cancel' },
+                  { text: 'Cancel order', style: 'destructive', onPress: () => onCancel?.(order) },
                 ]
               );
             }}
           >
-            <Text style={s.cancelJobBtnText}>Cancel Order</Text>
+            <Text style={s.cancelJobBtnText}>Cancel order</Text>
           </TouchableOpacity>
         </ScrollView>
 
@@ -703,7 +703,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
               <View style={[s.noteModalCard, { paddingBottom: 20 }]}>
                 <View style={s.noteModalHeader}>
                   <View style={{ flex: 1 }}>
-                    <Text style={s.noteModalTitle}>Required Change Request</Text>
+                    <Text style={s.noteModalTitle}>Required change request</Text>
                     <Text style={s.changeRequestSubtitle}>Only use this if the approved repair cannot be completed without it.</Text>
                   </View>
                   <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setChangeRequestOpen(false)}>
@@ -755,7 +755,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                   disabled={!canSubmitChangeRequest}
                   onPress={submitRequiredChangeRequest}
                 >
-                  <Text style={[s.changeRequestSubmitBtnText, !canSubmitChangeRequest && s.changeRequestSubmitBtnTextDisabled]}>Send to Customer</Text>
+                  <Text style={[s.changeRequestSubmitBtnText, !canSubmitChangeRequest && s.changeRequestSubmitBtnTextDisabled]}>Send to customer</Text>
                 </TouchableOpacity>
               </View>
             </View>
@@ -790,7 +790,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             </>
           ) : (
             <>
-              <Text style={s.headerTitle}>{isPendingBooking ? 'Booking Request' : 'Service Request'}</Text>
+              <Text style={s.headerTitle}>{isPendingBooking ? 'Booking request' : 'Service Request'}</Text>
               <Text style={s.headerSub}>{isPendingBooking ? 'Review the requested appointment time' : 'Review details and respond to the customer'}</Text>
             </>
           )}
@@ -918,7 +918,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             </View>
           </View>
           <View style={s.svcMetaBox}>
-            <Text style={s.svcMetaLabel}>Service Type</Text>
+            <Text style={s.svcMetaLabel}>Service type</Text>
             <Text style={s.svcMetaValue} numberOfLines={2}>{serviceMeta.title}</Text>
           </View>
         </View>}
@@ -937,8 +937,8 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <Text style={s.arrivedChecklistSubtitle}>Let's gather some basic information before diagnosis.</Text>
             <View style={s.arrivedChecklistBox}>
               {[
-                { key: 'photos', title: 'Required Photos', subtitle: 'Add clear photos of the vehicle' },
-                { key: 'notes', title: 'Arrival Notes', optional: true, subtitle: arrivedChecklistData.notes || 'Add notes from arrival' },
+                { key: 'photos', title: 'Required photos', subtitle: 'Add clear photos of the vehicle' },
+                { key: 'notes', title: 'Arrival notes', optional: true, subtitle: arrivedChecklistData.notes || 'Add notes from arrival' },
               ].map((item, index) => {
                 const checked = arrivedChecklist[item.key];
                 return (
@@ -1033,7 +1033,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             {recommendedServices.length > 0 && (
               <View style={s.recommendedBlock}>
-                <Text style={s.recommendedTitle}>Recommended Services</Text>
+                <Text style={s.recommendedTitle}>Recommended services</Text>
                 <Text style={s.recommendedSubtitle}>Recommendations based on your findings</Text>
                 {recommendedServices.map(svc => (
                   <RecommendedServiceItem key={svc} label={svc} />
@@ -1046,7 +1046,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
           <>
             <View style={s.estimateHeaderRow}>
               <View style={s.estimateHeaderText}>
-                <Text style={s.arrivedChecklistTitle}>Build Estimate</Text>
+                <Text style={s.arrivedChecklistTitle}>Build estimate</Text>
                 <Text style={[s.arrivedChecklistSubtitle, { marginBottom: 0 }]}>Add recommended services and parts.</Text>
               </View>
             </View>
@@ -1062,12 +1062,12 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             <EstimateSection title="Labor" icon="construct-outline" color="#001941" onAdd={() => openEstimatePicker('labor')}>
               {estimate.labor.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-              <EstimateLine label="Labor Subtotal" amount={estimate.laborSubtotal} strong />
+              <EstimateLine label="Labor subtotal" amount={estimate.laborSubtotal} strong />
             </EstimateSection>
 
             <EstimateSection title="Parts" icon="cube-outline" color="#16A34A" onAdd={() => openEstimatePicker('parts')}>
               {estimate.parts.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-              <EstimateLine label="Parts Subtotal" amount={estimate.partsSubtotal} strong mutedLabel />
+              <EstimateLine label="Parts subtotal" amount={estimate.partsSubtotal} strong mutedLabel />
             </EstimateSection>
 
             <EstimateSection title="Fees" icon="cash-outline" color="#0053AD">
@@ -1080,28 +1080,28 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <Text style={s.optionalEstimateTitle}>Recommended repairs</Text>
                 <Text style={s.optionalEstimateSubtitle}>Additional issues found. Customer approval is separate.</Text>
                 {estimate.optionalLabor.length > 0 && (
-                  <EstimateSection title="Recommended Labor" icon="construct-outline" color="#0053AD" optional>
+                  <EstimateSection title="Recommended labor" icon="construct-outline" color="#0053AD" optional>
                     {estimate.optionalLabor.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-                    <EstimateLine label="Recommended Labor Subtotal" amount={estimate.optionalLaborSubtotal} strong />
+                    <EstimateLine label="Recommended labor subtotal" amount={estimate.optionalLaborSubtotal} strong />
                   </EstimateSection>
                 )}
                 {estimate.optionalParts.length > 0 && (
-                  <EstimateSection title="Recommended Parts" icon="cube-outline" color="#0053AD" optional>
+                  <EstimateSection title="Recommended parts" icon="cube-outline" color="#0053AD" optional>
                     {estimate.optionalParts.map((item, i) => <EstimateLine key={`${item.id}-${i}`} {...item} onRemove={() => removeEstimateItem(item)} />)}
-                    <EstimateLine label="Recommended Parts Subtotal" amount={estimate.optionalPartsSubtotal} strong mutedLabel />
+                    <EstimateLine label="Recommended parts subtotal" amount={estimate.optionalPartsSubtotal} strong mutedLabel />
                   </EstimateSection>
                 )}
               </View>
             )}
 
             <View style={s.estimateTotalCard}>
-              <EstimateLine label="Required Subtotal" amount={estimate.subtotal} strong />
+              <EstimateLine label="Required subtotal" amount={estimate.subtotal} strong />
               <EstimateLine label={`Tax (${taxRateLabel(estimateTaxRate(estimate))})`} amount={estimate.tax} />
-              <EstimateLine label="Required Total" amount={estimate.total} total />
+              <EstimateLine label="Required total" amount={estimate.total} total />
               {estimate.optionalSubtotal > 0 && (
                 <>
-                  <EstimateLine label="Recommended Add-ons" amount={estimate.optionalSubtotal} strong mutedLabel />
-                  <EstimateLine label="Recommended Tax" amount={estimate.optionalTax} />
+                  <EstimateLine label="Recommended add-ons" amount={estimate.optionalSubtotal} strong mutedLabel />
+                  <EstimateLine label="Recommended tax" amount={estimate.optionalTax} />
                   <EstimateLine label="Total if approved" amount={estimate.totalIfApproved} total />
                 </>
               )}
@@ -1109,20 +1109,20 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
 
             <TouchableOpacity style={s.previewEstimateBtn} activeOpacity={0.84} onPress={() => { pulseTabChange(); setEstimatePreviewOpen(true); }}>
               <Ionicons name="eye-outline" size={18} color="#008DDC" />
-              <Text style={s.previewEstimateText}>Preview for Customer</Text>
+              <Text style={s.previewEstimateText}>Preview for customer</Text>
             </TouchableOpacity>
           </>
         ) : (
           /* Request Details */
           <View style={s.card}>
-            <Text style={s.sectionTitle}>{isPendingBooking ? 'Booking Details' : 'Request Details'}</Text>
+            <Text style={s.sectionTitle}>{isPendingBooking ? 'Booking details' : 'Request details'}</Text>
 
             <TouchableOpacity style={s.noteRow} activeOpacity={(customerNote || customerFiles.length) ? 0.82 : 1} onPress={(customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined}>
               <View style={[s.detailIconBox, { backgroundColor: '#EFF6FF' }]}>
                 <Ionicons name="chatbox-outline" size={15} color="#008DDC" />
               </View>
               <View style={s.noteRowContent}>
-                <Text style={s.detailLabel}>Customer Note</Text>
+                <Text style={s.detailLabel}>Customer note</Text>
                 <Text style={s.notePreview} numberOfLines={1} ellipsizeMode="tail">{customerNote || 'No additional info'}</Text>
               </View>
               {!!(customerNote || customerFiles.length) && <Ionicons name="chevron-forward" size={14} color="#5E646D" />}
@@ -1130,13 +1130,13 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <Sep />
             <DetailRow icon="calendar-outline" iconBg="#EFF6FF" iconColor="#008DDC" label={isPendingBooking ? 'Requested Date & Time' : 'Preferred Date & Time'} value={preferredDateStr} />
             <Sep />
-            <DetailRow icon="time-outline" iconBg="#EFF6FF" iconColor="#008DDC" label={isPendingBooking ? 'Appointment Length' : 'Estimated Labor Time'} value="60–90 min" />
+            <DetailRow icon="time-outline" iconBg="#EFF6FF" iconColor="#008DDC" label={isPendingBooking ? 'Appointment length' : 'Estimated labor time'} value="60–90 min" />
             <Sep />
             <TouchableOpacity style={s.detailRow} activeOpacity={0.82} onPress={() => setPayoutOpen(o => !o)}>
               <View style={[s.detailIconBox, { backgroundColor: '#F0FDF4' }]}>
                 <Ionicons name="cash-outline" size={15} color="#16A34A" />
               </View>
-              <Text style={s.detailLabel}>{isPendingBooking ? 'Estimate Range' : "Est. Payout (you'll earn) ⓘ"}</Text>
+              <Text style={s.detailLabel}>{isPendingBooking ? 'Estimate range' : "Est. Payout (you'll earn) ⓘ"}</Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Text style={s.detailValueBold}>{isPendingBooking ? estimateRange : money(net)}</Text>
                 <Ionicons name={payoutOpen ? 'chevron-up' : 'chevron-down'} size={14} color="#5E646D" />
@@ -1156,7 +1156,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <View style={s.cancelBox}>
               <Ionicons name="shield-checkmark-outline" size={16} color="#008DDC" />
               <View style={{ flex: 1 }}>
-                <Text style={s.cancelTitle}>Cancellation Fee</Text>
+                <Text style={s.cancelTitle}>Cancellation fee</Text>
                 <Text style={s.cancelSub}>{formatCurrency(35)} if customer cancels after you accept ⓘ</Text>
               </View>
             </View>
@@ -1190,13 +1190,13 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                     'Cancel Order?',
                     'The customer will be notified that this job was cancelled.',
                     [
-                      { text: 'Keep Job', style: 'cancel' },
-                      { text: 'Cancel Order', style: 'destructive', onPress: () => onCancel?.(order) },
+                      { text: 'Keep job', style: 'cancel' },
+                      { text: 'Cancel order', style: 'destructive', onPress: () => onCancel?.(order) },
                     ]
                   );
                 }}
               >
-                <Text style={s.cancelJobBtnText}>Cancel Order</Text>
+                <Text style={s.cancelJobBtnText}>Cancel order</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -1210,7 +1210,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
           <TouchableOpacity style={s.noteModalBackdrop} activeOpacity={1} onPress={() => setNoteOpen(false)} />
           <View style={s.noteModalCard}>
             <View style={s.noteModalHeader}>
-              <Text style={s.noteModalTitle}>Customer Note</Text>
+              <Text style={s.noteModalTitle}>Customer note</Text>
               <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setNoteOpen(false)}>
                 <Ionicons name="close" size={20} color="#001941" />
               </TouchableOpacity>
@@ -1314,7 +1314,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
             <TouchableOpacity style={s.noteModalBackdrop} activeOpacity={1} onPress={() => setEstimatePickerOpen(false)} />
             <View style={s.estimatePickerCard}>
               <View style={s.noteModalHeader}>
-                <Text style={s.noteModalTitle}>{estimatePickerMode === 'labor' ? 'Add Labor' : 'Add Part'}</Text>
+                <Text style={s.noteModalTitle}>{estimatePickerMode === 'labor' ? 'Add labor' : 'Add part'}</Text>
                 <TouchableOpacity style={s.noteCloseBtn} activeOpacity={0.8} onPress={() => setEstimatePickerOpen(false)}>
                   <Ionicons name="close" size={20} color="#001941" />
                 </TouchableOpacity>
@@ -1362,7 +1362,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <TouchableOpacity style={[s.customEstimateAddBtn, !canAddCustomEstimate && s.checklistSaveBtnDisabled]}
                   activeOpacity={canAddCustomEstimate ? 0.84 : 1} disabled={!canAddCustomEstimate} onPress={addCustomEstimateItem}>
                   <Text style={[s.customEstimateAddText, !canAddCustomEstimate && s.checklistSaveTextDisabled]}>
-                    {estimateItemScope === 'optional' ? 'Add Recommended' : 'Add Required'}
+                    {estimateItemScope === 'optional' ? 'Add recommended' : 'Add required'}
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1428,7 +1428,7 @@ export default function ShopRequestDetailScreen({ order, accepting, onBack, onAc
                 <Text style={s.btnSub}>Propose new options</Text>
               </TouchableOpacity>
               <TouchableOpacity style={s.btnAccept} onPress={handleAccept} disabled={accepting} activeOpacity={0.84}>
-                <Text style={s.btnAcceptTitle}>{accepting ? 'Confirming…' : 'Confirm Booking'}</Text>
+                <Text style={s.btnAcceptTitle}>{accepting ? 'Confirming…' : 'Confirm booking'}</Text>
                 <Text style={s.btnAcceptSub}>{'Confirm preferred time\n'}{preferredDateStr}</Text>
               </TouchableOpacity>
             </>
@@ -1506,7 +1506,7 @@ function ShopStepButtons({ shopStatus, order, onSchedule, onAdvance, onSendEstim
   if (shopStatus === 'scheduled') {
     return (
       <TouchableOpacity style={[s.btnAccept, { flex: 1 }]} onPress={() => onAdvance('checked_in')} activeOpacity={0.84}>
-        <Text style={s.btnAcceptTitle}>Check In Customer</Text>
+        <Text style={s.btnAcceptTitle}>Check in customer</Text>
         <Text style={s.btnAcceptSub}>{preferredDateStr}</Text>
       </TouchableOpacity>
     );
@@ -1518,7 +1518,7 @@ function ShopStepButtons({ shopStatus, order, onSchedule, onAdvance, onSendEstim
         onPress={photosReady ? () => onAdvance('inspection') : undefined}
         activeOpacity={photosReady ? 0.84 : 1}
       >
-        <Text style={[s.btnAcceptTitle, !photosReady && { color: '#5E646D' }]}>Start Inspection</Text>
+        <Text style={[s.btnAcceptTitle, !photosReady && { color: '#5E646D' }]}>Start inspection</Text>
         <Text style={[s.btnAcceptSub, !photosReady && { color: '#5E646D' }]}>
           {photosReady ? 'Begin vehicle diagnosis' : 'Add required photos first'}
         </Text>
@@ -1528,7 +1528,7 @@ function ShopStepButtons({ shopStatus, order, onSchedule, onAdvance, onSendEstim
   if (shopStatus === 'inspection') {
     return (
       <TouchableOpacity style={[s.btnAccept, { flex: 1 }]} onPress={() => onAdvance('estimate')} activeOpacity={0.84}>
-        <Text style={s.btnAcceptTitle}>Continue to Estimate</Text>
+        <Text style={s.btnAcceptTitle}>Continue to estimate</Text>
         <Text style={s.btnAcceptSub}>Build cost breakdown</Text>
       </TouchableOpacity>
     );
@@ -1536,13 +1536,13 @@ function ShopStepButtons({ shopStatus, order, onSchedule, onAdvance, onSendEstim
   if (shopStatus === 'estimate') {
     return (
       <TouchableOpacity style={[s.btnAccept, { flex: 1 }]} onPress={onSendEstimate} activeOpacity={0.84}>
-        <Text style={s.btnAcceptTitle}>Send Estimate to Customer</Text>
+        <Text style={s.btnAcceptTitle}>Send estimate to customer</Text>
       </TouchableOpacity>
     );
   }
   return (
     <TouchableOpacity style={[s.btnAccept, { flex: 1, backgroundColor: '#5E646D' }]} activeOpacity={1} disabled>
-      <Text style={s.btnAcceptTitle}>Job Completed</Text>
+      <Text style={s.btnAcceptTitle}>Job completed</Text>
     </TouchableOpacity>
   );
 }
@@ -1660,10 +1660,10 @@ function CustomerEstimatePreview({ order, estimate, onClose }) {
             <Ionicons name="shield-checkmark-outline" size={16} color="#16A34A" />
             <Text style={s.customerEstimateNoticeText}>Required work is needed to complete this service. Recommended repairs are optional and need separate approval.</Text>
           </View>
-          <CustomerPreviewSection title="Required Labor">
+          <CustomerPreviewSection title="Required labor">
             {estimate.labor.map((item, index) => <CustomerPreviewLine key={`required-labor-${item.id}-${index}`} {...item} />)}
           </CustomerPreviewSection>
-          <CustomerPreviewSection title="Required Parts">
+          <CustomerPreviewSection title="Required parts">
             {estimate.parts.map((item, index) => <CustomerPreviewLine key={`required-part-${item.id}-${index}`} {...item} />)}
           </CustomerPreviewSection>
           <CustomerPreviewSection title="Fees">
@@ -1672,12 +1672,12 @@ function CustomerEstimatePreview({ order, estimate, onClose }) {
           {optionalAvailable && (
             <>
               {estimate.optionalLabor.length > 0 && (
-                <CustomerPreviewSection title="Recommended Labor" optional>
+                <CustomerPreviewSection title="Recommended labor" optional>
                   {estimate.optionalLabor.map((item, index) => <CustomerPreviewLine key={`optional-labor-${item.id}-${index}`} {...item} />)}
                 </CustomerPreviewSection>
               )}
               {estimate.optionalParts.length > 0 && (
-                <CustomerPreviewSection title="Recommended Parts" optional>
+                <CustomerPreviewSection title="Recommended parts" optional>
                   {estimate.optionalParts.map((item, index) => <CustomerPreviewLine key={`optional-part-${item.id}-${index}`} {...item} />)}
                 </CustomerPreviewSection>
               )}

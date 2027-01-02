@@ -1,12 +1,75 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Dimensions, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Animated, Dimensions, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import AppIcon from '../components/AppIcon';
 import { authorizedFetch } from '../apiClient';
 import { loadPricing } from '../utils/pricingStore';
 import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { MainButton } from '../components/account/AccountPage';
 import { VEHICLE_CLASSES, ALL_VEHICLE_CLASS_IDS, expandVehicleClasses } from '../utils/vehicleClasses';
 import { WARRANTY_OPTIONS, COVERAGE_OPTIONS, MAX_TERMS, cleanWarranty, optionIdOf, loadWarrantyPolicy, cacheWarranty, saveWarrantyPolicy } from '../utils/warranty';
+
+// ── Icons ─────────────────────────────────────────────────────────────────────
+// Where the app already has an icon for the same thing, it's ours: the problem
+// icons the customer app and the fleet site use (assets/icons/problems, one-colour
+// PNGs tinted here). Category headers have no icon.
+const PNG_ICONS = {
+  jump_start: require('../assets/icons/problems/battery-dead.png'),
+  flat_tire: require('../assets/icons/problems/flat-tire.png'),
+  lockout: require('../assets/icons/problems/locked-out.png'),
+  fuel: require('../assets/icons/problems/fuel-problem.png'),
+};
+// Vehicles, towing and reefer: cut from the user's mockup, all facing left,
+// on a 240×168 canvas (wide, so they're drawn wider than the square ones).
+const WIDE_ICONS = {
+  towing: require('../assets/icons/services/towing.png'),
+  trailer_repair: require('../assets/icons/services/trailer-repair.png'),
+  reefer: require('../assets/icons/services/reefer.png'),
+  car: require('../assets/icons/services/car.png'),
+  motorcycle: require('../assets/icons/services/motorcycle.png'),
+  light_truck: require('../assets/icons/services/pickup.png'),
+  semi: require('../assets/icons/services/semi.png'),
+  box_truck: require('../assets/icons/services/box-truck.png'),
+  trailer: require('../assets/icons/services/trailers.png'),
+};
+const ICON_COLOR = '#001941';
+function ServiceIcon({ id, fallback, size = 24 }) {
+  if (WIDE_ICONS[id]) return <Image source={WIDE_ICONS[id]} style={{ width: 36, height: 25, tintColor: ICON_COLOR }} resizeMode="contain" />;
+  if (PNG_ICONS[id]) return <Image source={PNG_ICONS[id]} style={{ width: size, height: size, tintColor: ICON_COLOR }} resizeMode="contain" />;
+  return <AppIcon name={fallback} size={size} color={ICON_COLOR} />;
+}
+
+// ── Which services fit which vehicles ────────────────────────────────────────
+// The table is the server's (GET /api/pricing/service-vehicles, auterio-backend
+// services/serviceVehicles.js): service or category name → vehicle classes. Only
+// the services that fit a class the provider ticked are shown; a hidden one keeps
+// its switch, so it's back as it was when the class is. Until the table arrives
+// (or if it can't be loaded) everything is shown.
+let serviceVehiclesCache = null;
+function useServiceVehicles() {
+  const [table, setTable] = useState(serviceVehiclesCache);
+  useEffect(() => {
+    if (serviceVehiclesCache) return undefined;
+    let alive = true;
+    fetch(`${API_URL}/api/pricing/service-vehicles`)
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!data || !data.services || typeof data.services !== 'object') return;
+        serviceVehiclesCache = data.services;
+        if (alive) setTable(data.services);
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  return table;
+}
+function fitsVehicles(table, name, classes) {
+  if (!table || !classes.size) return true;
+  const fits = table[name];
+  if (!Array.isArray(fits)) return true;
+  return [...classes].some(c => fits.includes(c));
+}
 
 // ── Roadside assistance — doesn't fit into a repair category ─────────────────
 
@@ -132,6 +195,7 @@ function getAllShopServiceTitles(enabledIds) {
 
 export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
   const { provider } = useProvider();
+  const insets = useSafeAreaInsets();
   const [modalVisible, setModalVisible] = useState(visible);
   const slideAnim = useRef(new Animated.Value(Dimensions.get('window').width)).current;
 
@@ -159,14 +223,26 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
   const [terms, setTerms] = useState('');
   const [expandedMobileCats, setExpandedMobileCats] = useState(new Set());
   const [expandedShopCats, setExpandedShopCats] = useState(new Set());
+  const serviceVehicles = useServiceVehicles();
+  const fits = name => fitsVehicles(serviceVehicles, name, vehicleClasses);
+  const mobileServices = MOBILE_SERVICES.filter(svc => fits(svc.title));
+  // Nothing goes to the server until Save changes: the screen remembers what was
+  // loaded (savedKey) and the button is on only when something differs.
+  const [savedKey, setSavedKey] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const captureBaseline = useRef(false);
 
   useEffect(() => {
     if (!visible) return;
 
+    setSavedKey(null);
     Promise.all([
       loadPricing(),
+      loadWarrantyPolicy().catch(() => null),
       isDemoAccount ? Promise.resolve(null) : authorizedFetch(`${API_URL}/profiles/${provider.id}`).then(r => r.ok ? r.json() : null).catch(() => null),
-    ]).then(([pricing, data]) => {
+    ]).then(([pricing, localWarranty, data]) => {
+      showWarranty(localWarranty);
+      captureBaseline.current = true;
       // The server's business type first: the phone's copy can be out of date, and
       // saving with the wrong one would drop the shop (or mobile) services.
       const type = data?.type || pricing.providerType || 'mobile';
@@ -174,7 +250,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
 
       // No response (offline/demo) — keep whatever's already on screen rather
       // than blanking every toggle out while we wait or after a failed fetch.
-      if (!data) return;
+      if (!data) { setBaselineTick(t => t + 1); return; }
       // The warranty on the server wins; one kept only on this phone (before it was
       // saved on the profile) goes up once.
       if (data.warranty) {
@@ -208,15 +284,13 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
       setMobileEnabled(newMobileIds);
       setMobileCatEnabled(newMobileCatIds);
       setShopEnabled(newShopIds);
-      // Nothing is saved just by opening the screen: only a change the provider
-      // makes goes to the server (opening it once wiped services it didn't recognise).
+      // Nothing is saved just by opening the screen: only Save changes sends
+      // (opening it once wiped services it didn't recognise).
+      setBaselineTick(t => t + 1);
     });
-
-    loadWarrantyPolicy().then(showWarranty);
   }, [visible]);
 
-  const pushToApi = (mobileIds, mobileCatIds, shopIds, type = providerType) => {
-    if (isDemoAccount) return;
+  const servicesFor = (mobileIds, mobileCatIds, shopIds, type = providerType) => {
     const isMobile = type === 'mobile' || type === 'both';
     const isShop = type === 'shop' || type === 'both';
     const mobileTitles = isMobile
@@ -228,15 +302,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     const shopCategoryLabels = isShop
       ? SHOP_CATEGORIES.filter(cat => cat.services.some(s => shopIds.has(s.id))).map(cat => cat.label)
       : [];
-    const all = [...mobileTitles, ...mobileCategoryLabels, ...shopCategoryLabels];
-    authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ services: all }),
-    })
-      .then(res => { if (!res.ok) throw new Error(`Request failed: ${res.status}`); })
-      // Customers find providers by these services, so a failed save must be visible.
-      .catch(() => Alert.alert('Services not saved', 'Your changes are on this phone only. Check your connection and change a service again to retry.'));
+    return [...mobileTitles, ...mobileCategoryLabels, ...shopCategoryLabels];
   };
 
   // At least one class stays on: with none, no request would reach the provider.
@@ -248,21 +314,12 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     const next = new Set(vehicleClasses);
     next.has(id) ? next.delete(id) : next.add(id);
     setVehicleClasses(next);
-    if (isDemoAccount) return;
-    authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ vehicleClasses: ALL_VEHICLE_CLASS_IDS.filter(item => next.has(item)) }),
-    })
-      .then(res => { if (!res.ok) throw new Error(`Request failed: ${res.status}`); })
-      .catch(() => Alert.alert('Not saved', 'Your change is on this phone only. Check your connection and try again.'));
   };
 
   const toggleMobile = (id) => {
     setMobileEnabled(prev => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
-      pushToApi(next, mobileCatEnabled, shopEnabled);
       return next;
     });
   };
@@ -271,7 +328,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     setShopEnabled(prev => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
-      pushToApi(mobileEnabled, mobileCatEnabled, next);
       return next;
     });
   };
@@ -280,7 +336,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     setMobileCatEnabled(prev => {
       const next = new Set(prev);
       next.has(id) ? next.delete(id) : next.add(id);
-      pushToApi(mobileEnabled, next, shopEnabled);
       return next;
     });
   };
@@ -307,7 +362,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     setShopEnabled(prev => {
       const next = new Set(prev);
       ids.forEach(id => allOn ? next.delete(id) : next.add(id));
-      pushToApi(mobileEnabled, mobileCatEnabled, next);
       return next;
     });
   };
@@ -318,7 +372,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     setMobileCatEnabled(prev => {
       const next = new Set(prev);
       ids.forEach(id => allOn ? next.delete(id) : next.add(id));
-      pushToApi(mobileEnabled, next, shopEnabled);
       return next;
     });
   };
@@ -330,40 +383,82 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
     setTerms(w?.terms || '');
   };
 
-  // Saved on the profile at once: customers and the invoice read it from there.
-  const saveWarranty = (next = {}) => {
-    const id = next.id ?? warrantyId;
-    const preset = WARRANTY_OPTIONS.find(o => o.id === id);
-    const policy = id === 'none' ? null : {
-      days: id === 'custom' ? (next.days ?? customDays) : preset.days,
-      miles: id === 'custom' ? (next.miles ?? customMiles) : preset.miles,
-      coverage: next.coverage ?? coverage,
-      terms: next.terms ?? terms,
+  // The warranty as it would be saved (customers and the invoice read it from the profile).
+  const warrantyPolicy = () => {
+    const preset = WARRANTY_OPTIONS.find(o => o.id === warrantyId);
+    if (warrantyId === 'none' || !preset) return null;
+    return {
+      days: warrantyId === 'custom' ? customDays : preset.days,
+      miles: warrantyId === 'custom' ? customMiles : preset.miles,
+      coverage,
+      terms,
     };
-    if (isDemoAccount) { cacheWarranty(cleanWarranty(policy)); return; }
-    saveWarrantyPolicy(provider.id, policy)
-      .catch(() => Alert.alert('Warranty not saved', 'Check your connection and change it again to retry.'));
   };
 
-  const selectWarranty = (opt) => {
-    setWarrantyId(opt.id);
-    saveWarranty({ id: opt.id });
+  const selectWarranty = (opt) => setWarrantyId(opt.id);
+  const selectCoverage = (id) => setCoverage(id);
+
+  const sortedClasses = ALL_VEHICLE_CLASS_IDS.filter(item => vehicleClasses.has(item));
+  const servicesNow = servicesFor(mobileEnabled, mobileCatEnabled, shopEnabled);
+  const warrantyNow = warrantyPolicy();
+  const currentKey = JSON.stringify({ s: servicesNow, v: sortedClasses, w: warrantyNow });
+  const servicesKey = JSON.stringify({ s: servicesNow, v: sortedClasses });
+  const [baselineTick, setBaselineTick] = useState(0);
+  useEffect(() => {
+    if (!captureBaseline.current) return;
+    captureBaseline.current = false;
+    setSavedKey(currentKey);
+  }, [baselineTick]);
+  const dirty = savedKey !== null && currentKey !== savedKey;
+
+  const save = async () => {
+    if (!dirty || saving) return;
+    const before = savedKey ? JSON.parse(savedKey) : {};
+    const servicesChanged = JSON.stringify({ s: before.s, v: before.v }) !== servicesKey;
+    const warrantyChanged = JSON.stringify(before.w ?? null) !== JSON.stringify(warrantyNow);
+    if (isDemoAccount) {
+      if (warrantyChanged) cacheWarranty(cleanWarranty(warrantyNow));
+      setSavedKey(currentKey);
+      return;
+    }
+    setSaving(true);
+    try {
+      if (servicesChanged) {
+        const res = await authorizedFetch(`${API_URL}/profiles/${provider.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ services: servicesNow, vehicleClasses: sortedClasses }),
+        });
+        if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+      }
+      if (warrantyChanged) await saveWarrantyPolicy(provider.id, warrantyNow);
+      setSavedKey(currentKey);
+    } catch {
+      // Customers find providers by these services, so a failed save must be visible.
+      Alert.alert('Not saved', 'Check your connection and try again.');
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const selectCoverage = (id) => {
-    setCoverage(id);
-    saveWarranty({ coverage: id });
+  // Leaving with changes not saved: ask, so nothing is lost by a stray tap.
+  const close = () => {
+    if (!dirty || saving) { onClose(); return; }
+    Alert.alert('Discard changes?', 'Your changes to services are not saved.', [
+      { text: 'Keep editing', style: 'cancel' },
+      { text: 'Discard', style: 'destructive', onPress: onClose },
+    ]);
   };
 
   const showMobile = providerType === 'mobile' || providerType === 'both';
   const showShop = providerType === 'shop' || providerType === 'both';
 
   return (
-    <Modal visible={modalVisible} animationType="none" transparent onRequestClose={onClose}>
+    <Modal visible={modalVisible} animationType="none" transparent onRequestClose={close}>
       <Animated.View style={[styles.slideContainer, { transform: [{ translateX: slideAnim }] }]}>
       <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <View style={styles.header}>
-          <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
+          <TouchableOpacity onPress={close} style={styles.backBtn} activeOpacity={0.7}>
             <AppIcon name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Services</Text>
@@ -379,7 +474,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
             {VEHICLE_CLASSES.map((item, index) => (
               <View key={item.id} style={[styles.row, index > 0 && styles.rowBorder]}>
                 <View style={styles.iconBox}>
-                  <AppIcon name={item.icon} size={22} color="#001941" />
+                  <ServiceIcon id={item.id} fallback={item.icon} />
                 </View>
                 <View style={styles.info}>
                   <Text style={styles.svcTitle}>{item.title}</Text>
@@ -401,11 +496,11 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
             <>
               <Text style={styles.sectionLabel}>{showShop ? 'Roadside & Mobile Service' : 'Services'}</Text>
               <Text style={styles.pageNote}>Turn on only what you can actually do — this is how new requests get matched to you.</Text>
-              <View style={styles.card}>
-                {MOBILE_SERVICES.map((svc, index) => (
+              {mobileServices.length > 0 && <View style={styles.card}>
+                {mobileServices.map((svc, index) => (
                   <View key={svc.id} style={[styles.row, index > 0 && styles.rowBorder]}>
                     <View style={styles.iconBox}>
-                      <AppIcon name={svc.icon} size={22} color="#001941" />
+                      <ServiceIcon id={svc.id} fallback={svc.icon} />
                     </View>
                     <View style={styles.info}>
                       <Text style={styles.svcTitle}>{svc.title}</Text>
@@ -420,8 +515,11 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                     />
                   </View>
                 ))}
-              </View>
+              </View>}
+              <Text style={styles.sectionLabel}>Mobile repairs</Text>
+              <Text style={styles.pageNote}>Pick the jobs you can do at the customer's location.</Text>
               <CategoryList
+                fits={fits}
                 enabledIds={mobileCatEnabled}
                 expandedIds={expandedMobileCats}
                 onToggleExpand={toggleMobileCategory}
@@ -437,6 +535,7 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
               {showMobile && <Text style={styles.sectionLabel}>Shop services</Text>}
               <Text style={styles.pageNote}>Turn on only what you're equipped for — mismatches mean jobs you'll have to decline.</Text>
               <CategoryList
+                fits={fits}
                 enabledIds={shopEnabled}
                 expandedIds={expandedShopCats}
                 onToggleExpand={toggleCategory}
@@ -475,7 +574,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                           style={styles.customWarrantyInput}
                           value={customDays}
                           onChangeText={setCustomDays}
-                          onEndEditing={() => saveWarranty()}
                           keyboardType="number-pad"
                           placeholder="e.g. 60"
                           placeholderTextColor="#9CA3AF"
@@ -487,7 +585,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                           style={styles.customWarrantyInput}
                           value={customMiles}
                           onChangeText={setCustomMiles}
-                          onEndEditing={() => saveWarranty()}
                           keyboardType="number-pad"
                           placeholder="e.g. 2000"
                           placeholderTextColor="#9CA3AF"
@@ -521,7 +618,6 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
                   style={styles.termsInput}
                   value={terms}
                   onChangeText={setTerms}
-                  onEndEditing={() => saveWarranty()}
                   multiline
                   maxLength={MAX_TERMS}
                   placeholder="e.g. Excludes damage from accidents or misuse"
@@ -534,6 +630,9 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
 
         </ScrollView>
 
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <MainButton label="Save changes" onPress={save} disabled={!dirty} busy={saving} />
+        </View>
       </KeyboardAvoidingView>
       </Animated.View>
     </Modal>
@@ -542,23 +641,21 @@ export default function ServicesScreen({ visible, onClose, isDemoAccount }) {
 
 // Shared by the Mobile and Shop sections — same repair categories, independent
 // selection per mode (a provider may only do brake work in-shop, not on-site).
-function CategoryList({ enabledIds, expandedIds, onToggleExpand, onToggleService, onToggleAll }) {
+function CategoryList({ fits, enabledIds, expandedIds, onToggleExpand, onToggleService, onToggleAll }) {
   return (
-    <>
-      {SHOP_CATEGORIES.map(cat => {
+    <View style={styles.catGroup}>
+      {SHOP_CATEGORIES.filter(cat => fits(cat.label)).map((cat, index) => {
         const expanded = expandedIds.has(cat.id);
         const enabledCount = cat.services.filter(s => enabledIds.has(s.id)).length;
         const allOn = enabledCount === cat.services.length;
         return (
-          <View key={cat.id} style={styles.catCard}>
+          <View key={cat.id}>
+            {index > 0 && <View style={styles.catDivider} />}
             <TouchableOpacity
               style={styles.catHeader}
               onPress={() => onToggleExpand(cat.id)}
               activeOpacity={0.84}
             >
-              <View style={styles.catIconBox}>
-                <AppIcon name={cat.icon} size={18} color="#001941" />
-              </View>
               <Text style={styles.catLabel}>{cat.label}</Text>
               {enabledCount > 0 && (
                 <View style={styles.catBadge}>
@@ -579,7 +676,7 @@ function CategoryList({ enabledIds, expandedIds, onToggleExpand, onToggleService
             </TouchableOpacity>
 
             {expanded && cat.services.map(svc => (
-              <View key={svc.id} style={[styles.shopRow, styles.rowBorder]}>
+              <View key={svc.id} style={[styles.shopRow, styles.catSubRow]}>
                 <View style={styles.info}>
                   <Text style={styles.svcTitle}>{svc.title}</Text>
                   <Text style={styles.svcSub}>{svc.subtitle}</Text>
@@ -596,7 +693,7 @@ function CategoryList({ enabledIds, expandedIds, onToggleExpand, onToggleService
           </View>
         );
       })}
-    </>
+    </View>
   );
 }
 
@@ -607,27 +704,31 @@ const styles = StyleSheet.create({
   backBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { color: '#001941', fontSize: 17, fontWeight: '700' },
   pageNote: { color: '#5E646D', fontSize: 13, lineHeight: 20, marginBottom: 12 },
-  content: { paddingHorizontal: 16, paddingBottom: 48 },
+  content: { paddingHorizontal: 16, paddingBottom: 24 },
+  footer: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 1, borderTopColor: '#F0F1F3', backgroundColor: '#FFFFFF' },
   sectionLabel: { color: '#001941', fontSize: 13, fontWeight: '700', marginBottom: 4, marginTop: 20 },
 
   card: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECEEF0', paddingHorizontal: 14, marginBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, gap: 12 },
   shopRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 14, gap: 12 },
   rowBorder: { borderTopWidth: 1, borderTopColor: '#F0F1F3' },
-  iconBox: { width: 44, height: 44, borderRadius: 12, borderWidth: 1.5, borderColor: '#E5E7EB', backgroundColor: '#FAFAFA', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  iconBox: { width: 38, height: 36, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   info: { flex: 1 },
   svcTitle: { color: '#001941', fontSize: 14, fontWeight: '700', marginBottom: 2 },
   svcSub: { color: '#5E646D', fontSize: 12, lineHeight: 16 },
   switch: { transform: [{ scaleX: 0.85 }, { scaleY: 0.85 }] },
 
-  catCard: { backgroundColor: '#FFFFFF', borderRadius: 14, borderWidth: 1, borderColor: '#ECEEF0', marginBottom: 8, overflow: 'hidden' },
+  // All groups sit in one card, like the roadside services above; an open
+  // group's jobs get a light tint so it's clear where the group ends.
+  catGroup: { backgroundColor: '#FFFFFF', borderRadius: 16, borderWidth: 1, borderColor: '#ECEEF0', overflow: 'hidden', marginBottom: 4 },
+  catDivider: { height: 1, backgroundColor: '#F0F1F3', marginHorizontal: 14 },
+  catSubRow: { backgroundColor: '#F8F9FB', borderTopWidth: 1, borderTopColor: '#EEF0F3' },
   catHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 13, gap: 10 },
-  catIconBox: { width: 34, height: 34, borderRadius: 10, backgroundColor: '#F2F5F9', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   catLabel: { flex: 1, color: '#001941', fontSize: 14, fontWeight: '700' },
   catBadge: { backgroundColor: '#16A34A', borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
   catBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-  catToggleBtn: { paddingHorizontal: 6 },
-  catToggleText: { color: '#9CA3AF', fontSize: 12 },
+  catToggleBtn: { paddingHorizontal: 6, paddingVertical: 4 },
+  catToggleText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
   catToggleTextOn: { color: '#0053AD' },
 
   warrantyLabel: { color: '#5E646D', fontSize: 14, fontWeight: '500', flex: 1, marginLeft: 10 },

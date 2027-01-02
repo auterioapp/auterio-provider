@@ -17,7 +17,6 @@ import { cacheWarranty, cleanWarranty } from '../utils/warranty';
 import AppSettingsScreen from './AppSettingsScreen';
 import HelpSupportScreen from './HelpSupportScreen';
 import VerifiedBadge from '../components/VerifiedBadge';
-import PerformanceScreen from './PerformanceScreen';
 import PricingScreen from './PricingScreen';
 import WorkingHoursScreen, { getHoursSummary } from './WorkingHoursScreen';
 import BusinessProfileScreen from './BusinessProfileScreen';
@@ -29,7 +28,7 @@ import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 import { loadPricing, savePricing } from '../utils/pricingStore';
 
-export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete }) {
+export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, onLogout, verificationStatus, setVerificationStatus, onProfileComplete }) {
   const { provider, updateProvider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -42,7 +41,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [resending, setResending] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [performanceOpen, setPerformanceOpen] = useState(false);
   const [pricingOpen, setPricingOpen] = useState(false);
   const [hoursOpen, setHoursOpen] = useState(false);
   const [hoursSummary, setHoursSummary] = useState(null);
@@ -55,7 +53,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
   const [profileData, setProfileData] = useState(null);
   const [scheduleData, setScheduleData] = useState(null);
   const [providerType, setProviderType] = useState('mobile');
-  // Rating (all time, as customers see it) and acceptance (last 30 days) under the
+  // Rating and acceptance (all time, as on Performance) under the
   // business name (backend GET /profiles/:id/performance).
   const [performance, setPerformance] = useState(null);
   const [isDemoAccount, setIsDemoAccount] = useState(provider.id === 'provider-demo-001');
@@ -144,6 +142,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
 
   // A document notification (push or the bell) opens Documents.
   useEffect(() => { if (documentsSignal) setTrustOpen(true); }, [documentsSignal]);
+  // A review notification opens Reviews straight away (App.js openReviews).
+  useEffect(() => { if (reviewsSignal) setReviewsOpen(true); }, [reviewsSignal]);
 
   // A review decision (push) or a return to the app: the Documents row and the
   // verification card show the new status without reopening Profile.
@@ -271,8 +271,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
       items: [
         {
           id: 'business',
-          title: 'Business type',
-          subtitle: providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile Service + Shop',
+          title: 'Service style',
+          subtitle: providerType === 'mobile' ? 'Mobile Service' : providerType === 'shop' ? 'Repair Shop' : 'Mobile & Shop',
           icon: 'profile-business',
           iconBg: '#F0F4FF',
           iconColor: ICON.primary,
@@ -340,32 +340,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
           icon: 'profile-payout',
           iconBg: '#ECFDF5',
           iconColor: ICON.primary,
-        },
-      ],
-    },
-    {
-      title: 'Reviews & Performance',
-      items: [
-        {
-          id: 'reviews',
-          title: 'Reviews',
-          subtitle: 'See what your customers say',
-          icon: 'profile-reviews',
-          iconBg: '#FFF3E8',
-          iconColor: ICON.primary,
-          value: isDemoAccount ? '4.9' : null,
-          valueSub: isDemoAccount ? '128 reviews' : null,
-          valueStar: isDemoAccount,
-        },
-        {
-          id: 'performance',
-          title: 'Performance',
-          subtitle: 'Acceptance, on-time arrivals, rating',
-          icon: 'profile-performance',
-          iconBg: '#F3EEFF',
-          iconColor: ICON.primary,
-          value: isDemoAccount ? '98%' : null,
-          valueColor: '#16A34A',
         },
       ],
     },
@@ -473,7 +447,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                     verificationStatus === 'pending_review' && styles.verifBadgeTextPending,
                     (verificationStatus === 'rejected' || verificationStatus === 'suspended') && styles.verifBadgeTextBad,
                   ]}>
-                    {verificationStatus === 'pending_review' ? 'Under Review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
+                    {verificationStatus === 'pending_review' ? 'Under review' : verificationStatus === 'suspended' ? 'Paused' : verificationStatus === 'rejected' ? 'Not approved' : 'Unverified'}
                   </Text>
                 </View>
                 )}
@@ -483,8 +457,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
             {loading && !businessName
               ? <View style={styles.skeletonSub} />
               : !!performance && (
-                // Tapping it opens Performance, where both are explained.
-                <TouchableOpacity style={styles.profileStats} activeOpacity={0.7} onPress={() => setPerformanceOpen(true)} accessibilityRole="button">
+                // Just the figures: Performance (in Account info) explains them.
+                <View style={styles.profileStats}>
                   {performance.allTime?.rating?.average != null ? (
                     <>
                       <AppIcon name="star" size={12} color="#F5A524" />
@@ -492,14 +466,14 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                       <Text style={styles.profileSub}>({performance.allTime.rating.count})</Text>
                     </>
                   ) : <Text style={styles.profileSub}>No ratings yet</Text>}
-                  {performance.last30?.acceptance?.rate != null && (
+                  {performance.allTime?.acceptance?.rate != null && (
                     <>
                       <Text style={styles.profileSub}>·</Text>
-                      <Text style={styles.profileStatStrong}>{performance.last30.acceptance.rate}%</Text>
+                      <Text style={styles.profileStatStrong}>{performance.allTime.acceptance.rate}%</Text>
                       <Text style={styles.profileSub}>acceptance</Text>
                     </>
                   )}
-                </TouchableOpacity>
+                </View>
               )
             }
             {isDemoAccount && (
@@ -609,7 +583,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
                       item.id === 'terms'       ? () => openLegal('terms') :
                       // Not ready yet: a temporary page (screens/ComingSoonScreen).
                       item.id === 'support'     ? () => setHelpOpen(true) :
-                      item.id === 'performance' ? () => setPerformanceOpen(true) :
                       undefined
                     }
                   />
@@ -667,7 +640,7 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
               });
               if (!res.ok) throw new Error('Server error');
             } catch {
-              Alert.alert('Error', 'Could not save business type. Check your connection.');
+              Alert.alert('Error', 'Could not save your service style. Check your connection.');
               return;
             }
           }
@@ -689,7 +662,6 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         onClose={() => { setHoursOpen(false); loadProfileData(); }}
         onSave={(days, options) => setHoursSummary(getHoursSummary(days, options))}
       />
-      <PerformanceScreen visible={performanceOpen} onClose={() => setPerformanceOpen(false)} />
       <HelpSupportScreen visible={helpOpen} onClose={() => setHelpOpen(false)} shortId={isDemoAccount ? null : profileData?.shortId} />
       <AppSettingsScreen
         visible={settingsOpen}

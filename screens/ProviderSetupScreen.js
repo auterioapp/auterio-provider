@@ -145,7 +145,7 @@ function Step2_Services({ providerType, mobileEnabled, shopEnabled, onMobileTogg
           {MOBILE_SERVICES.map(svc => (
             <ServiceToggleRow key={svc.id} id={svc.id} icon={svc.icon} label={svc.title} on={mobileEnabled.has(svc.id)} onPress={() => onMobileToggle(svc.id)} />
           ))}
-          <Text style={[s.sectionLabel, { marginTop: 20 }]}>Repair Categories</Text>
+          <Text style={[s.sectionLabel, { marginTop: 20 }]}>Repair categories</Text>
           <Text style={s.stepDesc}>Same categories as a shop offers — pick what you can actually do on-site.</Text>
           {SHOP_CATEGORIES.map(cat => (
             <ServiceToggleRow key={cat.id} id={cat.id} icon={cat.icon} label={cat.label} on={mobileEnabled.has(cat.id)} onPress={() => onMobileToggle(cat.id)} />
@@ -156,7 +156,7 @@ function Step2_Services({ providerType, mobileEnabled, shopEnabled, onMobileTogg
       {showShop && (
         <>
           {providerType === 'both' && (
-            <Text style={[s.sectionLabel, { marginTop: 20 }]}>Shop Categories</Text>
+            <Text style={[s.sectionLabel, { marginTop: 20 }]}>Shop categories</Text>
           )}
           {SHOP_CATEGORIES.map(cat => (
             <ServiceToggleRow key={cat.id} id={cat.id} icon={cat.icon} label={cat.label} on={shopEnabled.has(cat.id)} onPress={() => onShopToggle(cat.id)} />
@@ -577,7 +577,7 @@ export default function ProviderSetupScreen({ onComplete, onSkip }) {
           >
             {saving
               ? <ActivityIndicator color="#fff" size="small" />
-              : <Text style={s.nextBtnText}>{step === TOTAL_STEPS ? 'Submit for Review' : 'Continue'}</Text>}
+              : <Text style={s.nextBtnText}>{step === TOTAL_STEPS ? 'Submit for review' : 'Continue'}</Text>}
           </TouchableOpacity>
         </View>
         )}

@@ -5,6 +5,7 @@ import { isTowingService, getDropoffAddress, getProviderIntakeItems } from '../u
 import { formatCurrency } from '../utils/estimateUtils';
 import { JOB_STEPS, ACCEPT_BLUE } from '../constants';
 import { RequestInfoRow } from './RequestDetailScreen';
+import NavAppLogo from '../components/NavAppLogo';
 
 export default function JobDetailScreen({ job, onBack, onStatusChange, refreshControl }) {
   const initialStepIndex = Math.max(0, JOB_STEPS.findIndex(s => s.key === (job.status || 'on_the_way')));
@@ -27,9 +28,9 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
   const customerFiles = job.customerFiles || [];
   const intakeRows = getProviderIntakeItems(job);
 
-  const noteRow = { key: 'note', icon: 'chatbox-outline', color: '#008DDC', label: 'Customer Note', value: customerNote || 'No additional info', chevron: !!(customerNote || customerFiles.length), onPress: (customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined };
+  const noteRow = { key: 'note', icon: 'chatbox-outline', color: '#008DDC', label: 'Customer note', value: customerNote || 'No additional info', chevron: !!(customerNote || customerFiles.length), onPress: (customerNote || customerFiles.length) ? () => setNoteOpen(true) : undefined };
   const locationRows = [
-    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup Location' : 'Service Location', value: address },
+    { key: 'pickup', icon: 'location-outline', color: '#0053AD', label: isTowing ? 'Pickup location' : 'Service location', value: address },
     ...(isTowing ? [{ key: 'dropoff', icon: 'flag-outline', color: '#EF4444', label: 'Drop-off Location', value: dropoffAddress }] : []),
     { key: 'payment', icon: 'card-outline', color: '#EAB308', label: 'Payment', value: job.payment?.method ? `${job.payment.method} · Card on file` : 'Card on file' },
     { key: 'payout', icon: 'cash-outline', color: '#EAB308', label: 'Est. Payout', value: total ? formatCurrency(total) : 'TBD' },
@@ -142,7 +143,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
 
 
         <View style={styles.jobBriefCard}>
-          <Text style={styles.jobDetailHeading}>Job Details</Text>
+          <Text style={styles.jobDetailHeading}>Job details</Text>
 
           <RequestInfoRow icon={noteRow.icon} color={noteRow.color} label={noteRow.label} value={noteRow.value} chevron={noteRow.chevron} onPress={noteRow.onPress} />
 
@@ -152,7 +153,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
                 <View style={[styles.jobInfoIcon, { backgroundColor: '#0053AD' + '18' }]}>
                   <Ionicons name="clipboard-outline" size={16} color="#0053AD" />
                 </View>
-                <Text style={styles.jobSectionLabel} numberOfLines={1}>Customer Diagnostic</Text>
+                <Text style={styles.jobSectionLabel} numberOfLines={1}>Customer diagnostic</Text>
               </View>
               <View style={styles.jobDiagnosticIndent}>
                 {intakeRows.map((row, index) => (
@@ -184,7 +185,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
         <TouchableOpacity style={styles.openNavBtn} onPress={() => setMapOpen(true)} activeOpacity={0.84}>
           <Ionicons name="navigate" size={22} color="#008DDC" />
           <View>
-            <Text style={styles.openNavBtnTitle}>Open Navigation</Text>
+            <Text style={styles.openNavBtnTitle}>Open navigation</Text>
             <Text style={styles.openNavBtnSub}>Choose your preferred app</Text>
           </View>
         </TouchableOpacity>
@@ -204,7 +205,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
             <Ionicons name={isArrived ? 'checkmark' : 'chevron-forward'} size={20} color="#fff" />
           </View>
           <View style={styles.actionSlideTextWrap}>
-            <Text style={styles.actionSlideBtnTitle}>{isArrived ? 'Arrived' : "I've Arrived"}</Text>
+            <Text style={styles.actionSlideBtnTitle}>{isArrived ? 'Arrived' : "I've arrived"}</Text>
             <Text style={styles.actionSlideBtnSub}>
               {isArrived ? 'You are at the location' : 'Confirm when you arrive at the location'}
             </Text>
@@ -219,7 +220,7 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
           <TouchableOpacity style={styles.noteModalBackdrop} activeOpacity={1} onPress={() => setNoteOpen(false)} />
           <View style={styles.noteModalCard}>
             <View style={styles.noteModalHeader}>
-              <Text style={styles.noteModalTitle}>Customer Note</Text>
+              <Text style={styles.noteModalTitle}>Customer note</Text>
               <TouchableOpacity onPress={() => setNoteOpen(false)} activeOpacity={0.8}>
                 <Ionicons name="close" size={20} color="#5E646D" />
               </TouchableOpacity>
@@ -252,18 +253,18 @@ export default function JobDetailScreen({ job, onBack, onStatusChange, refreshCo
           <TouchableOpacity style={styles.mapModalBackdrop} activeOpacity={1} onPress={() => setMapOpen(false)} />
           <View style={styles.mapChoiceCard}>
             <View style={styles.mapChoiceHeader}>
-              <Text style={styles.mapChoiceTitle}>Choose Map</Text>
+              <Text style={styles.mapChoiceTitle}>Choose map</Text>
               <TouchableOpacity onPress={() => setMapOpen(false)} activeOpacity={0.8}>
                 <Ionicons name="close" size={20} color="#D7DCE8" />
               </TouchableOpacity>
             </View>
             {[
-              { id: 'google', label: 'Google Maps', icon: 'map-outline', color: '#008DDC' },
-              { id: 'apple', label: 'Apple Maps', icon: 'logo-apple', color: '#D7DCE8' },
-              { id: 'waze', label: 'Waze', icon: 'navigate-circle-outline', color: '#42D463' },
+              { id: 'google', label: 'Google Maps' },
+              { id: 'apple', label: 'Apple Maps' },
+              { id: 'waze', label: 'Waze' },
             ].map(app => (
               <TouchableOpacity key={app.label} style={styles.mapChoiceRow} onPress={() => openMapApp(app.id)} activeOpacity={0.84}>
-                <Ionicons name={app.icon} size={20} color={app.color} />
+                <NavAppLogo id={app.id} size={28} />
                 <Text style={styles.mapChoiceText}>{app.label}</Text>
               </TouchableOpacity>
             ))}

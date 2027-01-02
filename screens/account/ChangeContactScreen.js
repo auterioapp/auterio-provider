@@ -95,11 +95,11 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
     setBusy(false);
   };
 
-  const title = verifyOnly ? 'Verify Email' : isPhone ? 'Change Phone' : 'Change Email';
+  const title = verifyOnly ? 'Verify email' : isPhone ? 'Change phone' : 'Change email';
   const current = (
     <CurrentRow
       icon={isPhone ? 'call-outline' : 'mail-outline'}
-      label={isPhone ? 'Current Phone' : 'Current Email'}
+      label={isPhone ? 'Current phone' : 'Current email'}
       value={isPhone ? formatPhone(currentPhone) : currentEmail}
     />
   );
@@ -143,7 +143,7 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
           <Sep />
           <Field
             icon={isPhone ? 'call-outline' : 'mail-outline'}
-            label={isPhone ? 'New Phone Number' : 'New Email'}
+            label={isPhone ? 'New phone number' : 'New email'}
             value={input}
             onChangeText={(v) => { setInput(isPhone ? typingPhone(v) : v); setError(null); }}
             placeholder={isPhone ? '(312) 555-0100' : 'you@example.com'}
@@ -169,7 +169,7 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
   } else {
     body = (
       <>
-        <Card>{verifyOnly ? current : <CurrentRow icon={isPhone ? 'call-outline' : 'mail-outline'} label={isPhone ? 'New Phone' : 'New Email'} value={isPhone ? formatPhone(target()) : target()} />}</Card>
+        <Card>{verifyOnly ? current : <CurrentRow icon={isPhone ? 'call-outline' : 'mail-outline'} label={isPhone ? 'New phone' : 'New email'} value={isPhone ? formatPhone(target()) : target()} />}</Card>
         {!sent ? (
           <>
             <Hint style={styles.stepText}>We'll email a 6-digit code to this address to confirm it's yours.</Hint>
@@ -183,7 +183,7 @@ export default function ChangeContactScreen({ visible, mode = 'phone', currentPh
         <CodeInput value={code} onChange={(v) => { setCode(v); setError(null); }} onComplete={confirmChange} editable={!busy} />
         <DevCode code={devCode} />
         <ErrorLine>{error}</ErrorLine>
-        <MainButton label={verifyOnly ? 'Verify Email' : isPhone ? 'Change Phone' : 'Change Email'} onPress={() => confirmChange()} disabled={code.length !== CODE_LENGTH} busy={busy} />
+        <MainButton label={verifyOnly ? 'Verify email' : isPhone ? 'Change phone' : 'Change email'} onPress={() => confirmChange()} disabled={code.length !== CODE_LENGTH} busy={busy} />
         {resend(sendChangeCode)}
         {!verifyOnly && <LinkButton label={isPhone ? 'Use another number' : 'Use another email'} onPress={() => { setStep('value'); setCode(''); setError(null); setDevCode(null); }} muted />}
         </>

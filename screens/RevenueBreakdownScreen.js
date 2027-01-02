@@ -5,7 +5,7 @@ import Svg, { Path, Text as SvgText } from 'react-native-svg';
 import { estimateTaxRate } from '../utils/taxRate';
 import { finishedAt, isPaidCancellation } from '../utils/estimateUtils';
 
-const PERIODS = ['Today', 'This Week', 'This Month', 'This Year'];
+const PERIODS = ['Today', 'This week', 'This month', 'This year'];
 
 export const DATA_BY_PERIOD = {
   'Today': [
@@ -14,26 +14,26 @@ export const DATA_BY_PERIOD = {
     { label: 'Service Call Fee', amount: 55,  pct: 12.4, color: '#A78BFA' },
     { label: 'Tips',         amount: 20,  pct: 4.5,  color: '#FBBF24' },
   ],
-  'This Week': [
+  'This week': [
     { label: 'Labor',             amount: 1480, pct: 34.6, color: '#16A34A' },
     { label: 'Parts',             amount: 540,  pct: 12.6, color: '#93C5FD' },
     { label: 'Service Call Fee',       amount: 320,  pct: 7.5,  color: '#A78BFA' },
     { label: 'Tips',              amount: 125,  pct: 2.9,  color: '#FBBF24' },
-    { label: 'Other Adjustments', amount: 1820, pct: 42.4, color: '#D1D5DB' },
+    { label: 'Other adjustments', amount: 1820, pct: 42.4, color: '#D1D5DB' },
   ],
-  'This Month': [
+  'This month': [
     { label: 'Labor',             amount: 6200, pct: 36.1, color: '#16A34A' },
     { label: 'Parts',             amount: 2100, pct: 12.2, color: '#93C5FD' },
     { label: 'Service Call Fee',       amount: 1350, pct: 7.9,  color: '#A78BFA' },
     { label: 'Tips',              amount: 480,  pct: 2.8,  color: '#FBBF24' },
-    { label: 'Other Adjustments', amount: 7040, pct: 41.0, color: '#D1D5DB' },
+    { label: 'Other adjustments', amount: 7040, pct: 41.0, color: '#D1D5DB' },
   ],
-  'This Year': [
+  'This year': [
     { label: 'Labor',             amount: 71200, pct: 35.4, color: '#16A34A' },
     { label: 'Parts',             amount: 24800, pct: 12.3, color: '#93C5FD' },
     { label: 'Service Call Fee',       amount: 15900, pct: 7.9,  color: '#A78BFA' },
     { label: 'Tips',              amount: 5600,  pct: 2.8,  color: '#FBBF24' },
-    { label: 'Other Adjustments', amount: 83700, pct: 41.6, color: '#D1D5DB' },
+    { label: 'Other adjustments', amount: 83700, pct: 41.6, color: '#D1D5DB' },
   ],
 };
 
@@ -100,9 +100,9 @@ function DonutChart({ segments }) {
 
 const PERIOD_START = {
   'Today': () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; },
-  'This Week': () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d; },
-  'This Month': () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(1); return d; },
-  'This Year': () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setMonth(0, 1); return d; },
+  'This week': () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - d.getDay()); return d; },
+  'This month': () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(1); return d; },
+  'This year': () => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setMonth(0, 1); return d; },
 };
 
 const sumItems = (items) => (items || []).reduce((acc, item) => acc + (Number(item?.amount) || 0), 0);
@@ -136,7 +136,7 @@ function buildRealSegments(completedOrders, period) {
     { label: 'Labor', amount: totals.labor, color: '#16A34A' },
     { label: 'Parts', amount: totals.parts, color: '#93C5FD' },
     { label: 'Service Call Fee', amount: totals.fees, color: '#A78BFA' },
-    { label: 'Extra Work', amount: totals.extra, color: '#FBBF24' },
+    { label: 'Extra work', amount: totals.extra, color: '#FBBF24' },
     { label: 'Tax', amount: totals.tax, color: '#D1D5DB' },
   ].map(r => ({ ...r, amount: Math.round(r.amount * 100) / 100 })).filter(r => r.amount > 0);
   const grand = rows.reduce((acc, r) => acc + r.amount, 0);
@@ -144,7 +144,7 @@ function buildRealSegments(completedOrders, period) {
 }
 
 export default function RevenueBreakdownScreen({ visible, onClose, isDemo, completedOrders = [] }) {
-  const [period, setPeriod] = useState('This Week');
+  const [period, setPeriod] = useState('This week');
   const [showPeriods, setShowPeriods] = useState(false);
   const segments = isDemo ? DATA_BY_PERIOD[period] : buildRealSegments(completedOrders, period);
   const hasRealData = isDemo || completedOrders.length > 0;
@@ -156,7 +156,7 @@ export default function RevenueBreakdownScreen({ visible, onClose, isDemo, compl
           <TouchableOpacity onPress={onClose} style={styles.backBtn} activeOpacity={0.7}>
             <Ionicons name="arrow-back" size={22} color="#001941" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Revenue Breakdown</Text>
+          <Text style={styles.headerTitle}>Revenue breakdown</Text>
           <View style={styles.headerRight} />
         </View>
 
