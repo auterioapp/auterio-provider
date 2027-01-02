@@ -238,6 +238,15 @@ function AppInner() {
   const [online, setOnlineState] = useState(true);
   const setOnline = (value) => {
     const next = !!value;
+    // No requests reach a provider without payouts (backend push.js, PATCH /online
+    // refuses it too), so going online waits for them, from every switch.
+    if (next && !isDemo && verificationStatus === 'verified' && !payoutsEnabled) {
+      Alert.alert('Set up payouts', 'Add your bank account to get paid, then you can go online.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Set up', onPress: openPayouts },
+      ]);
+      return;
+    }
     setOnlineState(next);
     if (isDemo || !provider.id) return;
     fetchJson(`${API_URL}/profiles/${provider.id}/online`, {
@@ -246,9 +255,10 @@ function AppInner() {
       body: JSON.stringify({ online: next }),
     })
       .then(() => loadRequests())
-      .catch(() => {
+      .catch((error) => {
         setOnlineState(!next);
-        showToast(next ? "Couldn't go online. Check your connection." : "Couldn't go offline. Check your connection.", 'error');
+        // 409: the server says why (not approved yet, or no payouts).
+        showToast(error?.status === 409 && error?.message ? error.message : next ? "Couldn't go online. Check your connection." : "Couldn't go offline. Check your connection.", 'error');
       });
   };
   const [providerLiveCoord, setProviderLiveCoord] = useState(null);
@@ -421,9 +431,13 @@ function AppInner() {
     selectTabAt(0);
     if (how === 'finish') setTimeout(openFinishRegistration, 350);
   };
+  // The tour is for sign-up: once approved (verified, or suspended after it) it's
+  // gone everywhere: not asked, no Home card, no replay in Profile (2027-01-02).
+  const approved = verificationStatus === 'verified' || verificationStatus === 'suspended';
+  useEffect(() => { if (approved) { setTour(null); setTourExample(false); setTourOffer(false); } }, [approved]);
   // Once in the app (not a demo account): ask about the tour, or keep the Home card.
   useEffect(() => {
-    if (authState !== 'app' || !provider?.id || isDemo) return;
+    if (authState !== 'app' || !provider?.id || isDemo || approved) return;
     let live = true;
     AsyncStorage.getItem(TOUR_KEY).then(v => {
       if (!live) return;
@@ -431,7 +445,7 @@ function AppInner() {
       else setTourOffer(v === 'later');
     }).catch(() => {});
     return () => { live = false; };
-  }, [authState, provider?.id, isDemo]);
+  }, [authState, provider?.id, isDemo, approved]);
   const [finishSignal, setFinishSignal] = useState(0);
   const openFinishRegistration = () => { setActiveScreen('profile'); setActiveTab('profile'); setFinishSignal(n => n + 1); };
   // After the approval: Profile → Payouts (ProfileScreen payoutsSignal).
@@ -1875,7 +1889,7 @@ function AppInner() {
               onFinishRegistration={openFinishRegistration}
               onSetUpPayouts={openPayouts}
               tourExample={tourExample}
-              tourOffer={tourOffer && !tour}
+              tourOffer={tourOffer && !tour && !approved}
               onStartTour={() => setTour('run')}
               onGoToEarnings={() => selectTabAt(TABS.findIndex(t => t.key === 'earnings'))}
               onGoToJobs={(tab) => { setJobsInitialTab({ tab, nonce: Date.now() }); selectTabAt(TABS.findIndex(t => t.key === 'jobs')); }}
@@ -1923,7 +1937,7 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
-            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} payoutsSignal={payoutsSignal} payoutsEnabled={payoutsEnabled} onReplayTour={() => setTour('run')} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
+            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} payoutsSignal={payoutsSignal} payoutsEnabled={payoutsEnabled} onReplayTour={approved ? undefined : () => setTour('run')} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
           </View>
         </View>
 
