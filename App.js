@@ -235,7 +235,7 @@ function AppInner() {
   // The Home switch, kept on the server (PATCH /profiles/:id/online): offline,
   // no new open requests reach the provider, as a list or a push. Shown at once,
   // put back if the server didn't take it.
-  const [online, setOnlineState] = useState(true);
+  const [online, setOnlineState] = useState(false);
   const setOnline = (value) => {
     const next = !!value;
     // No requests reach a provider without payouts (backend push.js, PATCH /online
@@ -519,6 +519,8 @@ function AppInner() {
         applyProviderUser(user);
         const providerId = demo ? 'provider-demo-001' : user._id;
         setIsDemo(demo);
+        // The demo account is always online (App Store / Google Play review).
+        if (demo) setOnlineState(true);
         setVerificationStatus(demo ? 'verified' : savedStatus);
         let serverSetupDone = false;
         let needsBusinessInfo = false;
@@ -585,6 +587,7 @@ function AppInner() {
     const demo = (user?.email || '').toLowerCase() === DEMO_EMAIL;
     const providerId = demo ? 'provider-demo-001' : user._id;
     setIsDemo(demo);
+    if (demo) setOnlineState(true);
     setVerificationStatus(demo ? 'verified' : 'unverified');
     if (!demo) {
       loadSavedWorkflows(providerId);
@@ -1112,6 +1115,25 @@ function AppInner() {
     const sub = AppState.addEventListener('change', next => { if (next === 'active') refreshUnreadRef.current?.(); });
     return () => { clearInterval(timer); sub.remove(); };
   }, [isDemo, authState]);
+
+  // The server can switch them offline while the app is open (working hours over,
+  // "Still taking requests?", phone unreachable) and the push saying so may never
+  // come (no notifications): the switch re-reads the server every 30 s while open,
+  // and so does the payouts state (the Set up payouts card).
+  useEffect(() => {
+    if (isDemo || authState !== 'app' || !provider?.id) return undefined;
+    const timer = setInterval(() => {
+      if (AppState.currentState !== 'active') return;
+      fetchJson(`${API_URL}/profiles/${provider.id}`)
+        .then(data => {
+          if (typeof data?.online === 'boolean') setOnlineState(data.online);
+          // Payouts too: Stripe onboarding finishes outside the app.
+          if (typeof data?.payoutsEnabled === 'boolean') setPayoutsEnabled(data.payoutsEnabled);
+        })
+        .catch(() => {});
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, [isDemo, authState, provider?.id]);
 
   // A notification opened from the bell: to the request, the job, reviews or the
   // profile. False when it's gone (a request someone else took, a job no longer listed).
@@ -1937,7 +1959,7 @@ function AppInner() {
             />
           </View>
           <View style={activeScreen !== 'profile' ? styles.screenHidden : styles.screenVisible}>
-            <ProfileScreen online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} payoutsSignal={payoutsSignal} payoutsEnabled={payoutsEnabled} onReplayTour={approved ? undefined : () => setTour('run')} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
+            <ProfileScreen onPayoutsClosed={syncProviderProfile} online={online} setOnline={setOnline} refreshControl={refreshControl} scrollSignal={screenResetNonce} documentsSignal={documentsSignal} reviewsSignal={reviewsSignal} finishSignal={finishSignal} payoutsSignal={payoutsSignal} payoutsEnabled={payoutsEnabled} onReplayTour={approved ? undefined : () => setTour('run')} onRegistration={setRegistration} onLogout={handleLogout} verificationStatus={verificationStatus} setVerificationStatus={setVerificationStatus} onProfileComplete={(val) => { profileCompleteRef.current = val; setProfileComplete(val); }} />
           </View>
         </View>
 

@@ -30,7 +30,7 @@ import { API_URL } from '../constants';
 import { useProvider } from '../ProviderContext';
 import { loadPricing, savePricing } from '../utils/pricingStore';
 
-export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, finishSignal, payoutsSignal, payoutsEnabled = true, onReplayTour, onLogout, verificationStatus, setVerificationStatus, onProfileComplete, onRegistration }) {
+export default function ProfileScreen({ online, setOnline, refreshControl, scrollSignal, documentsSignal, reviewsSignal, finishSignal, payoutsSignal, payoutsEnabled = true, onReplayTour, onLogout, verificationStatus, setVerificationStatus, onProfileComplete, onRegistration, onPayoutsClosed }) {
   const { provider, updateProvider } = useProvider();
   const scrollRef = useScrollToTop(scrollSignal);
   const [reviewsOpen, setReviewsOpen] = useState(false);
@@ -732,7 +732,8 @@ export default function ProfileScreen({ online, setOnline, refreshControl, scrol
         {finishOpen ? stepScreens : null}
       </FinishRegistrationScreen>
       {finishOpen ? null : stepScreens}
-      <PayoutsScreen visible={payoutsOpen} onClose={() => setPayoutsOpen(false)} isDemo={isDemoAccount} />
+      {/* Closing Payouts re-reads the profile (after Stripe the card and Online unlock). */}
+      <PayoutsScreen visible={payoutsOpen} onClose={() => { setPayoutsOpen(false); onPayoutsClosed?.(); }} isDemo={isDemoAccount} />
       <PricingScreen visible={pricingOpen} onClose={() => setPricingOpen(false)} isDemoAccount={isDemoAccount} />
       <HelpSupportScreen visible={helpOpen} onClose={() => setHelpOpen(false)} shortId={isDemoAccount ? null : profileData?.shortId} />
       <AppSettingsScreen
