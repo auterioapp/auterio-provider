@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AppIcon from '../components/AppIcon';
+import VerifiedBadge from '../components/VerifiedBadge';
 import DocumentsScreen from './DocumentsScreen';
 import { dayLabel, kindOf, loadNotifications, markNotificationsRead, timeAgo } from '../utils/notificationsApi';
 
@@ -85,7 +86,10 @@ export default function NotificationsScreen({ visible, onClose, onOpen, onUnread
     return (
       <TouchableOpacity style={[styles.row, !item.read && styles.rowUnread]} activeOpacity={0.85} onPress={() => open(item)}>
         <View style={[styles.icon, { backgroundColor: kind.color + '1A' }]}>
-          <AppIcon name={kind.icon} size={20} color={kind.color} />
+          {/* "You're approved": the mark by their business name in Profile. */}
+          {item.type === 'verification_update' && item.data?.status === 'verified'
+            ? <VerifiedBadge size={22} />
+            : <AppIcon name={kind.icon} size={20} color={kind.color} />}
         </View>
         <View style={styles.body}>
           <View style={styles.titleRow}>
